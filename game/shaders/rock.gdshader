@@ -21,7 +21,7 @@ void fragment(){
 	vec3 c1,b1,c2,b2; tri(rock_d,rock_n,wp/3.4,w,n,c1,b1); tri(lime_d,lime_n,wp/7.7,w,n,c2,b2);
 	float bed=texture(noise_t,vec2(wp.y*.045+n1*.12,.3)).r;                         // colour changes by rock bed
 	float g1=dot(c1,vec3(.33)); float g2=dot(c2,vec3(.33));
-	vec3 pale=mix(vec3(.44,.40,.33),vec3(.60,.56,.47),smoothstep(.35,.65,bed)); pale=mix(pale,vec3(.47,.38,.27),smoothstep(.55,.75,n1)*.5);
+	vec3 pale=mix(vec3(.44,.40,.33),vec3(.60,.56,.47),smoothstep(.35,.65,bed)); pale=mix(pale,vec3(.44,.37,.28),smoothstep(.55,.75,n1)*.4); pale=mix(pale,vec3(.36,.37,.36),smoothstep(.45,.65,n2)*.45);
 	vec3 rc=pale*mix(.45,1.5,smoothstep(.05,.42,g1))*mix(.62,1.28,smoothstep(.15,.75,g2));
 	// dark water streaks run down steep faces, lichen on shelves
 	float streak=smoothstep(.52,.74,texture(noise_t,vec2((wp.x+wp.z)*.06,wp.y*.006)).g)*(1.-abs(n.y)); rc*=mix(1.,.5,streak*.85);
@@ -29,11 +29,11 @@ void fragment(){
 	float up=n.y; float inside=1.-cave_open(wp+n*.8);
 	float flatg=smoothstep(.62,.80,up+(n2-.5)*.25);
 	vec3 cg,bg,cd,bd; vec2 uv=wp.xz; 
-	cg=texture(grass_d,uv/2.6).rgb*mix(.75,1.15,n1); cg=mix(cg,texture(grass_d,uv/9.1).rgb,.35)*vec3(1.05,1.02,.8); bg=un(texture(grass_n,uv/2.6).rgb); 
-	cd=texture(dirt_d,uv/2.9).rgb*vec3(1.0,.95,.86); bd=un(texture(dirt_n,uv/2.9).rgb);
-	float path=path_at(wp); float bare=clamp(smoothstep(.50,.66,n2*.6+n1*.45)*.7+path+inside*2.+smoothstep(.95,.78,up)*.8,0.,1.);
+	cg=texture(grass_d,uv/2.6).rgb*mix(.75,1.15,n1); cg=mix(cg,texture(grass_d,uv/9.1).rgb,.35)*vec3(.40,.50,.24)*mix(vec3(1.25,1.05,.9),vec3(.8,.95,.8),n1); bg=un(texture(grass_n,uv/2.6).rgb); 
+	cd=texture(dirt_d,uv/2.9).rgb*vec3(.66,.63,.56); bd=un(texture(dirt_n,uv/2.9).rgb);
+	float path=path_at(wp); float bare=clamp(smoothstep(.56,.72,n2*.6+n1*.45)*.6+path+inside*2.+smoothstep(.95,.78,up)*.8,0.,1.);
 	vec3 gc=mix(cg,cd,bare); vec3 gb=mix(vec3(bg.x,0.,-bg.y),vec3(bd.x,0.,-bd.y),bare);
-	float moss=smoothstep(.25,.7,up+(n3-.5)*.7)*smoothstep(.42,.6,n2)*(1.-inside); rc=mix(rc,rc*vec3(.62,.74,.36),moss*.75);
+	float moss=smoothstep(.05,.6,up+(n3-.5)*.8)*smoothstep(.36,.56,n2)*(1.-inside); rc=mix(rc,vec3(.10,.125,.04)*(.5+2.2*g1),moss*.8);
 	rc=mix(rc,rc*vec3(.66,.63,.60),inside*.6);
 	vec3 col=mix(rc,gc,flatg); vec3 bb=mix(bump,gb,flatg);
 	float wet=wet_at(wp)*mix(.6,1.,n2); col*=mix(1.,.5,wet);

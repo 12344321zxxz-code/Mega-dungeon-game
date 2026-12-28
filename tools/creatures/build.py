@@ -1,8 +1,10 @@
 """python3 tools/creatures/build.py <file> [id ...] [-s] [-x] [-f clip]   builds creatures of tools/creatures/<file>.py
 -c clay: shape only, in 2 seconds -> /tmp/crt/<id>_clay.jpg (do this first, again and again, until the shape is right)
--s contact sheet -> /tmp/crt/<id>.jpg   -x export -> assets/creatures/<id>.json   -f NAME film strip of a clip -> /tmp/crt/<id>_NAME.jpg   (default: -s -x)"""
+-s contact sheet -> /tmp/crt/<id>.jpg   -x export -> game/assets/creatures/<id>.glb + index.json   -f NAME film strip of a clip -> /tmp/crt/<id>_NAME.jpg   (default: -s -x)"""
 import sys,os,time,importlib; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 from creatures.anim import *
+from creatures.glb import glb
+from creatures.clips2 import finish
 def clays(c,out):
     """shape only, no texture: face from 4 sides, whole figure from 4 sides"""
     r=[clay(c,a,8,cell=440) for a in (0,40,90,180)]
@@ -20,8 +22,8 @@ def main():
         if ids and f.__name__ not in ids: continue
         t=time.time(); c=f()
         if '-c' in a: clays(c,f'/tmp/crt/{c.id}_clay.jpg'); print(c.id,'clay ->',f'/tmp/crt/{c.id}_clay.jpg',f'{time.time()-t:.0f}s',flush=True); continue
-        c.build(); t1=time.time()
+        c.build(); finish(c); t1=time.time()
         if s: sheet(c,f'/tmp/crt/{c.id}.jpg')
         for n in films: film(c,n,f'/tmp/crt/{c.id}_{n}.jpg')
-        k=export(c) if x else 0; print(f'{c.id}: {len(c.F)} tris, {len(c.P)} verts, {len(c.bones)} bones, {len(c.clips)} clips, cuts {[q["name"] for q in c.capinfo]}, {k//1024} KB, build {t1-t:.0f}s total {time.time()-t:.0f}s',flush=True)
+        k=os.path.getsize(glb(c)[0]) if x else 0; print(f'{c.id}: {len(c.F)} tris, {len(c.P)} verts, {len(c.bones)} bones, {len(c.clips)} clips, {getattr(c,'ncharts',0)} charts, parts {dict(zip([q['name'] for q in c.parts],np.bincount(c.partrng,minlength=len(c.parts)).tolist()))}, cards {len(c.cards['F']) if hasattr(c,'cards') else 0}, {k//1024} KB, build {t1-t:.0f}s total {time.time()-t:.0f}s',flush=True)
 if __name__=='__main__': main()

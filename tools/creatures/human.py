@@ -1,8 +1,8 @@
 """KIT 2: real anatomy. A sculpted human (MakeHuman base mesh, face/body morphs, photo skins, painted joint weights: all CC0) as the body of any creature on two legs."""
 from creatures.kit import *
 import glob,re
-PK=os.path.join(ROOT,'tools','creatures','mh')+'/'          # packed MakeHuman data (CC0): base mesh with weights, all morphs, skins. Nothing outside the repository is needed
-MH=os.environ.get('MH_DATA',''); SK=PK; CA=os.path.join(ROOT,'build','mh')     # MH_DATA = data folder of a MakeHuman checkout, only to rebuild the pack
+PK=os.path.join(HERE,'mh')+'/'          # packed MakeHuman data (CC0): base mesh with weights, all morphs, skins. Nothing outside the repository is needed
+MH=os.environ.get('MH_DATA',''); SK=PK; CA=os.path.join(CACHE,'mh')     # MH_DATA = data folder of a MakeHuman checkout, only to rebuild the pack
 @lru_cache(1)
 def base():
     f=PK+'base.npz' if not MH else CA+'/base.npz'; os.makedirs(CA,exist_ok=True)
@@ -50,7 +50,7 @@ def morphs(pat=''):
     if not MH: return sorted(n for n in _pack()[0] if re.search(pat,n))
     return sorted(p[len(MH+'targets/'):-7] for p in glob.glob(MH+'targets/**/*.target',recursive=True) if re.search(pat,p))
 PRIM={'root':'hips','spine05':'hips','spine04':'spine','spine03':'spine','spine02':'chest','spine01':'chest','neck01':'neck','neck02':'neck','neck03':'neck','head':'head','jaw':'jaw','special04':'jaw','breast':'chest','pelvis':'hips','clavicle':'chest','shoulder01':'chest','upperarm01':'uparm','upperarm02':'uparm','lowerarm01':'forearm','lowerarm02':'forearm','wrist':'hand','upperleg01':'thigh','upperleg02':'thigh','lowerleg01':'shin','lowerleg02':'shin','foot':'foot','eye':'eye'}
-def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hunch=0.,neckf=0.,armdown=52,elbow=14,stance=3.,toeout=8,prop={},curl=.22,curl_l=None,curl_r=None,spread=0.,skin='middleage_lightskinned_male_diffuse',head=True,hide=None,disp=None,digi=0.,paint=None,bump=None,name='body',skindetail=1.,mouth=0.,warp=None):
+def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hunch=0.,neckf=0.,armdown=52,elbow=14,stance=3.,toeout=8,prop={},curl=.22,curl_l=None,curl_r=None,spread=0.,skin='middleage_lightskinned_male_diffuse',head=True,hide=None,disp=None,digi=0.,paint=None,bump=None,name='body',skindetail=1.,mouth=0.,warp=None,tris=8500,imp=None,deform=None):
     """builds skeleton AND body. Bone names and limbs are the same as c.biped(); call this INSTEAD of biped()/body()/human_head().
     gender 0 woman..1 man; age 0 baby .19 child .5 young .75 middle 1 old; muscle, weight 0..1; race (european, african, asian) mix.
     face={'nose/nose-hump-incr':1.4,...}: any morph from morphs('nose|ear|chin|...'), values may go past 1 (caricature!) or below 0; 'l-'/'r-' morphs: write '*-ear-shape-pointed' for both sides.
@@ -121,7 +121,7 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
         c.bone('uparm_'+sd,'chest',j('upperarm01.'+m),j('lowerarm01.'+m),.052*hz); c.bone('forearm_'+sd,'uparm_'+sd,j('lowerarm01.'+m),j('wrist.'+m),.043*hz); c.bone('hand_'+sd,'forearm_'+sd,j('wrist.'+m),(j('finger3-2.'+m)+j('finger4-2.'+m))/2,.036*hz); c.limb('arm_'+sd,'uparm_'+sd,'forearm_'+sd,'hand_'+sd)
         c.bone('thigh_'+sd,'hips',j('upperleg01.'+m),j('lowerleg01.'+m),.082*hz); c.bone('shin_'+sd,'thigh_'+sd,j('lowerleg01.'+m),j('foot.'+m),.055*hz); c.bone('foot_'+sd,'shin_'+sd,j('foot.'+m),j('toe2-1.'+m),.045*hz); c.limb('leg_'+sd,'thigh_'+sd,'shin_'+sd,'foot_'+sd)
         ps=[j(f'finger{i}-{q}.{m}') for i in(2,3,4,5) for q in(1,2,3)]; ce=np.mean(ps,0); hw=j('wrist.'+m); kn=(j('finger2-1.'+m)+j('finger5-1.'+m))/2; ax=unit(j('finger2-1.'+m)-j('finger5-1.'+m)); fw=unit(kn-hw); pm=np.cross(ax,fw); pm=pm if (ce-kn)@pm>0 else -pm; q_=np.mean([j(f'finger{i}-1.{m}') for i in(3,4)],0); w_=np.linalg.norm(kn-hw); c._grips=getattr(c,'_grips',{}); c._grips[sd]=(q_-fw*w_*.10+pm*w_*.27,ax,fw)
-    pts={}
+    pts={'J':{n:(JH[i],JT[i]) for i,n in enumerate(nm)}}      # every joint of the full rig: head and tail
     if head and warp is not None:                        # warp(head_origin, k) -> dict(land=.., sdf=.., eye=(centre,r,yaw), hinge=.., chin=..)
         w_=warp(j('head').copy(),hz); E=X[np.unique(b['f_helper-l-eye'])]; X=warp_head(X,W,nm,JH,JT,j('head'),hz,w_['land'],w_.get('sdf'),w_.get('eye'),fit=w_.get('fit',.95),eye_src=((E.min(0)+E.max(0))/2,float(np.ptp(E,axis=0).max()/2)),relax=w_.get('relax',3),fill=w_.get('fill',('ears','nose')))
         for q_,n_ in (('hinge','jaw'),): 
@@ -149,12 +149,16 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
         a_,b_=c.h('neck'),c.t('neck'); keep&=((X[F].mean(1)-(a_+(b_-a_)*.62))@unit(b_-a_)<0)|(WW[F].sum(1)[:,[c.bi['neck'],c.bi['head']]].sum(1)<1.2)
     nv=_vnorm(X,F); 
     if hide is not None: keep&=~hide(X)[F].all(1)
+    if deform is not None: X=deform(X,b['V']*.1,hz,nv); nv=_vnorm(X,F)      # deform(X, natural coordinates of every vertex, size, normals)->X: any change of shape, e.g. long ears
     if disp is not None: d=np.zeros(len(X)); d[body_v]=disp(X[body_v],nv[body_v]); X=X+nv*d[:,None]
     L_,dg_=_lap(b['f_body'],len(X)); Z=X.copy(); vc=np.zeros((len(X),3)); el=np.linalg.norm(X[b['f_body'][:,0]]-X[b['f_body'][:,1]],axis=1); ev=np.full(len(X),.01); np.maximum.at(ev,b['f_body'][:,0],el)
     for it in range(1,41):                               # ridges +, creases -, at three sizes: wrinkle, muscle, body mass
         Z=np.where(dg_>1,.35*Z+.65*(L_@Z)/dg_,Z)
         if it in (2,10,40): i_={2:0,10:1,40:2}[it]; vc[:,i_]=((X-Z)*nv).sum(1)/(hz*[.0011,.0050,.0150][i_])
-    F,Tq=F[keep],Tq[keep]; c._hum=dict(X=X,W=WW,N=nv,F=b['f_body'],b=b,keep=keep)
+    F,Tq=F[keep],Tq[keep]
+    if tris:                                             # fewer polygons where nobody looks: face 3.2, hands 1.7, feet .9. imp(p,w)->importance overrides
+        hw=WW[:,[c.bi[x] for x in ('head','jaw','eye_l','eye_r') if x in c.bi]].sum(1); hn=WW[:,[c.bi['hand_l'],c.bi['hand_r']]].sum(1); wi=1+2.4*hw*step(-.35*c.B('head')['r'],.5*c.B('head')['r'],X[:,2]-c.h('head')[2])+.8*hn; wi=wi if imp is None else imp(X,wi); F,Tq=reduce_mesh(X,F,_vnorm(X,b['f_body']),tris,Tq,wi)
+    c._hum=dict(X=X,W=WW,N=nv,F=b['f_body'],b=b,keep=keep)
     def exp(F,Tq):
         q=np.stack([F.ravel(),Tq.ravel()],1); u,inv=np.unique(q,axis=0,return_inverse=True); return u[:,0],u[:,1],inv.ravel().reshape(-1,3)
     vi,ti,FF=exp(F,Tq); uv=b['UV'][ti].copy(); uv[:,1]=1-uv[:,1]
@@ -162,7 +166,7 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
     if head:
         for gn,bn in () if warp is not None and not w_.get('teeth') else (('helper-upper-teeth','head'),('helper-lower-teeth','jaw'),('helper-tongue','jaw')):
             v=np.unique(b['f_'+gn]); mp=np.full(len(X),-1); mp[v]=np.arange(len(v)); m=Mesh().add('x',X[v],mp[b['f_'+gn]],np.zeros((len(v),2))); tg=gn=='helper-tongue'
-            c.mesh(gn[7:],m,(lambda p,n,k:(mix('#8a3a38','#4a1618',.4+nz(p,60)),.6)) if tg else (lambda p,n,k:(mix('#cdbf98','#6a5228',np.clip(.25+.6*nz(p,70)-k.cav,0,1)),.55)),rigid=bn,crease=180,dens=.8)
+            m.parts['x']=(lambda v,f,u:(v,reduce_mesh(v,f,_vnorm(v,f),70 if not tg else 90)[0],u))(*m.parts['x']); c.mesh(gn[7:],m,(lambda p,n,k:(mix('#8a3a38','#4a1618',.4+nz(p,60)),.6)) if tg else (lambda p,n,k:(mix('#cdbf98','#6a5228',np.clip(.25+.6*nz(p,70)-k.cav,0,1)),.55)),rigid=bn,crease=180,dens=.8)
         zf=X[body_v][:,2]; hb=X[body_v]; hm=hb[hb[:,1]>c.h('head')[1]]; pts['nose']=hm[np.argmax(hm[:,2])]; ey=(pts['eye_l']+pts['eye_r'])/2; pts['chin']=t('jaw'); pts['mouth']=j('oris05')*.5+j('oris01')*.5 if 'oris01' in ni else None; pts['crown']=A([0,H,ey[2]-.09*hz]); 
         for sd,s in (('l',1),('r',-1)): q=hm[np.abs(hm[:,1]-ey[1])<.05*hz]; e=q[np.argmax(q[:,0]*s)]; pts['ear_'+sd]=e
     from scipy.spatial import cKDTree; tr=cKDTree(X[body_v]); pts['N']=lambda p:nv[body_v[tr.query(A(p,float))[1]]]; pts['surf']=lambda p:X[body_v[tr.query(A(p,float))[1]]]; c.pts=pts; return pts
@@ -247,7 +251,7 @@ def _vnorm(X,F):
     n=np.zeros_like(X); T=X[F]; fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])
     for k in range(3): np.add.at(n,F[:,k],fn)
     return n/(np.linalg.norm(n,axis=1)[:,None]+1e-12)
-def dress(c,name,region,off=.012,paint=None,push=None,thick=.006,bump='folds',dens=1.,smooth=2,group='f_body',flesh=False,sub=0,tight=None):
+def dress(c,name,region,off=.012,paint=None,push=None,thick=.006,bump='folds',dens=1.,smooth=2,group='f_body',flesh=False,sub=0,tight=None,tris=None):
     """clothing cut from the body itself, so that it fits and bends with it: takes the body faces where region(p,n,w)->a signed number in metres, >0 = covered (clean hems; e.g. np.minimum(1.02-p[:,1], p[:,1]-.3)) or a bool mask (p positions, n normals, w(bone)->weight of a bone or list of bones), lifts them by off metres
     + push(p,n)->metres (folds, puffs, flare), smooths `smooth` times (hides muscles/nipples/toes) and gives the border a hem. sub=1 splits every triangle in 4 for ragged edges and folds.
     group='f_helper-skirt' uses the built-in long skirt (robes, dresses, tunics) instead of the body, 'f_helper-tights' = a smooth full body suit. Skin underneath: hide it with human(hide=..) or leave it"""
@@ -280,5 +284,5 @@ def dress(c,name,region,off=.012,paint=None,push=None,thick=.006,bump='folds',de
     for _ in range(smooth): Z=np.where(bd[:,None],Z,.5*Z+.5*(L@Z)/dg); d=((Z-Y)*Nn).sum(1); Z+=Nn*np.maximum(0,off*.55-d)[:,None]
     N2=_vnorm(Z,F); 
     if push is not None: Z=Z+N2*push(Z,N2)[:,None]; N2=_vnorm(Z,F)
-    n=len(Z); T=np.vstack([Z,Z-N2*thick]); q=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); k=q[:,0]*(n+1.)+q[:,1]; kr=q[:,1]*(n+1.)+q[:,0]; q=q[~np.isin(k,kr)]; hem=np.vstack([np.stack([q[:,1],q[:,0],q[:,0]+n],1),np.stack([q[:,1],q[:,0]+n,q[:,1]+n],1)]); inner=bd; fi=F[bd[F].any(1)][:,::-1]+n; FF=np.vstack([F,hem,fi]); us=np.unique(FF); mp=np.full(2*n,-1); mp[us]=np.arange(len(us)); WW2=np.vstack([Wx,Wx])[us]; WW2/=WW2.sum(1)[:,None]+1e-9
-    c.parts.append(dict(name=name,V=T[us],F=mp[FF],WW=WW2,paint=paint,bones=None,focus=(),dens=dens,bump=bump,crease=100,flesh=flesh,p=6,rigid=None,jaw=False,shade=1.)); return c
+    n=len(Z); T=np.vstack([Z,Z-N2*thick]); q=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); k=q[:,0]*(n+1.)+q[:,1]; kr=q[:,1]*(n+1.)+q[:,0]; q=q[~np.isin(k,kr)]; hem=np.vstack([np.stack([q[:,1],q[:,0],q[:,0]+n],1),np.stack([q[:,1],q[:,0]+n,q[:,1]+n],1)]); inner=bd; fi=F[bd[F].any(1)][:,::-1]+n; FF=np.vstack([F,hem,fi]); nall=_vnorm(T,np.vstack([F,hem,F[:,::-1]+n])); tg=tris or int(min(len(FF),700+.16*len(FF))); FF,_=reduce_mesh(T,FF,nall,tg,kn=.2); us=np.unique(FF); mp=np.full(2*n,-1); mp[us]=np.arange(len(us)); WW2=np.vstack([Wx,Wx])[us]; WW2/=WW2.sum(1)[:,None]+1e-9
+    c.parts.append(dict(name=name,V=T[us],F=mp[FF],N=nall[us],WW=WW2,paint=paint,bones=None,focus=(),dens=dens,bump=bump,crease=100,flesh=flesh,p=6,rigid=None,jaw=False,shade=1.)); return c

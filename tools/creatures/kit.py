@@ -1,12 +1,16 @@
 """CREATURE KIT. Read docs/CREATURES.md first. A creature = skeleton + sculpted parts + paint + cuts + clips.
 Space: metres, y up, faces +z, feet on y=0, the creature's own LEFT is +x."""
 import sys,os; sys.path.insert(0,os.path.abspath(os.path.join(os.path.dirname(__file__),'..')))
-from holelib import *
-from holelib.mesh import split_normals,ROOT
-from props._carve import *
-from props._carve import _njit
+from creatures.meshlib import *
+from creatures.meshlib import split_normals
+from creatures._carve import *
+from creatures._carve import _njit
 import numpy as np, math, ctypes, json, zlib, base64, subprocess, time, cv2
 A=np.array; I3=np.eye(3)
+HERE=os.path.dirname(os.path.abspath(__file__)); CACHE=os.environ.get('CRT_CACHE','/tmp/crt/cache'); os.makedirs(CACHE,exist_ok=True)
+# how much light and dark goes into the colour texture. The game has real light, normal and occlusion maps, so little (the PS2 version used 1,1,1)
+PAINT_LIGHT,PAINT_AO,PAINT_CAV=.22,.45,.75
+from creatures.mesh2 import reduce_mesh,unwrap
 def rx(a): c,s=math.cos(a),math.sin(a); return A([[1,0,0],[0,c,-s],[0,s,c]])
 def ry(a): c,s=math.cos(a),math.sin(a); return A([[c,0,s],[0,1,0],[-s,0,c]])
 def rz(a): c,s=math.cos(a),math.sin(a); return A([[c,-s,0],[s,c,0],[0,0,1]])
@@ -116,7 +120,7 @@ def human_head(c,s=1.,y=.10,z=.0,sq=(1,1,1),**k):
 # ===================================================================== colour
 @lru_cache(None)
 def _photo(name):
-    im=cv2.imread(name if os.path.isabs(name) else os.path.join(ROOT,'assets/tex',name+'.webp'),cv2.IMREAD_UNCHANGED)
+    im=cv2.imread(name if os.path.isabs(name) else os.path.join(HERE,'tex',name+'.webp'),cv2.IMREAD_UNCHANGED)
     if im is None: raise KeyError('no texture '+name)
     return np.ascontiguousarray(im[...,2::-1].astype(np.float32)/255)
 def samp(im,u,v,wrap=True):
@@ -201,7 +205,7 @@ void ras(int W,int H,float*zb,float*rgb,const float*V,const float*Nn,const float
 '''
 @lru_cache(1)
 def _lib():
-    d=os.path.join(ROOT,'build'); os.makedirs(d,exist_ok=True); import hashlib; so=os.path.join(d,'crt_'+hashlib.md5(_AO.encode()).hexdigest()[:8]+'.so')
+    d=CACHE; os.makedirs(d,exist_ok=True); import hashlib; so=os.path.join(d,'crt_'+hashlib.md5(_AO.encode()).hexdigest()[:8]+'.so')
     if not os.path.exists(so): c=so+'.%d.c'%os.getpid(); open(c,'w').write(_AO); subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-fopenmp','-shared','-fPIC','-o',c+'.so',c,'-lm']); os.replace(c+'.so',so)
     return ctypes.CDLL(so)
 def _vn(X,F):
@@ -308,7 +312,8 @@ class Creature:
     # ------------------------------------------------------------- weights
     def weights(s,P,pt):
         n=len(P); W=np.zeros((n,len(s.bones)))
-        if pt['rigid']: W[:,s.bi[pt['rigid']]]=1
+        if 'strw' in pt: a,b=pt['strw']; t=np.clip((P-a)@(b-a)/((b-a)@(b-a)),0,1); W[:,s.bi['string']]=t; W[:,s.bi['hand_l']]=1-t
+        elif pt['rigid']: W[:,s.bi[pt['rigid']]]=1
         else:
             names=pt['bones'] or [b['n'] for b in s.bones if b['skin']]
             for nm in names:
@@ -327,7 +332,7 @@ class Creature:
             for v,f,_ in q['mesh'].parts.values(): F.append(f+o); o+=len(v)
             F=np.vstack(F); k,first,inv=np.unique(np.round(V*2e4).astype(np.int64),axis=0,return_index=True,return_inverse=True); V=V[first]; F=inv.ravel()[F]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]; return V,F
         import hashlib; r=np.random.default_rng(5); X=q['lo']+(q['hi']-q['lo'])*r.random((3000,3)); key=hashlib.md5(np.round(q['sdf'](X),6).tobytes()+repr((q['res'],q['tris'],q['lo'].tolist(),q['hi'].tolist(),[(list(map(float,c)),float(R),float(w)) for c,R,w in q['focus']])).encode()).hexdigest()[:20]
-        d=os.path.join(ROOT,'build','crt'); os.makedirs(d,exist_ok=True); f=os.path.join(d,key+'.npz')
+        d=CACHE; os.makedirs(d,exist_ok=True); f=os.path.join(d,key+'.npz')
         if os.path.exists(f): z=np.load(f); return z['V'],z['F']
         def wt(V):
             w=np.ones(len(V))
@@ -339,31 +344,28 @@ class Creature:
         try: return s._build(quick)
         finally: lk.close()
     def _build(s,quick=False):
-        import xatlas; t0=time.time(); S=s.tex; hum=next((q for q in s.parts if 'uv0' in q),None); share=getattr(s,'uvshare',.75) if hum else 0; at=xatlas.Atlas(); G=[]
+        t0=time.time(); S=s.tex; hum=next((q for q in s.parts if 'uv0' in q),None); share=getattr(s,'uvshare',.80) if hum else 0; G=[]; used=None
         for i,q in enumerate(s.parts):
             V,F=s._shape(q)
-            if 'uv0' in q: G.append([i,V,q['N'],F,q['uv0'],None,q['WW']]); continue
-            if 'WW' in q: P0,N0=V,_vn(V,F); F0=F; W0=q['WW']
+            if 'uv0' in q:
+                G.append([i,V,q['N'],F,q['uv0'],q['WW'],None]); used=np.zeros((S,S),np.uint8) if used is None else used
+                for t in np.round(q['uv0'][F]*share*S*16).astype(np.int32): cv2.fillConvexPoly(used,t,1,shift=4)
+                continue
+            if 'WW' in q: P0,N0=V,(q['N'] if 'N' in q else _vn(V,F)); F0=F; W0=q['WW']
             else: P0,N0,_,F0=split_normals(V,F,np.zeros((len(V),2)),q['crease']); W0=None
             c0=P0[F0].mean(1); hot=np.zeros(len(F0),bool)
             for c,R,k in q['focus']:
                 if k>=5: hot|=np.linalg.norm(c0-A(c,float),axis=1)<R*1.05
             for d,m in ((1.,~hot),(2.1,hot)):
                 if not m.any(): continue
-                u,inv=np.unique(F0[m],return_inverse=True); f=inv.reshape(-1,3); at.add_mesh((P0[u]*q['dens']*d).astype(np.float32),f.astype(np.uint32),N0[u].astype(np.float32)); G.append([i,P0[u],N0[u],f,None,at.mesh_count-1 if hasattr(at,'mesh_count') else None,None if W0 is None else W0[u]]); G[-1].append(q['dens']*d)
-        k_=[g for g in G if g[4] is None]; page=[(0,0,1.)] if not hum else {.75:[(.75,0,.25),(.75,.25,.25),(.75,.5,.25),(.75,.75,.25),(0,.75,.25),(.25,.75,.25),(.5,.75,.25)],.5:[(.5,0,.5),(.5,.5,.5),(0,.5,.5)]}[share]
-        if k_:
-            area=sum(np.linalg.norm(np.cross(g[1][g[3][:,1]]-g[1][g[3][:,0]],g[1][g[3][:,2]]-g[1][g[3][:,0]]),axis=1).sum()/2*g[7]**2 for g in k_); co=xatlas.ChartOptions(); co.max_cost=3.; co.max_iterations=1; sz=int(S*page[0][2]); tpu=min(S*2.,sz*math.sqrt(len(page))*.84/math.sqrt(area))
-            for _ in range(14):
-                po=xatlas.PackOptions(); po.padding=2 if S<1500 else 3; po.resolution=sz; po.texels_per_unit=tpu; po.bilinear=True; po.rotate_charts=True; at.generate(co,po)
-                if at.atlas_count<=len(page): break
-                tpu*=.93
+                u,inv=np.unique(F0[m],return_inverse=True); G.append([i,P0[u],N0[u],inv.reshape(-1,3),None,None if W0 is None else W0[u],q['dens']*d])
+        k_=[g for g in G if g[4] is None]; un=[]
+        if k_: un,s.tpu,s.ncharts=unwrap([(g[1],g[3],g[6]) for g in k_],S,used)
         P,N,U,F,PI,WG=[],[],[],[],[],[]; o=0; n_=0
         for g in G:
             i=g[0]
-            if g[4] is not None: p,n,u,f=g[1],g[2],g[4]*share,g[3]; w=g[6]
-            else:
-                vm,fi,uv=at[n_]; pg=at.get_mesh_vertex_assignment(n_)[0] if len(page)>1 else np.zeros(len(vm),int); n_+=1; B=A(page); pg=np.clip(np.asarray(pg,int),0,len(page)-1); p,n,f=g[1][vm],g[2][vm],fi.astype(int); u=np.asarray(uv,float)*B[pg][:,2:]+B[pg][:,:2]; w=None if g[6] is None else g[6][vm]
+            if g[4] is not None: p,n,u,f=g[1],g[2],g[4]*share,g[3]; w=g[5]
+            else: vm,f,u=un[n_]; n_+=1; p,n=g[1][vm],g[2][vm]; w=None if g[5] is None else g[5][vm]
             P.append(p);N.append(n);U.append(u);F.append(f+o);PI.append(np.full(len(f),i)); WG.append((o,len(p),i,w)); o+=len(p)
         P,N,U,F,PI=np.vstack(P),np.vstack(N),np.vstack(U),np.vstack(F),np.concatenate(PI)
         IX=np.zeros((len(P),4),int); WT=np.zeros((len(P),4)); WF=np.zeros((len(P),len(s.bones)))
@@ -378,11 +380,11 @@ class Creature:
         tri=np.full(S*S,-1,np.int32); bc=np.zeros((S*S,3),np.float32); L=_lib(); L.rst(_p(_f(U)),_p(np.ascontiguousarray(F,np.int32)),len(F),S,_p(tri),_p(bc)); k=np.where(tri>=0)[0]; f=F[tri[k]]; b=bc[k].astype(float); p=np.einsum('ij,ijk->ik',b,P[f]); n=np.einsum('ij,ijk->ik',b,N[f]); n/=np.linalg.norm(n,axis=1)[:,None]+1e-9
         T=P[F].reshape(-1,9); st=2 if S>=1500 else 1; sel=((k%S)%st==0)&((k//S)%st==0); ps,ns=p[sel],n[sel]; ao=np.empty(len(ps),np.float32); L.ao(_p(_f(T)),len(T),_p(_f(ps)),_p(_f(ns)),len(ps),28,ctypes.c_float(.16*s.H),ctypes.c_float(.0035*max(s.H,.5)),_p(ao)); im=np.zeros(S*S,np.float32); im[k[sel]]=ao; ms=np.zeros(S*S,np.float32); ms[k[sel]]=1; bl=lambda q:cv2.GaussianBlur(q.reshape(S,S),(0,0),1.1*st); w=bl(ms); g=np.where(w>1e-4,bl(im)/(w+1e-9),1.); ao=g.ravel()[k].astype(float)
         e1,e2=P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]; d1,d2=U[F[:,1]]-U[F[:,0]],U[F[:,2]]-U[F[:,0]]; det=d1[:,0]*d2[:,1]-d2[:,0]*d1[:,1]; det=np.where(np.abs(det)<1e-14,1e-14,det)[:,None]; Tu=(e1*d2[:,1:]-e2*d1[:,1:])/det; Tv=(e2*d1[:,:1]-e1*d2[:,:1])/det
-        px=PI[tri[k]]; rgb=np.zeros((len(k),3)); gl=np.full(len(k),.15); em=np.zeros(len(k)); nt=np.zeros((len(k),2)); up=unit((.15,.8,.55)); C=type('C',(),{})()
+        px=PI[tri[k]]; rgb=np.zeros((len(k),3)); gl=np.full(len(k),.15); em=np.zeros(len(k)); occ_=np.ones(len(k)); met=np.zeros(len(k)); nt=np.zeros((len(k),2)); up=unit((.15,.8,.55)); C=type('C',(),{})()
         for i,q in enumerate(s.parts):
             j=np.where(px==i)[0]; 
             if not len(j): continue
-            C.skin=None; a,m=p[j].copy(),n[j].copy(); nh=m.copy(); cav=np.zeros(len(j)); e=max(.0016*max(s.H,.4)/1.7,.0005); D=A([[1,-1,-1],[-1,-1,1],[-1,1,-1],[1,1,1]],float)
+            C.skin=None; C.metal=0.; a,m=p[j].copy(),n[j].copy(); nh=m.copy(); cav=np.zeros(len(j)); e=max(.0016*max(s.H,.4)/1.7,.0005); D=A([[1,-1,-1],[-1,-1,1],[-1,1,-1],[1,1,1]],float)
             if 'sdf' in q:
                 fn=q['sdf']; d=fn(a); a-=m*np.clip(d,-q['res'],q['res'])[:,None]; bp=q['bump']; g=0
                 for v in D: g=g+v*(fn(a+v*e)-(bp(a+v*e) if bp else 0))[:,None]
@@ -401,14 +403,14 @@ class Creature:
                 if len(r)>2: em[j]=r[2]
                 r=r[0]
             L1,L2=unit((.30,.78,.55)),unit((-.55,.25,.80)); hv=unit(L1+A([0,.1,1.])); sk_=q['shade']; q0=np.clip(m@L1*.5+.5,0,1)**1.4*.80+np.clip(m@L2,0,1)*.22; q1=np.clip(nh@L1*.5+.5,0,1)**1.4*.80+np.clip(nh@L2,0,1)*.22   # a painter's light: soft top key, weak front fill
-            Li=.80+sk_*(.46*(q0-.52)+1.05*(q1-q0)); o_=ao[j]; oc=np.stack([.20+.80*o_**.85,.16+.84*o_**1.10,.15+.85*o_**1.18],1); cv_=np.clip(cav,-1,.6)*sk_; r=r*np.clip(Li,.18,1.9)[:,None]*oc*(1+.55*np.clip(cv_,-1,0))[:,None]; ed=np.clip(cv_,0,.6)*1.1; r=r+ed[:,None]*(r*.38+.012); g_=gl[j]; sp_=np.clip((nh@hv-.80)/.20,0,1)**3*np.clip(g_-.22,0,1)*o_; r=r+(sp_*.62)[:,None]*A([.92,.97,1.])
-            r=np.clip(r,0,1.3); lm_=r@A([.3,.59,.11]); r=r*(np.clip(lm_*1.02*(1+.30*(lm_-.35)),0,1)/(lm_+1e-6))[:,None]; rgb[j]=np.clip(r,0,1)
+            Li=1.+PAINT_LIGHT*sk_*(.46*(q0-.52)+1.05*(q1-q0)); o_=ao[j]; oc=1-PAINT_AO*(1-np.stack([.20+.80*o_**.85,.16+.84*o_**1.10,.15+.85*o_**1.18],1)); cv_=np.clip(cav,-1,.6)*sk_*PAINT_CAV; occ_[j]=o_*np.clip(1+.5*np.minimum(cav,0),.4,1); met[j]=getattr(C,'metal',0.); r=r*np.clip(Li,.18,1.9)[:,None]*oc*(1+.55*np.clip(cv_,-1,0))[:,None]; ed=np.clip(cv_,0,.6)*1.1; r=r+ed[:,None]*(r*.38+.012); g_=gl[j]; sp_=np.clip((nh@hv-.80)/.20,0,1)**3*np.clip(g_-.22,0,1)*o_; 
+            rgb[j]=np.clip(r,0,1)
             tu,tv=Tu[tri[k[j]]],Tv[tri[k[j]]]; tu=tu-m*(tu*m).sum(1)[:,None]; tv=tv-m*(tv*m).sum(1)[:,None]; tu/=np.linalg.norm(tu,axis=1)[:,None]+1e-12; tv/=np.linalg.norm(tv,axis=1)[:,None]+1e-12; nt[j]=np.stack([(nh*tu).sum(1),(nh*tv).sum(1)],1)
         def img(v,c,bg): 
             o=np.tile(np.float32(bg),(S*S,1)); o[k]=v; o=o.reshape(S,S,c); return o
         from scipy.ndimage import distance_transform_edt as edt
         ix=edt(tri.reshape(S,S)<0,return_distances=False,return_indices=True); fill=lambda o:o[ix[0],ix[1]]
-        s.C=(np.clip(fill(img(np.hstack([rgb,em[:,None]]),4,[0]*4)),0,1)*255+.5).astype(np.uint8); s.M=(np.clip(fill(img(np.hstack([nt*.5+.5,gl[:,None]]),3,[.5,.5,.1])),0,1)*255+.5).astype(np.uint8); s.emis=float(em.max())
+        s.C=(np.clip(fill(img(np.hstack([rgb,em[:,None]]),4,[0]*4)),0,1)*255+.5).astype(np.uint8); s.M=(np.clip(fill(img(np.hstack([nt*.5+.5,gl[:,None]]),3,[.5,.5,.1])),0,1)*255+.5).astype(np.uint8); s.O=(np.clip(fill(img(np.stack([occ_,met],1),2,[1,0])),0,1)*255+.5).astype(np.uint8); s.emis=float(em.max())
     def _slice(s,P,N,U,F,PI,IX,WT,WF):
         flesh=A([q['flesh'] for q in s.parts]); seg=np.zeros(len(F),int); names=['body']; at=np.hstack([P,N,U,WF]); depth={b['n']:0 for b in s.bones}
         for b in s.bones: depth[b['n']]=0 if b['p'] is None else depth[b['p']]+1

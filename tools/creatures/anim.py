@@ -58,7 +58,7 @@ def gait(P,t,legs,stride=.6,lift=.12,duty=.6,roll=22):
         if q<duty: u=q/duty; P.foot(l,0,0,stride*(.5-u),pitch=(-roll*.5*max(0,1-u*6)+roll*max(0,(u-.72)/.28)))
         else: u=(q-duty)/(1-duty); P.foot(l,0,lift*math.sin(math.pi*u)**.8,stride*(-.5+ease(u)),pitch=roll*(1-u)*(1-u)-roll*.5*max(0,u*2-1))
     return P
-def clip(c,name,dur,fn,loop=False,speed=0.,fps=20,events=None):
+def clip(c,name,dur,fn,loop=False,speed=0.,fps=30,events=None):
     """fn(P,t,u): t seconds, u 0..1. speed = metres/s the ground moves (walk/run). events={'hit':.42,'step':.1,...} seconds, used for damage and sound"""
     n=max(2,int(round(dur*fps))+1); fr=[]
     for i in range(n): P=Pose(c); u=i/(n-1); fn(P,u*dur,u); fr.append(P)
@@ -122,7 +122,7 @@ def skin(c,pose,which='body'):
     R=np.einsum('nk,nkij->nij',c.W,Rm[c.IX]); T=np.einsum('nk,nkj->nj',c.W,Tm[c.IX]); n=np.einsum('nij,nj->ni',R,c.N); return np.einsum('nij,nj->ni',R,c.P)+T,n/(np.linalg.norm(n,axis=1)[:,None]+1e-9)
 @lru_cache(1)
 def goretex():
-    im=cv2.imread(os.path.join(ROOT,'assets/creatures/gore.webp')); im=cv2.resize(im,(2048,2048),interpolation=cv2.INTER_AREA); return np.ascontiguousarray(np.dstack([im[...,::-1],np.zeros(im.shape[:2],np.uint8)]))
+    im=cv2.imread(os.path.join(HERE,'tex','gore.webp')); im=cv2.resize(im,(2048,2048),interpolation=cv2.INTER_AREA); return np.ascontiguousarray(np.dstack([im[...,::-1],np.zeros(im.shape[:2],np.uint8)]))
 def view(c,pose,yaw=0,pitch=8,cell=420,hide=(),explode=0.,zoom=None,label=''):
     """one picture. hide = cut names to sever (stump shown); explode>0 floats all pieces apart. zoom=(centre,half height m)"""
     lib=_L(); V,N=skin(c,pose); G,GN=skin(c,pose,'gore'); names=[x[0] for x in c.segs]; y,p=math.radians(yaw),math.radians(pitch); f=A([math.sin(y)*math.cos(p),math.sin(p),math.cos(y)*math.cos(p)]); rt=A([math.cos(y),0,-math.sin(y)]); up=np.cross(f,rt); k=unit(rt*-.55+up*.75+f*.62); g=unit(rt*.9+up*.1-f*.35); S=cell*2; parts=[]
@@ -172,11 +172,11 @@ def sheet(c,out,cell=420):
     top=np.hstack(r); 
     if row2.shape[1]>W: top=np.hstack([top,np.zeros((cell,row2.shape[1]-W,3),np.uint8)])
     cv2.imwrite(out,np.vstack([top,row2]),[cv2.IMWRITE_JPEG_QUALITY,88])
-def film(c,name,out,n=8,yaw=60,cell=260):
+def film(c,name,out,n=8,yaw=45,cell=230):
     """n frames of one clip in a strip"""
     k=next(k for k in c.clips if k['name']==name); b=c.H*.72; cv2.imwrite(out,np.hstack([view(c,k['fr'][int(round(i*(k['n']-1)/(n-1)))],yaw,6,cell,zoom=((0,c.H*.5,0),b),label=f'{name} {i*k["dur"]/(n-1):.2f}s') for i in range(n)]),[cv2.IMWRITE_JPEG_QUALITY,88])
 def export(c,dir=None):
-    d=dir or os.path.join(ROOT,'assets','creatures'); os.makedirs(d,exist_ok=True); raw=bytearray(); off={}
+    d=dir or '/tmp/crt/json'; os.makedirs(d,exist_ok=True); raw=bytearray(); off={}
     def put(a,ty): 
         while len(raw)%4: raw.append(0)
         o=len(raw); raw.extend(np.ascontiguousarray(a,ty).tobytes()); return o

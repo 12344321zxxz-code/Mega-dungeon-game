@@ -80,19 +80,19 @@ func kit_mat(m: String) -> Material:
 		for q in [["_d", "diff"], ["_n", "nor"], ["_a", "arm"]]: s.set_shader_parameter(p + q[0], tex(k[i * 2], q[1]))
 		s.set_shader_parameter(p + "_m", k[i * 2 + 1]); var c: Color = k[4 + i]; s.set_shader_parameter(p + "_tint", Vector3(c.r, c.g, c.b))
 	s.set_shader_parameter("grime", k[6]); s.set_shader_parameter("moss", k[7]); s.set_shader_parameter("noise_t", make_noise()); s.set_shader_parameter("dirt_d", tex("dirt_floor", "diff"))
-	s.set_shader_parameter("bump", 1.25); s.set_shader_parameter("floor_dirt", 0.0 if m in ["boards", "beam", "black"] else .75); s.set_shader_parameter("gloss", .5 if m == "prison" else 0.0)
+	s.set_shader_parameter("bump", 1.25); s.set_shader_parameter("top_as_wall", 1.0 if m == "gate" else 0.0); s.set_shader_parameter("floor_dirt", 0.0 if m in ["boards", "beam", "black"] else .75); s.set_shader_parameter("gloss", .5 if m == "prison" else 0.0)
 	set_meta("k_" + m, s); return s
 
 func environment() -> void:
 	var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"
 	var c := Color(lights.sun_color[0], lights.sun_color[1], lights.sun_color[2]); sun.light_color = c; sun.light_energy = lights.sun_energy / PI * 1.0; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 170; sun.directional_shadow_split_1 = .06; sun.directional_shadow_split_2 = .18; sun.directional_shadow_split_3 = .45; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.light_angular_distance = .5; sun.light_volumetric_fog_energy = 1.6; add_child(sun)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 170; sun.directional_shadow_split_1 = .06; sun.directional_shadow_split_2 = .18; sun.directional_shadow_split_3 = .45; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.light_angular_distance = .5; sun.light_volumetric_fog_energy = 1.3; add_child(sun)
 	var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sk := Sky.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/sky.gdshader"); sm.set_shader_parameter("noise_t", make_noise()); sk.sky_material = sm; sk.radiance_size = Sky.RADIANCE_SIZE_64; e.sky = sk
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.BLACK; e.ambient_light_energy = 0; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.0; e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.6; e.ssao_light_affect = .15
 	e.glow_enabled = true; e.glow_intensity = .5; e.glow_bloom = .03; e.glow_hdr_threshold = 1.2
 	e.fog_enabled = true; e.fog_light_color = Color(.62, .68, .74); e.fog_density = .0016; e.fog_sky_affect = .0; e.fog_aerial_perspective = .0; e.fog_sun_scatter = .15
-	e.volumetric_fog_enabled = true; e.volumetric_fog_density = .006; e.volumetric_fog_albedo = Color(.9, .9, .9); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 90; e.volumetric_fog_anisotropy = .55; e.volumetric_fog_gi_inject = 0
+	e.volumetric_fog_enabled = true; e.volumetric_fog_density = .0035; e.volumetric_fog_albedo = Color(.9, .9, .9); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 90; e.volumetric_fog_anisotropy = .55; e.volumetric_fog_gi_inject = 0
 	e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = 1.02
 	var we := WorldEnvironment.new(); we.environment = e; we.name = "Env"; add_child(we)
 

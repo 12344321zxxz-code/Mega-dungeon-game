@@ -1,0 +1,35 @@
+class_name Lib
+## Loads models once and gives them our materials.
+static var cache := {}
+static var LEAF := ["leaf", "grass", "weed", "nettle", "shrub", "fern"]
+static var ROCK := ["rock_", "stone_", "cliff_", "boulder_"]
+
+static func leaf_mat(src: StandardMaterial3D, id: String) -> Material:
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/leaf.gdshader"); s.set_shader_parameter("tex", src.albedo_texture); var cards := src.resource_name.begins_with("leaf")
+	s.set_shader_parameter("cards", cards); s.set_shader_parameter("sway", 1.0 if cards else .5)
+	var t := {"oak_a": Vector3(.80, .84, .50), "maple_a": Vector3(.95, .86, .55), "fir_a": Vector3(.8, .95, .8), "fir_b": Vector3(.8, .95, .8), "pine_a": Vector3(.95, 1, .8), "pine_b": Vector3(.95, 1, .8)}
+	s.set_shader_parameter("tint", t.get(id, Vector3(.85, .85, .7))); return s
+
+static func prop_mat(src: BaseMaterial3D, id: String, mesh_has_tan := true) -> ShaderMaterial:
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/prop.gdshader"); s.set_shader_parameter("tex", src.albedo_texture); s.set_shader_parameter("noise_t", World.make_noise())
+	if src.normal_texture and mesh_has_tan: s.set_shader_parameter("nrm", src.normal_texture)
+	if src.roughness_texture: s.set_shader_parameter("orm", src.roughness_texture)
+	elif src.metallic_texture: s.set_shader_parameter("orm", src.metallic_texture)
+	s.set_shader_parameter("metal_", 1.0 if src.metallic_texture else 0.0); if src.emission_enabled: s.set_shader_parameter("emi", src.emission_texture); s.set_shader_parameter("emi_k", 1.0)
+	for r: String in ROCK:
+		if id.begins_with(r): s.set_shader_parameter("gray", .75); s.set_shader_parameter("tint", Vector3(1.28, 1.20, 1.04) if not id.begins_with("rock_") else Vector3(1.35, 1.27, 1.1)); s.set_shader_parameter("moss", .55); s.set_shader_parameter("metal_", 0.0)
+	return s
+
+static func mesh(id: String) -> Mesh:
+	if cache.has(id): return cache[id]
+	var p := "res://assets/models/" + id + ".glb"
+	if not ResourceLoader.exists(p): push_error("no model " + id); return null
+	var n: Node = (load(p) as PackedScene).instantiate(); var mi: MeshInstance3D = n if n is MeshInstance3D else n.find_children("*", "MeshInstance3D", true, false)[0]
+	var m: Mesh = mi.mesh.duplicate()
+	for i in m.get_surface_count():
+		var src := m.surface_get_material(i) as StandardMaterial3D; var leafy := src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+		m.surface_set_material(i, leaf_mat(src, id) if leafy else prop_mat(src, id, m.surface_get_format(i) & Mesh.ARRAY_FORMAT_TANGENT != 0))
+	n.free(); cache[id] = m; return m
+
+static func inst(id: String, pos: Vector3, yaw := 0.0, scale := 1.0, pitch := 0.0, roll := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); mi.mesh = mesh(id); mi.position = pos; mi.rotation_degrees = Vector3(pitch, yaw, roll); mi.scale = Vector3.ONE * scale; mi.name = id; return mi

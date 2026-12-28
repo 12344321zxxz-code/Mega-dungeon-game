@@ -58,14 +58,14 @@ def main():
     base=np.where(d2>0,2.15*d2,0); trail=[(*seg_field(P,X2,Z2),w) for P,w in [(TRAIL,1.25),(TRAIL2,1.15)]+[(P,1.1) for P in RAMPS]]
     print('2d',round(time.time()-t0)); verts=0; out=[]
     warp=vnoise(sh,(5/R,9/R,9/R),7,3); fine=vnoise(sh,(1.6/R,3.2/R,3.2/R),8,2); bed=vnoise((sh[0],1,1),(2.2/R,1,1),9,2); print('noise',round(time.time()-t0))
-    V=np.empty(sh,np.float32)
+    V=np.empty(sh,np.float32); cr=vnoise(sh[1:],(3.2/R,3.2/R),12,2); cr=np.clip(np.abs(cr)*-3.2+.75,-.35,1.)          # upright cracks and buttresses
     top=60+5*n3+2*n1
     for i,y in enumerate(ys):
         # beds of limestone: hard bands stand forward, soft bands sit back
-        per=6.4; ph=((y+1.6*n3+.8*n1)/per)%1.; band=np.where(ph<.72,ph/.72*.35,.35+(ph-.72)/.28*.65); hq=(np.floor((y+1.6*n3+.8*n1)/per)+band)*per
+        per=8.3; q_=y+3.4*n3+1.3*n1; ph=(q_/per)%1.; amp=np.clip(.55+.55*n1+.3*n3,.12,1); band=np.where(ph<.72,ph/.72*.35,.35+(ph-.72)/.28*.65); hq=(np.floor(q_/per)+ph*(1-amp)+band*amp)*per-(q_-y)
         dy=d2-np.maximum(hq,0)/2.15 # >0 inside rock at this height, before noise
         rough=np.clip(y/6,0.15,1)
-        rock=-(dy*.9)+(warp[i]*1.5+fine[i]*.42+bed[i,0,0]*.55)*rough      # negative = solid
+        rock=-(dy*.9)+(warp[i]*1.5+fine[i]*.42+bed[i,0,0]*.55+cr*1.0)*rough      # negative = solid
         g=y-ground
         v=smin(rock,g,.5)
         v=smax(v,(y-top)*.7,3.)

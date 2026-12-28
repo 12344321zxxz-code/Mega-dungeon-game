@@ -184,11 +184,11 @@ def portal(x,z,ax,w,h,r,depth,out,mat,big=1.0):
     if ax=='x': f=box(min(x-depth*out,x+.5*out),-1,z-w/2-big,max(x-depth*out,x+.5*out),h+r+big*1.05,z+w/2+big)-vault(z-w/2,z+w/2,0,h,r,'x',x-9,x+9)
     else: f=box(x-w/2-big,-1,min(z-depth*out,z+.5*out),x+w/2+big,h+r+big*1.05,max(z-depth*out,z+.5*out))-vault(x-w/2,x+w/2,0,h,r,'z',z-9,z+9)
     return f
-P=portal(27,45,'x',3.0,3.2,1.3,1.6,1,'prison',1.5)
+P=portal(27,45,'x',3.0,3.2,1.3,1.6,1,'prison',2.5)
 P=P+box(26.6,4.9,43.2,27.75,6.35,46.8)+box(26.4,6.35,42.7,27.95,6.7,47.3)-box(27.62,5.08,43.4,27.8,6.17,46.6)  # the plaque
 for s in (-1,1): P=P+M.hull_points([(27+a,y,45+s*b) for a in(-1,.95) for b in(1.75,2.75) for y in(-1,3.9)])+box(26,3.9,45+min(s*1.65,s*2.85),28.1,4.25,45+max(s*1.65,s*2.85))
 P=P-U([rubble_cut(28.0,3.2,42.4,.5,500),rubble_cut(27.9,6.6,47.2,.5,501),rubble_cut(28.1,.6,47.7,.42,502)]); add('prison',P)
-add('cut',portal(133.5,18.4,'z',1.5,2.1,.6,1.3,1,'cut',.75)); add('cut',portal(136.5,77.4,'z',1.5,2.0,.55,1.3,-1,'cut',.75))
+add('cut',portal(133.5,18.4,'z',1.5,2.1,.6,1.3,1,'cut',1.35)); add('cut',portal(136.5,77.4,'z',1.5,2.0,.55,1.3,-1,'cut',1.35))
 for n,s in ((0,1),):                                                                          # steps down from the arch into the hall
     pass
 for x in (28.6,): add('prison',box(27.4,-.5,43.0,30.6,.03,47.0))
