@@ -1,0 +1,33 @@
+"""Download the CC0 Poly Haven files listed below into game/assets/ph. Safe to run again: it skips what is there."""
+import json,os,urllib.request as U,concurrent.futures as C,sys
+R=os.path.join(os.path.dirname(__file__),'..','game','assets','ph'); H={'User-Agent':'mega-dungeon-game/1.0'}
+TEX={ # name: resolution
+ 'rock_face_03':'2k','marble_cliff_04':'2k','worn_rock_natural_01':'2k','quarry_wall_02':'2k',
+ 'castle_wall_slates':'2k','castle_wall_varriation':'2k','rough_block_wall':'2k','medieval_blocks_03':'2k','large_sandstone_blocks_01':'2k',
+ 'rock_tile_floor':'2k','monastery_stone_floor':'2k','cobblestone_floor_08':'1k','old_wood_floor':'1k','weathered_brown_planks':'1k','medieval_wood':'1k','rust_coarse_01':'1k','rusty_metal_02':'1k',
+ 'sparse_grass':'2k','leafy_grass':'2k','withered_grass':'1k','rocky_trail':'2k','forrest_ground_01':'2k','forest_ground_04':'1k','brown_mud_leaves_01':'1k','dirt_floor':'1k','gravel_floor_02':'1k'}
+MOD={k:'1k' for k in '''rock_face_01 rock_face_02 coastal_cliff_02 namaqualand_boulder_05 namaqualand_boulders_01 rock_moss_set_01 rock_moss_set_02 namaqualand_cliff_02 stone_fire_pit
+ pine_tree_01 fir_tree_01 fir_sapling_medium pine_sapling_medium island_tree_01 tree_small_02 shrub_01 shrub_03 shrub_04 searsia_lucida fern_02 grass_medium_01 grass_medium_02 grass_bermuda_01 weed_plant_02 nettle_plant dead_tree_trunk tree_stump_01 dry_branches_medium_01 bark_debris_01 pine_roots
+ antique_estoc kite_shield ornate_medieval_mace wooden_lantern_01 street_rat wine_barrel_01 wooden_bucket_01 rusted_spade_01 picke_dirty_01'''.split()}
+def get(u,f):
+    if os.path.exists(f): return
+    os.makedirs(os.path.dirname(f),exist_ok=True)
+    for i in range(3):
+        try: d=U.urlopen(U.Request(u,headers=H),timeout=90).read(); open(f+'.t','wb').write(d); os.replace(f+'.t',f); return
+        except Exception as e: err=e
+    print('FAIL',u,err)
+def info(n): return json.load(U.urlopen(U.Request('https://api.polyhaven.com/files/'+n,headers=H),timeout=60))
+def jobs():
+    for n,r in TEX.items():
+        if os.path.exists(f'{R}/tex/{n}_ok'): continue
+        d=info(n)
+        for k,s in (('Diffuse','diff'),('nor_gl','nor'),('arm','arm'),('Displacement','disp')):
+            if k in d: q=d[k].get(r) or d[k]['1k']; e='jpg' if 'jpg' in q else 'png'; yield q[e]['url'],f'{R}/tex/{n}_{s}.{e}'
+            else: print('no',n,k)
+    for n,r in MOD.items():
+        try: g=info(n)['gltf'][r]['gltf']
+        except Exception as e: print('no model',n,e); continue
+        yield g['url'],f'{R}/mod/{n}/{n}.gltf'
+        for p,q in g['include'].items(): yield q['url'],f'{R}/mod/{n}/{p}'
+J=list(jobs()); print(len(J),'files')
+with C.ThreadPoolExecutor(8) as ex: list(ex.map(lambda a:get(*a),J))

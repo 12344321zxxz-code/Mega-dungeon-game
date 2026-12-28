@@ -6,3 +6,8 @@
 /builds/
 *.tmp
 .DS_Store
+/game/assets/ph/
+/game/assets/level/
+*.import
+*.uid
+__pycache__/
