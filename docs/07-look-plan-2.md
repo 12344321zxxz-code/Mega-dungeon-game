@@ -27,3 +27,13 @@ Not taken as told: a portal of 9–10 m. The test door leads into a room 4.6 m h
 9. **Entrance:** tunnels lined with stone, monoliths, one side collapsed, two braziers; no gables.
 10. **Cliff:** larger planes and ledges, lichen −70 %, dark water streaks.
 11. **Cost:** rock in 8 m cells; stones with detail levels; stones do not cast shadows, simple hidden shells do; shadows only from sun, fire and lantern. Goal: 2 M triangles per picture.
+
+# 7.f: research for plan 2
+| Question | Finding | Used as |
+|---|---|---|
+| How were such walls really built? | Large, roughly squared stones as the first course; dressed ashlar only at doors, windows and corners; the rest rubble in much lime mortar, often squeezed out and smeared over the face or limewashed (Herefordshire castles site, Historic England, building history pages) | base course 0.8–1.0 m, dressed frames, rubble between, patches of old lime plaster, mortar nearly flush in places |
+| Ornament | Borre style (c. 850–950): the **ring-chain**, ribbons that run through rings; found on stone in northern England and the Isle of Man (World History Encyclopedia) | the binding rope: two ribbons held by rings; our own drawing, no copy of a real stone |
+| Contrast | Drama is lit about 4:1 key to fill (gamedeveloper.com) | one key per place, fill about a quarter |
+| Figures | Foreground read as dark shape against a lit middle ground; light around the corner shows the way (Radiator blog, after Jenssen's "Functional Lighting") | goblin stands before the lit wall; candle marks the corridor |
+| Candle flame | The lower part is nearly transparent, not strongly blue; drop shape (artists comparing with a real candle) | new flame shape |
+| Detail levels | `ImporterMesh.generate_lods` works from script; threshold can be set per viewport (Godot docs) | stones packed in 3.5 m cells with levels, saved once |
