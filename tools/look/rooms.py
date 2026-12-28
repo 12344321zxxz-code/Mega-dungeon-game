@@ -19,10 +19,10 @@ def jamb(mat,c,half,h,w,fmap,out=.05,depth=.3,course=.48,r=.03):
         for i in range(n): ww=w*(1.35 if i%2 else 1.); a=c+s*half; T.stone(mat,sbox(a if s>0 else a-ww,h*i/n,a+ww if s>0 else a,h*(i+1)/n),fmap,depth=depth,out=out,r=r)
 # ================================================================ crypt: huge raw base, dressed frames, smaller stones above
 BIG=[(1.2,(.95,1.2),(1.0,1.9))]; Z=dict(zones=BIG,ch=(.32,.48),ln=(.45,1.05),mix=.16); BND=(1.20,1.62); cut=lambda r:r.difference(sbox(-50,BND[0],50,BND[1]))
-f,L=vmap(5.5,2.7,3.5,1.7); T.wall('stone',sbox(0,2,L,9),alongz(f),ch=(.30,.50),ln=(.5,1.15),depth=.06,out=.02,chip=.4,step=.14,mix=.12); T.mortar('mortar',sbox(0,2,L,9),alongz(f),cell=.16)
+f,L=vmap(5.5,2.7,3.5,1.7); T.wall('stone',sbox(0,2,L,9),alongz(f),ch=(.30,.50),ln=(.5,1.15),depth=.06,out=.02,chip=.4,step=.14,mix=.12); T.mortar('mortar',sbox(0,2,L,9),alongz(f),cell=.16,hi=-.022)
 dA=ell(5.7,1.9,1.27,1.07,-1); lun=ell(5.5,2.7,3.5,1.7); nic=ell(5.5,2.35,1.2,.95); nicR=ell(5.5,2.35,1.54,1.29,-1)
 for reg,fm,hole,sd in((sbox(2,0,9,2.7),px(2,1),None,1),(sbox(2,0,9,2.7),px(9,-1),dA,2),(lun,pz(2,1),nicR,3),(lun,pz(9,-1),None,4)):
-    r=reg if hole is None else reg.difference(hole); T.wall('stone',cut(r),fm,**Z); T.mortar('mortar',reg if hole is None else reg.difference(ell(5.7,1.9,.95,.75,-1) if hole is dA else nic),fm,seed=sd)
+    r=reg if hole is None else reg.difference(hole); T.wall('stone',cut(r),fm,**Z); T.mortar('mortar',reg if hole is None else reg.difference(ell(5.7,1.9,.95,.75,-1) if hole is dA else nic),fm,hi=-.018,seed=sd)
 T.arch('stone',5.7,1.9,.95,.75,.34,px(9,-1),n=11,out=.05,depth=.3); jamb('stone',5.7,.95,1.9,.30,px(9,-1))
 T.arch('stone',5.5,2.35,1.2,.95,.36,pz(2,1),n=13,out=.05,depth=.2,key=.10); jamb('stone',5.5,1.2,2.35,.32,pz(2,1),depth=.2)
 # the rope runs once around the room, unbroken; beside the tomb's head it was hacked through
@@ -59,7 +59,7 @@ T.chain('iron',(4.6,4.12,2.5),(4.6,2.62,2.5)); T.lathe('iron',(4.6,2.30,2.5),[(.
 # ================================================================ corridor: the rope goes with you
 cf,cl=vmap(5.7,1.9,.95,.75); cB=(1.20,1.56)
 for z0,s in((4.75,1),(6.65,-1)):
-    r=sbox(9.05,0,14,1.9); T.wall('stone',r.difference(sbox(0,cB[0],50,cB[1])),pz(z0,s),zones=[(1.2,(.52,.72),(.8,1.5))],ch=(.30,.36),ln=(.45,1.0),mix=.12); T.mortar('mortar',r,pz(z0,s),seed=7+s); T.band('stone',9.30,13.72,*cB,pz(z0,s),off=1.3*s,crack=.10 if s>0 else .28,cut=() if s>0 else (12.3,),**K)
+    r=sbox(9.05,0,14,1.9); T.wall('stone',r.difference(sbox(0,cB[0],50,cB[1])),pz(z0,s),zones=[(1.2,(.52,.72),(.8,1.5))],ch=(.30,.36),ln=(.45,1.0),mix=.12); T.mortar('mortar',r,pz(z0,s),hi=-.018,seed=7+s); T.band('stone',9.30,13.72,*cB,pz(z0,s),off=1.3*s,crack=.10 if s>0 else .28,cut=() if s>0 else (12.3,),**K)
 T.wall('stone',sbox(0,9.0,cl,14.05),alongx(cf),ch=(.26,.40),ln=(.45,.95),depth=.05,out=.018,mix=.1); T.mortar('mortar',sbox(0,8.9,cl,14.1),alongx(cf),cell=.14); T.slabs('floor',sbox(9,4.75,14,6.65),floor(0),lo=.34,hi=1.2,depth=.05,out=.012,joint=.028,r=.018,flat=.5); T.mortar('earth',sbox(9,4.75,14,6.65),floor(0),lo=-.05,hi=.0,seed=8)
 # ================================================================ daylight room: a later, poorer age. raw base, rubble, lime plaster
 sl=[Polygon([(x-.5,1.45),(x+.5,1.45),(x+.5,3.3),(x+.28,3.55),(x-.28,3.55),(x-.5,3.3)]) for x in(15.4,20.6)]; RZ=dict(zones=[(1.05,(.85,1.05),(.8,1.7)),(2.6,(.30,.46),(.4,.95))],ch=(.16,.34),ln=(.25,.7),out=.036,joint=.024,mix=.30,chip=.8); dc=ell(5.7,1.9,1.25,1.05,-1); dd=ell(18,2.0,1.1,1.0,-1)
@@ -184,8 +184,9 @@ def settle(V,xs,ys,zs):
     n=0
     for k,l in j.items():
         o=[]
-        if k[:4] in('pine','fir_'): l=[q for q in l if q[0]<14]+([[3.5,0,23,40,0,0,1.05],[27.5,0,31.5,90,0,0,1.0]] if k=='pine_a' else [[7.5,0,29,10,0,0,1.0]] if k=='fir_a' else [])   # nothing may throw its shadow on the portal
+        if k[:4] in('pine','fir_'): l=[q for q in l if q[0]<14]+([[3.5,0,23,40,0,0,1.05],[1.5,0,16.5,90,0,0,1.0]] if k=='pine_a' else [[7.5,0,29,10,0,0,1.0]] if k=='fir_a' else [])   # nothing may throw its shadow on the portal
         for q in l:
+            if k[:4]=='rock' and abs(q[0]-18-.35*(q[2]-11)-1.2*math.sin(q[2]*.35))<2.3: n+=1; continue
             y=gy(q[0],q[2]); inv=math.hypot(q[0]-18,(q[2]-12.6)*1.2)<3.2 or (q[2]<14.2 and 12.6<q[0]<23)
             if y>2.6 or (inv and k[:3] not in('fer','net','wee')) or (inv and abs(q[0]-18)<2.2): n+=1; continue
             q[1]=y-(.40*q[6] if k[:4]=='rock' else .07*q[6] if k[:5]=='stone' else .05); o.append(q)
@@ -193,8 +194,8 @@ def settle(V,xs,ys,zs):
     json.dump(j,open(f'{S.OUT}/scatter.json','w')); g=np.fromfile(f'{S.OUT}/grass.bin',np.float32).reshape(-1,6); y=np.array([gy(a,b) for a,b in g[:,[0,2]]]); g[:,1]=y-.03; ok=(y<2.0)&~((np.abs(g[:,0]-18)<2.0)&(g[:,2]<14.3)); g[ok].tofile(f'{S.OUT}/grass.bin'); print('settled; removed',n,'grass',ok.sum())
 if __name__=='__main__':
     V,xs,ys,zs=terrain2(); rock_cells(V,xs,ys,zs); write_stones(); S.P.append(('ruin',U(PROXY),{})); S.P.append(('dress',box(15.7,5.6,11.5,20.7,6.5,12.5)+box(15.8,0,11.6,16.7,6,12.4)+box(19.3,0,11.6,20.2,6,12.4),{})); C=[]
-    for i,(x,y,z,e) in enumerate([(4.62,1.22,4.75,.4),(6.42,1.2,6.25,.4),(2.5,.35,8.3,.7),(8.5,.4,2.45,.6),(9.40,.3,4.98,.7)]): C.append(dict(id=f'c{i}',p=[x,y+.12,z],c=[1.,.56,.24],e=e,r=4.5,flicker=.25))
-    f_=[dict(id='crypt',p=[5.5,.62,3.0],c=[1.,.50,.20],e=5.5,r=10.,flicker=.35),dict(id='brazier',p=[21.3,1.35,13.0],c=[1.,.58,.28],e=1.1,r=6.,flicker=.4)]+C
+    for i,(x,y,z,e) in enumerate([(4.62,1.22,4.75,.4),(6.42,1.2,6.25,.4),(2.5,.35,8.3,.7),(8.5,.4,2.45,.6),(9.40,.3,4.98,.7)]): C.append(dict(id=f'c{i}',p=[x,y+.12,z],c=[1.,.62,.32],e=e,r=4.5,flicker=.25))
+    f_=[dict(id='crypt',p=[5.5,.62,3.0],c=[1.,.60,.32],e=6.5,r=10.,flicker=.35),dict(id='brazier',p=[21.3,1.35,13.0],c=[1.,.58,.28],e=1.1,r=6.,flicker=.4)]+C
     tmp=f'{H}/../../game/data/lights.json'; old=open(tmp).read(); L_=json.loads(old); L_.update(sun_color=[1.,.90,.76],sun_energy=7.0,sky_zenith=[.44,.50,.58],sky_horizon=[.70,.74,.76],sky_energy=1.6); open(tmp,'w').write(json.dumps(L_))
     try: bake(V,xs,ys,zs,PR=.5,rays=160,fires=f_)
     finally: open(tmp,'w').write(old)

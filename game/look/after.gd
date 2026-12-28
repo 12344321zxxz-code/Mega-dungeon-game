@@ -8,7 +8,7 @@ const KITS := {
 	"floor": [["rock_08", "rock_boulder_dry"], {"damp": 1.0, "dust": .35, "feet": 1.0, "tone_a": Vector3(.215, .225, .23), "tone_b": Vector3(.24, .23, .215), "tone_c": Vector3(.155, .17, .185)}],
 	"rubble": [["rock_08", "worn_rock_natural_01"], {"damp": .6, "damp_h": .8, "dust": .7, "moss": .45, "tone_a": Vector3(.29, .288, .275), "tone_b": Vector3(.32, .29, .245), "tone_c": Vector3(.205, .21, .21)}],
 	"front": [["rock_boulder_dry", "rock_08"], {"damp": .6, "damp_h": .9, "dust": .2, "moss": .95, "scale_m": 1.9, "tone_a": Vector3(.27, .285, .285), "tone_b": Vector3(.30, .29, .265), "tone_c": Vector3(.19, .205, .215)}],
-	"mortar": [["dirt_floor", "worn_mossy_plasterwall"], {"tone_a": Vector3(.155, .145, .125), "tone_b": Vector3(.155, .145, .125), "tone_c": Vector3(.155, .145, .125), "damp": .7, "dust": 0.0}],
+	"mortar": [["dirt_floor", "worn_mossy_plasterwall"], {"tone_a": Vector3(.205, .198, .180), "tone_b": Vector3(.205, .198, .180), "tone_c": Vector3(.205, .198, .180), "damp": .7, "dust": 0.0}],
 	"lime": [["worn_mossy_plasterwall", "worn_mossy_plasterwall"], {"tone_a": Vector3(.27, .26, .235), "tone_b": Vector3(.27, .26, .235), "tone_c": Vector3(.27, .26, .235), "damp": .7, "dust": .1, "scale_m": 2.2}],
 	"plaster": [["worn_mossy_plasterwall", "worn_mossy_plasterwall"], {"tone_a": Vector3(.40, .39, .365), "tone_b": Vector3(.40, .39, .365), "tone_c": Vector3(.40, .39, .365), "damp": .8, "damp_h": 1.4, "dust": .1, "scale_m": 2.6, "bump_k": .7}],
 	"earth": [["dirt_floor", "rocky_trail"], {"tone_a": Vector3(.135, .125, .108), "tone_b": Vector3(.135, .125, .108), "tone_c": Vector3(.135, .125, .108), "damp": 1.0, "dust": .2}],
@@ -58,32 +58,32 @@ func candle(p: Vector3, h: float, seed_: float) -> void:
 	var c := CylinderMesh.new(); c.top_radius = .021; c.bottom_radius = .027; c.height = h; c.radial_segments = 12; var mi := MeshInstance3D.new(); mi.mesh = c; mi.position = p + Vector3(0, h / 2, 0); var m := StandardMaterial3D.new(); m.albedo_color = Color(.78, .70, .54); m.emission_enabled = true; m.emission = Color(1, .48, .16); m.emission_energy_multiplier = .22; m.roughness = .5; mi.material_override = m; add_child(mi)
 	var pool := SphereMesh.new(); pool.radius = .05; pool.height = .022; var p2 := MeshInstance3D.new(); p2.mesh = pool; p2.position = p + Vector3(.006, .004, 0); p2.material_override = m; add_child(p2); flame(p + Vector3(0, h - .006, 0), .046, .098, seed_, .10, 4.0)
 func _ready() -> void:
-	lights = jload(L + "lights.json"); load_gi(); RenderingServer.global_shader_parameter_set("gi_floor", Vector3(.0070, .0125, .0165)); (RenderingServer).environment_set_volumetric_fog_volume_size(112, 96)
+	lights = jload(L + "lights.json"); load_gi(); RenderingServer.global_shader_parameter_set("gi_floor", Vector3(.0085, .0140, .0180)); (RenderingServer).environment_set_volumetric_fog_volume_size(112, 96)
 	SOOT = PackedVector4Array([Vector4(5.5, .9, 3.0, .95), Vector4(5.5, .5, 1.05, .55)]); for q: Array in [[4.7, 1.15, 4.68], [6.42, 1.2, 6.25], [2.5, .3, 8.4], [8.5, .35, 2.45], [9.40, .3, 4.98]]: SOOT.append(Vector4(q[0], q[1], q[2], .20))
-	var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"; sun.light_color = Color(1, .955, .89); sun.light_energy = 5.4 / PI; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 42; sun.directional_shadow_split_1 = .28; sun.shadow_bias = .05; sun.shadow_normal_bias = 1.4; sun.shadow_blur = 1.6; sun.light_volumetric_fog_energy = 1.1; sun.shadow_caster_mask = 1 | 2; add_child(sun)
+	var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"; sun.light_color = Color(1, .94, .84); sun.light_energy = 6.6 / PI; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 42; sun.directional_shadow_split_1 = .28; sun.shadow_bias = .05; sun.shadow_normal_bias = 1.4; sun.shadow_blur = 1.6; sun.light_volumetric_fog_energy = 1.1; sun.shadow_caster_mask = 1 | 2; add_child(sun)
 	var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sk := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://assets/ph/sky/overcast_soil_puresky.hdr"); pm.energy_multiplier = 1.25; sk.sky_material = pm; e.sky = sk; e.sky_rotation = Vector3(0, 2.2, 0); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.BLACK; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.1; e.ssao_enabled = true; e.ssao_radius = .8; e.ssao_intensity = 3.2; e.ssao_light_affect = .3; e.glow_enabled = true; e.glow_intensity = .5; e.glow_bloom = .02; e.glow_hdr_threshold = 1.1
-	e.fog_enabled = true; e.fog_light_color = Color(.50, .56, .61); e.fog_density = .0035; e.fog_sky_affect = .08; e.volumetric_fog_enabled = true; e.volumetric_fog_density = .012; e.volumetric_fog_albedo = Color(.85, .89, .92); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 34; e.volumetric_fog_anisotropy = .25; e.volumetric_fog_gi_inject = 0; e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = .96
+	e.fog_enabled = true; e.fog_light_color = Color(.50, .56, .61); e.fog_density = .0022; e.fog_sky_affect = .08; e.volumetric_fog_enabled = true; e.volumetric_fog_density = .0085; e.volumetric_fog_albedo = Color(.85, .89, .92); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 34; e.volumetric_fog_anisotropy = .25; e.volumetric_fog_gi_inject = 0; e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = .96
 	var we := WorldEnvironment.new(); we.environment = e; we.name = "Env"; add_child(we); cliff(); shells(); stones()
 	# crypt: one fire, thrown at the king from below
-	omni(Vector3(5.5, .75, 3.05), Color(1, .66, .36), 3.0, 10.5, 1.25, true, .8); flames()
+	omni(Vector3(5.5, .75, 3.05), Color(1, .775, .545), 3.1, 10.5, 1.25, true, .8); flames()
 	for q: Array in [[4.62, 1.01, 4.75, .15], [4.8, 1.01, 4.62, .10], [4.74, 1.01, 4.86, .06], [6.42, 1.01, 6.25, .13], [6.32, 1.01, 6.33, .07], [2.45, .03, 8.3, .22], [2.6, .03, 8.45, .13], [2.52, .03, 8.12, .07], [8.6, .03, 2.5, .2], [8.35, .03, 2.4, .12], [9.38, .02, 4.98, .13], [9.50, .02, 4.95, .07], [9.44, .02, 5.07, .04]]: candle(Vector3(q[0], q[1], q[2]), q[3], q[0] * 3.1 + q[2])
-	for q: Array in [[4.72, 1.28, 4.74, .40], [6.38, 1.24, 6.28, .40], [2.52, .34, 8.3, .55], [8.48, .33, 2.46, .45], [9.44, .27, 5.02, .62], [3.05, .98, 2.55, .5]]: omni(Vector3(q[0], q[1], q[2]), Color(1, .70, .40), q[3], 4.0, 1.5, false, .6)
+	for q: Array in [[4.72, 1.28, 4.74, .40], [6.38, 1.24, 6.28, .40], [2.52, .34, 8.3, .55], [8.48, .33, 2.46, .45], [9.44, .27, 5.02, .62], [3.05, .98, 2.55, .5]]: omni(Vector3(q[0], q[1], q[2]), Color(1, .78, .54), q[3], 4.0, 1.5, false, .6)
 	for q: Array in [[.006, .835, .006], [-.083, .758, .139], [-.081, .756, -.154], [.08, .756, .146], [.172, .751, -.009]]: flame(Vector3(3.05, .015, 2.55) + Vector3(q[0], q[1], q[2]).rotated(Vector3.UP, deg_to_rad(30)), .040, .085, q[0] * 40, .1, 4.0)
 	# room: one beam from the broken roof to the far wall; weak grey helpers at the openings
-	spot(Vector3(15.85, 4.55, 2.9), Vector3(21.6, 1.35, 6.4), Color(.93, .97, 1), 15.0, 21, 12, 3.4); spot(Vector3(15.7, 4.5, 3.1), Vector3(15.9, 0, 3.6), Color(.90, .95, 1), 5.0, 36, 6, 1.8)
+	spot(Vector3(15.85, 4.55, 2.9), Vector3(21.6, 1.35, 6.4), Color(.93, .97, 1), 15.0, 21, 12, 1.9); spot(Vector3(15.7, 4.5, 3.1), Vector3(15.9, 0, 3.6), Color(.90, .95, 1), 6.0, 36, 6, 1.0)
 	for q: Array in [[Vector3(15.8, 3.6, 3.2), .85, 7.5], [Vector3(15.4, 2.5, 8.9), .45, 4.8], [Vector3(20.6, 2.5, 8.9), .45, 4.8], [Vector3(18, 1.4, 8.9), .60, 5.5]]: omni(q[0], Color(.88, .94, 1), q[1], q[2], 1.0, false, .4, .3)
 	omni(Vector3(14.7, 1.7, 5.7), Color(.88, .94, 1), .75, 6.0, 1.1, true, .5, .4)
 	# outside: a brazier that somebody keeps burning
-	omni(Vector3(21.3, 1.45, 13.0), Color(1, .74, .48), 1.5, 6.0, 1.3, false, .7); for i in 3: flame(Vector3(21.3 + .10 * sin(i * 2.3), .98, 13.0 + .1 * cos(i * 2.9)), .40 - .05 * i, .55 + .1 * (i % 2), 5 + i * 1.3, .42, 2.6)
-	for q: Array in [[Vector3(18, .25, 5.5), Vector3(8, .9, 8), .040], [Vector3(5.5, .2, 5.5), Vector3(7, .7, 7), .030], [Vector3(11, .3, 24), Vector3(26, 1.3, 20), .050], [Vector3(26, .3, 14.2), Vector3(16, 1.6, 5), .045]]: var fv := FogVolume.new(); fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX; fv.size = q[1]; fv.position = q[0]; var fm := FogMaterial.new(); fm.density = q[2]; fm.edge_fade = .7; fm.height_falloff = 1.3; fm.albedo = Color(.80, .86, .9); fv.material = fm; add_child(fv)
+	omni(Vector3(21.3, 1.45, 13.0), Color(1, .74, .48), 1.9, 6.5, 1.3, true, .7); for i in 3: flame(Vector3(21.3 + .10 * sin(i * 2.3), .98, 13.0 + .1 * cos(i * 2.9)), .40 - .05 * i, .55 + .1 * (i % 2), 5 + i * 1.3, .42, 2.6)
+	for q: Array in [[Vector3(18, .25, 5.5), Vector3(8, .9, 8), .022], [Vector3(5.5, .2, 5.5), Vector3(7, .7, 7), .030], [Vector3(11, .3, 24), Vector3(26, 1.3, 20), .050], [Vector3(26, .3, 14.2), Vector3(16, 1.6, 5), .045]]: var fv := FogVolume.new(); fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX; fv.size = q[1]; fv.position = q[0]; var fm := FogMaterial.new(); fm.density = q[2]; fm.edge_fade = .7; fm.height_falloff = 1.3; fm.albedo = Color(.80, .86, .9); fv.material = fm; add_child(fv)
 	things(); motes(); var cl := CanvasLayer.new(); var cr := ColorRect.new(); cr.set_anchors_preset(Control.PRESET_FULL_RECT); var pm2 := ShaderMaterial.new(); pm2.shader = load("res://shaders/picture.gdshader"); cr.material = pm2; cl.add_child(cr); add_child(cl); get_viewport().use_taa = true; get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 func flames() -> void:
 	for i in 5: flame(Vector3(5.48 + .11 * sin(i * 2.1), .16 + .02 * i, 3.08 + .09 * cos(i * 2.7)), .40 - .05 * i, .60 + .12 * (i % 3), i * 1.7, .46, 2.6)
 ## the eye gets used to each place
 func eye(c: Camera3D) -> void:
 	var p := c.position; var x := 1.0
-	if p.z < 9.6: x = 1.15 if p.x < 9.0 else .95 if p.x < 14 else 1.25
+	if p.z < 9.6: x = 1.42 if p.x < 9.0 else 1.0 if p.x < 14 else 1.25
 	(get_node("Env") as WorldEnvironment).environment.tonemap_exposure = x; get_node("Sun").visible = p.x > 9.0 or p.z > 9.6
 func motes() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 3; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var q := QuadMesh.new(); q.size = Vector2(.007, .007); var m := StandardMaterial3D.new(); m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.albedo_color = Color(.9, .9, .85, .55); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = Fx.dot(); q.material = m; mm.mesh = q; mm.instance_count = 900
@@ -100,4 +100,7 @@ func things() -> void:
 	for n in get_child(get_child_count() - 1).get_parent().get_children():
 		if not n.get_script() or not str(n.get_script().resource_path).ends_with("dressing.gd"): continue
 		for g in n.get_children():
-			if g is MultiMeshInstance3D and str(g.get_meta("id", "")) == "grass": (g.multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("calm", 1.0)
+			var gid := str(g.get_meta("id", "")) if g is MultiMeshInstance3D else ""
+			if gid.substr(0, 3) in ["pin", "fir", "bus", "fer", "wee", "net", "shr"]:
+				for i in g.multimesh.mesh.get_surface_count(): var lm := g.multimesh.mesh.surface_get_material(i) as ShaderMaterial; if lm and lm.shader.resource_path.ends_with("leaf.gdshader"): lm.set_shader_parameter("tint", Vector3(.50, .52, .46))
+			if gid == "grass": (g.multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("calm", 1.0)
