@@ -1,7 +1,7 @@
 extends Node3D
 class_name World
 ## Puts the canyon together from the generated files: rock, buildings, baked light, sun, fires.
-const L := "res://assets/level/"
+static var L := "res://assets/level/"
 const T := "res://assets/ph/tex/"
 var lights: Dictionary
 var gi: Dictionary
@@ -129,7 +129,9 @@ func environment() -> void:
 
 func _ready() -> void:
 	var t := Time.get_ticks_msec(); var say := func(q: String) -> void: if OS.has_environment("TIMES"): printerr(q, " ", Time.get_ticks_msec() - t)
-	lights = jload("res://data/lights.json"); load_gi(); say.call("gi"); environment(); say.call("env")
-	meshes("terrain", rock_mat, 42.0); meshes("terrain_far", rock_mat, 0.0, 42.0, false); blockers(); say.call("terrain"); meshes("built", kit_mat); say.call("built")
+	lights = jload("res://data/lights.json" if not FileAccess.file_exists(L + "lights.json") else L + "lights.json"); load_gi(); say.call("gi"); environment(); say.call("env")
+	if FileAccess.file_exists(L + "terrain_far.json"): meshes("terrain", rock_mat, 42.0); meshes("terrain_far", rock_mat, 0.0, 42.0, false); blockers()
+	else: meshes("terrain", rock_mat)
+	say.call("terrain"); meshes("built", kit_mat); say.call("built")
 	for f: Dictionary in lights.fires:
 		var o := OmniLight3D.new(); o.position = Vector3(f.p[0], f.p[1], f.p[2]); o.light_color = Color(f.c[0], f.c[1], f.c[2]); o.light_energy = float(f.e) / PI * 1.3; o.omni_range = f.r; o.omni_attenuation = 1.4; o.shadow_enabled = true; o.shadow_caster_mask = 1 | 4; o.name = "fire_" + str(f.id); o.distance_fade_enabled = true; o.distance_fade_begin = 28; o.distance_fade_length = 8; add_child(o)

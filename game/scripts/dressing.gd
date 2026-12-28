@@ -1,6 +1,5 @@
 extends Node3D
 ## Plants and loose rock, in cells, so only what is near and in view is drawn.
-const L := "res://assets/level/"
 const FAR := {"oak": 0.0, "maple": 0.0, "fir_a": 0.0, "fir_b": 0.0, "pine": 0.0, "fir_s": 90.0, "bush": 70.0, "fern": 38.0, "weed": 30.0, "nettle": 34.0, "shrub": 34.0, "stone": 48.0, "rock": 120.0, "cliff": 0.0, "branch": 30.0, "bark": 22.0, "roots": 34.0}
 const FARM := ["fir_a", "fir_b", "pine_a", "pine_b", "oak_a", "maple_a"]
 const SOLID := ["rock_", "cliff_", "log_", "stump"]
@@ -11,7 +10,7 @@ func far(id: String) -> float:
 	return 60.0
 
 func _ready() -> void:
-	var d: Dictionary = World.jload(L + "scatter.json"); var body := StaticBody3D.new(); add_child(body)
+	var d: Dictionary = World.jload(World.L + "scatter.json"); var body := StaticBody3D.new(); add_child(body)
 	for id: String in d:
 		var m := Lib.mesh(id); if not m: continue
 		var cells := {}; var big := far(id) == 0.0; var cs := 34.0 if big else 24.0
@@ -52,7 +51,7 @@ func tuft(blades: int, seed_: int, w: float) -> ArrayMesh:
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[0] = v; arr[1] = n; arr[Mesh.ARRAY_TEX_UV] = u; arr[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return m
 
 func grass() -> void:
-	var g := FileAccess.get_file_as_bytes(L + "grass.bin").to_float32_array(); var cells := {}; var cs := 13.0; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/grass.gdshader")
+	var g := FileAccess.get_file_as_bytes(World.L + "grass.bin").to_float32_array(); var cells := {}; var cs := 13.0; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/grass.gdshader")
 	for i in range(0, g.size(), 6):
 		var k := Vector2i(floori(g[i] / cs), floori(g[i + 2] / cs)); if not cells.has(k): cells[k] = PackedInt32Array()
 		cells[k].append(i)
