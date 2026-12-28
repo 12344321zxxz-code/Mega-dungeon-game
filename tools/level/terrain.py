@@ -112,7 +112,7 @@ def main():
                     P=(P+lo)*R+[Y0,Z0,X0]; w=P[:,[2,0,1]]; n=N[:,[2,0,1]]; vis=~((gg(w)>38)|((w[:,1]<-7))); Fc=Fc[vis[Fc].all(1)]
                     if not len(Fc): continue
                     u,inv=np.unique(Fc,return_inverse=True); w=w[u].astype(np.float32); n=n[u].astype(np.float32); w-=n*(.16 if over else 0); Fc=inv.reshape(-1,3)[:,::-1].astype(np.uint32)
-                    meta.append(dict(nv=len(w),ni=int(Fc.size),o=len(blob),cx=(c_+C/2)*R+X0,cz=(b+C/2)*R+Z0,lo=w.min(0).tolist(),hi=w.max(0).tolist())); blob+=w.tobytes()+n.tobytes()+Fc.tobytes(); tri+=len(Fc)
+                    meta.append(dict(nv=len(w),ni=int(Fc.size),o=len(blob),lv=a//(C*3),cx=(c_+C/2)*R+X0,cz=(b+C/2)*R+Z0,lo=w.min(0).tolist(),hi=w.max(0).tolist())); blob+=w.tobytes()+n.tobytes()+Fc.tobytes(); tri+=len(Fc)
         open(f'{OUT}/{file}.bin','wb').write(blob); json.dump(meta,open(f'{OUT}/{file}.json','w')); print(file,'chunks',len(meta),'tris',tri,round(time.time()-t0),'s')
     mesh(V,R,50,'terrain'); mesh(ND.gaussian_filter(V,.7)[::2,::2,::2],R*2,25,'terrain_far',0.,1); deep=ND.maximum_filter(V,7)[::5,::5,::5]; mesh(deep,R*5,10,'blocker',0.)
     # height of the open ground, for plants and props (metres, 0.5 m grid)

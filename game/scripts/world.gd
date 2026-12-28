@@ -39,6 +39,9 @@ func load_gi() -> void:
 
 func meshes(file: String, mats: Callable, near := 0.0, far_ := 0.0, solid := true) -> void:
 	var meta: Array = jload(L + file + ".json"); var raw := FileAccess.get_file_as_bytes(L + file + ".bin")
+	var other := {} # near and far version must measure their distance from the same box, or there is a gap where neither is drawn
+	if near + far_ > 0:
+		for m: Dictionary in jload(L + ("terrain_far" if near > 0 else "terrain") + ".json"): other[[m.cx, m.cz, m.lv]] = AABB(Vector3(m.lo[0], m.lo[1], m.lo[2]), Vector3(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]))
 	for m: Dictionary in meta:
 		var o := int(m.o); var nv := int(m.nv); var ni := int(m.ni); var a := []; a.resize(Mesh.ARRAY_MAX)
 		var v := raw.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12
@@ -49,8 +52,8 @@ func meshes(file: String, mats: Callable, near := 0.0, far_ := 0.0, solid := tru
 		var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a); 
 		if ni > 6000 and OS.has_environment("LODS"): im.generate_lods(25, 60, [])
 		var mi := MeshInstance3D.new(); mi.mesh = im.get_mesh(); mi.material_override = mats.call(m.get("mat", "")); mi.name = file + "_" + str(m.get("mat", "")) + str(get_child_count()); add_child(mi)
-		if near > 0.0: mi.visibility_range_end = near; mi.visibility_range_end_margin = 1.0
-		if far_ > 0.0: mi.visibility_range_begin = far_; mi.visibility_range_begin_margin = 1.0
+		if near + far_ > 0 and other.has([m.cx, m.cz, m.lv]):
+			mi.custom_aabb = im.get_mesh().get_aabb().merge(other[[m.cx, m.cz, m.lv]]); mi.visibility_range_end = near; mi.visibility_range_begin = far_
 		if near > 0.0: mi.layers = 4 # shadows for lantern and fires only
 		if far_ > 0.0: # the coarse rock throws the sun's shadows for both versions
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := MeshInstance3D.new(); sm.mesh = mi.mesh; sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; sm.layers = 2; sm.name = "rockshadow" + str(get_child_count()); add_child(sm)

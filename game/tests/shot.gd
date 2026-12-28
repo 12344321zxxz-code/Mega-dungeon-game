@@ -3,6 +3,7 @@ extends Node3D
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); var L: Array = JSON.parse_string(FileAccess.get_file_as_string(a[0])); var w: Node3D
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if OS.has_environment("FAST") else Viewport.MSAA_2X
+	if OS.has_environment("NOOCC"): get_viewport().use_occlusion_culling = false
 	var t := Time.get_ticks_msec(); w = load("res://scripts/world.gd").new(); add_child(w)
 	if ResourceLoader.exists("res://scripts/dressing.gd"): add_child(load("res://scripts/dressing.gd").new())
 	printerr("load ms ", Time.get_ticks_msec() - t); var c := Camera3D.new(); add_child(c); c.far = 600; c.near = .05

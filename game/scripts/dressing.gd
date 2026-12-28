@@ -24,7 +24,7 @@ func _ready() -> void:
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = c; mi.set_meta("id", id); var f := far(id)
 			if f > 0: mi.visibility_range_end = f + cs * .7; mi.visibility_range_end_margin = 6; mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			if FARM.has(id):
-				mi.visibility_range_end = 46.0; mi.visibility_range_end_margin = 2.0; var m2 := MultiMeshInstance3D.new(); var mm2: MultiMesh = mm.duplicate(); mm2.mesh = Lib.mesh(id + "_far"); m2.multimesh = mm2; m2.set_meta("id", id + "_far"); m2.position = c; m2.visibility_range_begin = 46.0; m2.visibility_range_begin_margin = 2.0; add_child(m2)
+				mi.visibility_range_end = 46.0; mi.visibility_range_end_margin = 0; var m2 := MultiMeshInstance3D.new(); var mm2: MultiMesh = mm.duplicate(); mm2.mesh = Lib.mesh(id + "_far"); m2.multimesh = mm2; m2.set_meta("id", id + "_far"); m2.position = c; m2.visibility_range_begin = 46.0; var bb := mm.get_aabb().merge(mm2.get_aabb()); mi.custom_aabb = bb; m2.custom_aabb = bb; add_child(m2)
 			if id.begins_with("stone") or id.begins_with("bush") or id.begins_with("nettle") or id.begins_with("shrub") or id.begins_with("roots") or id.begins_with("branch"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if id.begins_with("stone") == false or c.distance_to(Vector3(100, 0, 46)) > 60 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			if id.begins_with("fern") or id.begins_with("weed") or id.begins_with("bark"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
