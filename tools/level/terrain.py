@@ -64,8 +64,8 @@ def main():
         # beds of limestone: hard bands stand forward, soft bands sit back
         per=8.3; q_=y+3.4*n3+1.3*n1; ph=(q_/per)%1.; amp=np.clip(.55+.55*n1+.3*n3,.12,1); band=np.where(ph<.72,ph/.72*.35,.35+(ph-.72)/.28*.65); hq=(np.floor(q_/per)+ph*(1-amp)+band*amp)*per-(q_-y)
         dy=d2-np.maximum(hq,0)/2.15 # >0 inside rock at this height, before noise
-        rough=np.clip(y/6,0.15,1)
-        rock=-(dy*.9)+(warp[i]*1.5+fine[i]*.42+bed[i,0,0]*.55+cr*1.0)*rough      # negative = solid
+        rough=np.clip(y/6,0.15,1); low=np.clip(1-seg_field(TRAIL[:4],X2,Z2)[0]/3.2,0,1) if i==0 else low   # no buttress on the first steps of the trail
+        rock=low*(2.2 if y>-.5 else 0)-(dy*.9)+(warp[i]*1.5+fine[i]*.42+bed[i,0,0]*.55+cr*1.0)*rough      # negative = solid
         g=y-ground
         v=smin(rock,g,.5)
         v=smax(v,(y-top)*.7,3.)

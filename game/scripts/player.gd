@@ -5,7 +5,7 @@ signal said(text: String)
 const EYE := 1.62
 const REACH := 2.15          # generous: distance is hard to judge in first person
 var hp := 100.0; var stamina := 100.0; var cam: Camera3D; var hands: Node3D; var ap: AnimationPlayer; var lan: OmniLight3D; var lantern_on := false; var visibility := 1.0; var noise := 3.0; var swinging := false
-var act := ""; var t := 0.0; var combo := 0; var last_swing := 0.0; var struck := {}; var wall_hit := false; var blocking := false; var block_t := 0.0; var held_down := 0.0; var lift: RigidBody3D; var shake := 0.0; var roll := 0.0; var pitch_kick := 0.0; var bob := 0.0; var step_d := 0.0; var crouch := 0.0; var fall_v := 0.0; var since_hurt := 99.0; var frozen := false; var god := false; var flask := 2; var shape: CapsuleShape3D; var col: CollisionShape3D; var bot := {}; var sens := .0022; var steady := Vector3.ZERO; var aim_mob: Mob; var arm_off := Vector3.ZERO; var step_smooth := 0.0; var mat_under := "dirt"
+var act := ""; var t := 0.0; var combo := 0; var last_swing := 0.0; var struck := {}; var wall_hit := false; var blocking := false; var block_t := 0.0; var held_down := 0.0; var lift: RigidBody3D; var shake := 0.0; var roll := 0.0; var pitch_kick := 0.0; var bob := 0.0; var step_d := 0.0; var crouch := 0.0; var fall_v := 0.0; var since_hurt := 99.0; var frozen := false; var god := false; var flask := 2; var shape: CapsuleShape3D; var col: CollisionShape3D; var bot := {}; var sens := .0022; var steady := Vector3.ZERO; var aim_mob: Mob; var arm_off := Vector3.ZERO; var step_smooth := 0.0; var mat_under := "dirt"; var glow: OmniLight3D; var watch: Node3D
 # length, moment of contact, damage, name
 const SW := {"slash_r": [.62, .24, 11.0], "slash_l": [.62, .22, 11.0], "chop": [.70, .28, 15.0], "heavy_hit": [.75, .16, 27.0], "kick": [.70, .22, 4.0]}
 var T := SW.duplicate(true)
@@ -15,9 +15,10 @@ func _ready() -> void:
 	cam = Camera3D.new(); cam.fov = 70; cam.near = .05; cam.far = 600; add_child(cam); cam.position.y = EYE; hands = Node3D.new(); cam.add_child(hands); lan = Lib.lantern(); lan.visible = false; cam.add_child(lan); lan.position = Vector3(-.32, -.22, -.42)
 	if ResourceLoader.exists("res://assets/creatures/player_arms.glb"):
 		var m := CreatureLook.load_model("player_arms"); hands.add_child(m); ap = m.find_children("*", "AnimationPlayer", true, false)[0]
-		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 2
+		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 5; mi.layers = 8
 		var ix: Dictionary = World.jload("res://assets/creatures/index.json").get("player_arms", {}).get("clips", {})
 		for k: String in SW: if ix.has(k) and ix[k].hit != null: T[k][0] = float(ix[k].dur); T[k][1] = float(ix[k].hit)
+	glow = OmniLight3D.new(); glow.light_cull_mask = 8; glow.light_color = Color(1, .80, .57); glow.omni_range = 2.5; glow.light_volumetric_fog_energy = 0; glow.omni_attenuation = .8; glow.position = Vector3(-.12, .10, -.35); cam.add_child(glow) # the lantern itself would burn out the sleeve that holds it
 	show_part("leg", false); show_part("flask", false); show_part("lantern", false); anim("idle")
 
 func show_part(n: String, on: bool) -> void: for x: Node in hands.find_children(n + "*", "MeshInstance3D", true, false): x.visible = on
@@ -134,7 +135,7 @@ func hurt(n: float, dir: Vector3, kind: String, from: Node) -> String:
 func _physics_process(dt: float) -> void:
 	since_hurt += dt; var iv := Vector2.ZERO
 	if not frozen: iv = bot.get("move", Vector2.ZERO) if not bot.is_empty() else Input.get_vector("left", "right", "fwd", "back")
-	var cr := down("crouch") or (crouch > .5 and test_move(global_transform, Vector3(0, .6, 0))); crouch = move_toward(crouch, 1.0 if cr else 0.0, dt * 5); shape.height = lerpf(1.76, 1.15, crouch); col.position.y = shape.height / 2
+	var cr := down("crouch") or watch != null or (crouch > .5 and test_move(global_transform, Vector3(0, .6, 0))); crouch = move_toward(crouch, 1.0 if cr else 0.0, dt * 5); shape.height = lerpf(1.76, 1.15, crouch); col.position.y = shape.height / 2
 	var running := down("run") and iv.y < -.3 and not cr and not blocking and stamina > 1 and act == ""; var sp := 5.2 if running else 1.5 if cr else 1.9 if blocking or act == "heavy_wind" else 3.1
 	if lift: sp *= clampf(1.15 - lift.mass * .012, .5, 1)
 	var w := (global_basis * Vector3(iv.x, 0, iv.y)); w.y = 0; w = w.limit_length(1) * sp; var acc := (24.0 if iv != Vector2.ZERO else 18.0) if is_on_floor() else 4.0; velocity.x = move_toward(velocity.x, w.x, acc * dt); velocity.z = move_toward(velocity.z, w.z, acc * dt)
@@ -175,5 +176,7 @@ func _process(dt: float) -> void:
 	var k := minf(shake, 1.0) ** 2 * .10; var tm := Time.get_ticks_msec() * .001; var a := clampf(hs / 5, 0, 1); var dead := 1.0 if hp <= 0 else 0.0; steady.y = lerpf(steady.y, dead, dt * 2)
 	cam.position = Vector3(sin(bob) * .022 * a, lerpf(EYE, .98, crouch) - step_smooth + absf(cos(bob)) * .035 * a - steady.y * 1.2, 0); cam.rotation.z = roll + sin(tm * 41) * k + sin(bob) * .003 * a + steady.y * .9; cam.h_offset = sin(tm * 57) * k * .3; cam.v_offset = cos(tm * 49) * k * .3
 	hands.position = Vector3(sin(bob) * .010 * a, -absf(cos(bob)) * .010 * a, 0) + arm_off; hands.rotation.x = pitch_kick
-	if lantern_on: lan.light_energy = 2.3 * (1 + .05 * sin(tm * 9.1) + .04 * sin(tm * 23.7))
+	var fl := 1 + .05 * sin(tm * 9.1) + .04 * sin(tm * 23.7); lan.light_energy = 2.3 * fl; glow.light_energy = (.34 if lantern_on else 0.0) * fl
+	if watch and is_instance_valid(watch): # talk: eyes on the other, weapon down
+		var v: Vector3 = watch.eye() + Vector3(0, .02, 0) - cam.global_position; rotation.y = lerp_angle(rotation.y, atan2(-v.x, -v.z), 1 - exp(-6 * dt)); cam.rotation.x = lerpf(cam.rotation.x, atan2(v.y, Vector2(v.x, v.z).length()) - .10, 1 - exp(-6 * dt)); crouch = maxf(crouch, minf(crouch + dt * 6, .45)); hands.position.y -= .30 * minf(1, watch.get("t") * 3); return
 	if act == "" and not blocking: anim("run" if hs > 4 else "walk" if hs > .6 else "idle", .2)

@@ -132,12 +132,13 @@ for x in (7.6,16.4):
 rib=[vault(42.0,48.0,-.5,3.9,1.1,'x',x-.28,x+.28)-vault(42.42,47.58,-.6,3.5,.95,'x',x-.5,x+.5) for x in (20.5,24.0)]
 shell('prison',hall-U(pil)-U(rib),[((27.6,45),(1,0))]); HOL.append(hall)
 kerb=cyl(12,45,1.95,-.3,.42,36)-cyl(12,45,1.62,-1,1,36)-box(12.9,-1,44.0,15,1,46.0); add('prison',kerb); add('prison',spiral(12,45,1.6,-7.4,-.02,step=.21,per=-.36,a0=.35,core=.22))
-E23=hollow(['E2','E2e','E3','E2b','E4c','E4','E5c','E5'],[vault(132.75,134.25,0,2.1,.6,'z',17.5,18.7)],[partition(133.4,9,'z',half=6),partition(133.5,15,'z',w=1.9,h=2.6,half=1.6),partition(138,10.5,'x',w=1.7,h=2.3,half=1.7),partition(145.5,6,'z',w=1.7,h=2.3,half=1.7),partition(126,7.5,'x',w=1.7,h=2.3,half=1.7),partition(129,7.5,'x',w=1.8,h=2.4,half=1.7)]); shell('cut',E23,[((133.5,18.7),(0,1))]); HOL.append(E23)
+E23=hollow(['E2','E2e','E3','E5l','E2b','E4c','E4','E5c','E5'],[vault(132.75,134.25,0,2.1,.6,'z',17.5,18.7)],[partition(133.4,9,'z',half=6),partition(133.5,15,'z',w=1.9,h=2.6,half=1.6),partition(138,10.5,'x',w=1.7,h=2.3,half=1.7),partition(145.5,6,'z',w=1.7,h=2.3,half=1.7),partition(126,7.5,'x',w=1.7,h=2.3,half=1.7),partition(129,7.5,'x',w=1.8,h=2.4,half=1.7)]); shell('cut',E23,[((133.5,18.7),(0,1))]); HOL.append(E23)
 E1012=hollow(['E10','E10e','E11c','E11','E12c','E12'],[vault(135.75,137.25,0,2.0,.55,'z',77.1,79)],[partition(136.5,81,'z',w=1.8,h=2.5,half=1.7),partition(132,85.5,'x',w=1.6,h=2.3,half=1.7),partition(129,85.5,'x',w=1.6,h=2.3,half=1.7),partition(141,85.5,'x',w=1.6,h=2.3,half=1.7),partition(144,85.5,'x',w=1.6,h=2.3,half=1.7)]); shell('cut',E1012,[((136.5,77.1),(0,1))]); HOL.append(E1012)
-cx,cz=W10['c']
+cx,cz=W10['c']; _p,_q=W10_IN; _l=math.hypot(_p[0]-_q[0],_p[1]-_q[1]); W10_INX=((_p[0]+(_p[0]-_q[0])/_l*2.2,_p[1]+(_p[1]-_q[1])/_l*2.2),_q)   # reaches well into the room
+_p,_q=W10_OUT; _l=math.hypot(_p[0]-_q[0],_p[1]-_q[1]); W10_OUTX=((_p[0]+(_p[0]-_q[0])/_l*1.6,_p[1]+(_p[1]-_q[1])/_l*1.6),_q)
 def along(p,q,w,h,over=1.6):
     L=math.hypot(q[0]-p[0],q[1]-p[1])/2+over; mx,mz=(p[0]+q[0])/2,(p[1]+q[1])/2; return rotY(box(mx-L,0,mz-w/2,mx+L,h,mz+w/2),-math.degrees(math.atan2(q[1]-p[1],q[0]-p[0])),mx,mz)
-w10=rotY(box(cx-W10['hw'],0,cz-W10['hl'],cx+W10['hw'],W10['h'],cz+W10['hl']),-45,cx,cz)+along(*W10_IN,2.6,2.7,1.9)+along(*W10_OUT,2.6,2.7,2.2)
+w10=rotY(box(cx-W10['hw'],0,cz-W10['hl'],cx+W10['hw'],W10['h'],cz+W10['hl']),-45,cx,cz)+along(*W10_INX,2.6,2.7,1.9)+along(*W10_OUTX,2.6,2.7,2.2)
 names=[n for n in ROOMS if n[0]=='W' and n not in('W18','W18c')]
 base=hollow(names,[w10],[partition(45,7.5,'x',half=1.6,H=4),partition(54,7.5,'x',half=1.6,H=4),partition(54,13.5,'x',half=1.6,H=4),partition(51,16.5,'x',half=1.6,H=4),partition(30,4.5,'x',half=1.6,H=4),partition(22.5,12,'z',half=1.6,H=4),partition(15,22.5,'x',half=1.6,H=4),partition(7.5,18,'z',half=1.6,H=4,w=1.1,h=2.1),box(51.0-.2,-1,15,51.2,4,15.0)])
 wd=lambda p,q,o:((q[0]+(q[0]-p[0])/math.hypot(q[0]-p[0],q[1]-p[1])*o,q[1]+(q[1]-p[1])/math.hypot(q[0]-p[0],q[1]-p[1])*o),((q[0]-p[0])/math.hypot(q[0]-p[0],q[1]-p[1]),(q[1]-p[1])/math.hypot(q[0]-p[0],q[1]-p[1])))
@@ -150,7 +151,9 @@ add('base',PIT)
 sup=[]
 for (a,b,c,d) in [ROOMS[n][0] for n in ('W11','W12','W13','W14','W15','W16','W17')]:
     h=ROOMS['W11'][2]
-    for z in np.arange(b+1.5,d,3.0): sup+=[cyl(a+.22,z,.13,0,h,9),cyl(c-.22,z,.13,0,h,9),box(a,h-.24,z-.13,c,h-.0,z+.13)]
+    for z in np.arange(b+1.5,d,3.0):
+        if any(math.hypot(px-q[0],z-q[1])<1.7 for q in DOORS for px in(a,c)): continue
+        sup+=[cyl(a+.22,z,.13,0,h,9),cyl(c-.22,z,.13,0,h,9),box(a,h-.24,z-.13,c,h-.0,z+.13)]
 add('beam',U(sup))
 # ------------------------------------------------------------------ broken masonry: whole stones are missing, course by course
 def broken_wall(a,b,t,height,seed,y0=-.6,course=.34):
@@ -251,7 +254,7 @@ def doorway(x,z,w,h,r,out,seed):
             u=sorted((s*(w/2+.30),s*(w/2+l+j(.06)))); stone(u[0],u[1],y0+.006,y1-.006,.16)
     yy=h+r+.80; stone(-w/2-1.05,w/2+.95,yy,yy+.24,.36); stone(-w/2-.75,w/2+.35,yy+.24,yy+.62,.14)
     a,b=sorted((z-back*out,z+.10*out)); S_.append(box(x-w/2-1.0,-.6,a,x+w/2+1.0,h+r+.7,b))   # rubble core behind the stones, so no gap shows air
-    m=U(S_)-vault(x-w/2,x+w/2,0,h,r,'z',z-9,z+9); return m-U([rubble_cut(x+w/2+.9,yy+.3,z+.4*out,.42,seed+1),rubble_cut(x-w/2-.95,h+.55,z+.4*out,.30,seed+2),rubble_cut(x+w/2+.75,.25,z+.42*out,.26,seed+3)])
+    a,b=sorted((z-1.5*out,z+1.35*out)); m=U(S_)-vault(x-w/2,x+w/2,0,h,r,'z',z-9,z+9)+box(x-w/2-.5,-.6,a,x+w/2+.5,-.005,b)+box(x-w/2-.35,-.6,z+.2*out if out>0 else z-1.0,x+w/2+.35,.03,z+1.0 if out>0 else z-.2); return m-U([rubble_cut(x+w/2+.9,yy+.3,z+.4*out,.42,seed+1),rubble_cut(x-w/2-.95,h+.55,z+.4*out,.30,seed+2),rubble_cut(x+w/2+.75,.25,z+.42*out,.26,seed+3)])
 add('dress',doorway(133.5,18.4,1.5,2.1,.6,1,700)); add('dress',doorway(136.5,77.4,1.5,2.0,.55,-1,710))
 for n,s in ((0,1),):                                                                          # steps down from the arch into the hall
     pass

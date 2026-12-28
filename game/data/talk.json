@@ -1,0 +1,9 @@
+{
+"goblin_watch":{
+ "start":{"say":"Far enough, tall one. Sword stays down, my bow stays down. We counted that already.","opt":[["What is this place?","place"],["I want no fight.","peace"],["Who sits in the south room?","ghosts"],["(Say nothing. Step back.)","end"]]},
+ "place":{"say":"Gate. Prison behind. Holes in the hill, and everything in the holes is hungry. We only live in the gate. The gate has a door on both sides.","opt":[["Anything I should fear?","fear"],["Who sits in the south room?","ghosts"],["Goodbye.","end"]]},
+ "fear":{"say":"The bear, south side. She is not bad. She is only heavy. And do not drink where the water steams.","opt":[["Who sits in the south room?","ghosts"],["Goodbye.","end"]]},
+ "ghosts":{"say":"Five. They sit and they talk, and the fire is cold. Do not go close. When they stop talking... be somewhere else.","opt":[["What killed them?","killed"],["Goodbye.","end"]]},
+ "killed":{"say":"They looked at each other. Nobody looked at the door.","opt":[["I will remember that.","peace"],["Goodbye.","end"]]},
+ "peace":{"say":"Good. Then you walk, and we did not see you. Leave our room alone and it stays true.","opt":[["Agreed.","end"]],"set":"goblin_peace"}
+}}
