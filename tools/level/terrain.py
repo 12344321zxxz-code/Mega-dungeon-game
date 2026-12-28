@@ -115,7 +115,7 @@ def main():
                 dd=ND.map_coordinates(D,[(w[:,2]-Z0)/G,(w[:,0]-X0)/G],order=1); vis=~((dd>38)|((w[:,1]<-7)))
                 Fc=Fc[vis[Fc].all(1)]
                 if not len(Fc): continue
-                u,inv=np.unique(Fc,return_inverse=True); w=w[u].astype(np.float32); n=n[u].astype(np.float32); Fc=inv.reshape(-1,3).astype(np.uint32)
+                u,inv=np.unique(Fc,return_inverse=True); w=w[u].astype(np.float32); n=n[u].astype(np.float32); Fc=inv.reshape(-1,3)[:,::-1].astype(np.uint32)
                 meta.append(dict(nv=len(w),ni=int(Fc.size),o=len(blob),lo=w.min(0).tolist(),hi=w.max(0).tolist())); blob+=w.tobytes()+n.tobytes()+Fc.tobytes(); tri+=len(Fc)
     open(f'{OUT}/terrain.bin','wb').write(blob); json.dump(meta,open(f'{OUT}/terrain.json','w')); print('chunks',len(meta),'tris',tri,'MB',len(blob)/1e6,round(time.time()-t0),'s')
     # height of the open ground, for plants and props (metres, 0.5 m grid)

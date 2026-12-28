@@ -9,7 +9,7 @@ static var noise_tex: Texture2D
 
 func tex(n: String, k: String) -> Texture2D:
 	for e in [".jpg", ".png"]:
-		var p := T + n + "_" + k + e
+		var p: String = T + n + "_" + k + e
 		if ResourceLoader.exists(p): return load(p)
 	push_error("texture missing: " + n + "_" + k); return null
 
