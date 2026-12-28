@@ -50,7 +50,7 @@ def morphs(pat=''):
     if not MH: return sorted(n for n in _pack()[0] if re.search(pat,n))
     return sorted(p[len(MH+'targets/'):-7] for p in glob.glob(MH+'targets/**/*.target',recursive=True) if re.search(pat,p))
 PRIM={'root':'hips','spine05':'hips','spine04':'spine','spine03':'spine','spine02':'chest','spine01':'chest','neck01':'neck','neck02':'neck','neck03':'neck','head':'head','jaw':'jaw','special04':'jaw','breast':'chest','pelvis':'hips','clavicle':'chest','shoulder01':'chest','upperarm01':'uparm','upperarm02':'uparm','lowerarm01':'forearm','lowerarm02':'forearm','wrist':'hand','upperleg01':'thigh','upperleg02':'thigh','lowerleg01':'shin','lowerleg02':'shin','foot':'foot','eye':'eye'}
-def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hunch=0.,neckf=0.,armdown=52,elbow=14,stance=3.,toeout=8,prop={},curl=.22,curl_l=None,curl_r=None,spread=0.,skin='middleage_lightskinned_male_diffuse',head=True,hide=None,disp=None,digi=0.,paint=None,bump=None,name='body',skindetail=1.,mouth=0.,warp=None,tris=8500,imp=None,deform=None):
+def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hunch=0.,neckf=0.,armdown=52,elbow=14,stance=3.,toeout=8,prop={},curl=.22,curl_l=None,curl_r=None,spread=0.,skin='middleage_lightskinned_male_diffuse',head=True,hide=None,disp=None,digi=0.,paint=None,bump=None,name='body',skindetail=1.,mouth=0.,warp=None,tris=8500,imp=None,deform=None,fpose=None):
     """builds skeleton AND body. Bone names and limbs are the same as c.biped(); call this INSTEAD of biped()/body()/human_head().
     gender 0 woman..1 man; age 0 baby .19 child .5 young .75 middle 1 old; muscle, weight 0..1; race (european, african, asian) mix.
     face={'nose/nose-hump-incr':1.4,...}: any morph from morphs('nose|ear|chin|...'), values may go past 1 (caricature!) or below 0; 'l-'/'r-' morphs: write '*-ear-shape-pointed' for both sides.
@@ -87,6 +87,9 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
             for j,d in ((1,68),(2,92),(3,58)): R[f'finger{i}-{j}.{sd}']=_axrot(ax,d*cu*(1+.07*(i-3)))@(_axrot(pn,spread*(3.4-i)*(1 if np.dot(np.cross(pn,f),k1-k5)>0 else -1)) if j==1 else I3)
         t0=unit(tl[ni['finger1-3.'+sd]]-hd[ni['finger1-1.'+sd]]); tx=unit(np.cross(t0,unit(pn*.55+unit(k5-k1)*.85)))
         for j,d in ((1,34),(2,34),(3,48)): R[f'finger1-{j}.{sd}']=_axrot(tx,d*cu)@(_axrot(f,40*cu*(1 if (_axrot(f,40)@t0)@pn>(_axrot(f,-40)@t0)@pn else -1)) if j==1 else I3)
+    gp={}
+    if fpose:                                            # fpose={'l':closer(..),'r':closer(..)}: hands closed round a handle, see handpose.py
+        for s_,fn in fpose.items(): R_,gp[s_]=fn(s_.upper(),V,W,hd,tl,ni,nm,par); R.update(R_)
     GR={'head':['head'],'neck':['neck01','neck02','neck03'],'torso':['spine05','spine04','spine03','spine02','spine01'],'uparm':['upperarm01','upperarm02'],'forearm':['lowerarm01','lowerarm02'],'hand':['wrist'],'finger':[f'finger{i}-{j}' for i in range(1,6) for j in(1,2,3)],'thigh':['upperleg01','upperleg02'],'shin':['lowerleg01','lowerleg02'],'foot':['foot']}
     inh={'head','hand','foot'}; US={}                          # these pass a uniform scale on to everything below them
     for k,v in prop.items():
@@ -107,6 +110,8 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
         fk(i); ax=unit(tl[i]-hd[i]); ls,gs=S[nm[i]]; un=wS[i][0]; Sm=(gs*(I3-np.outer(ax,ax))+ls*np.outer(ax,ax))*un; B=wR[i]@Sm; M[i,:,:3]=B; M[i,:,3]=wP[i]-B@hd[i]
     def pose(X,Wx): B=np.einsum('nb,bij->nij',Wx,M); return np.einsum('nij,nj->ni',B[:,:,:3],X)+B[:,:,3]
     body_v=np.unique(b['f_body']); X=pose(V,W)
+    if fpose:
+        from creatures.handpose import mush; hm=W[:,[i for i,n in enumerate(nm) if n.startswith(('finger','metacarpal','wrist'))]].sum(1); fm=W[:,[i for i,n in enumerate(nm) if n.startswith('finger')]].sum(1); X=mush(V,X,b['f_body'],np.clip(hm*1.6-.6,0,1)*np.clip(fm*2+.35,0,1))
     if prop:                                             # girth steps between neighbouring bones are blurred over ~5 cm of skin, so limbs grow out of the trunk
         Mg=np.zeros_like(M)
         for i in range(len(nm)): ax=unit(tl[i]-hd[i]); ls,gs=S[nm[i]]; un=wS[i][0]; B=wR[i]@((I3-np.outer(ax,ax))+ls*np.outer(ax,ax))*un; Mg[i,:,:3]=B; Mg[i,:,3]=wP[i]-B@hd[i]
@@ -121,6 +126,8 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
         c.bone('uparm_'+sd,'chest',j('upperarm01.'+m),j('lowerarm01.'+m),.052*hz); c.bone('forearm_'+sd,'uparm_'+sd,j('lowerarm01.'+m),j('wrist.'+m),.043*hz); c.bone('hand_'+sd,'forearm_'+sd,j('wrist.'+m),(j('finger3-2.'+m)+j('finger4-2.'+m))/2,.036*hz); c.limb('arm_'+sd,'uparm_'+sd,'forearm_'+sd,'hand_'+sd)
         c.bone('thigh_'+sd,'hips',j('upperleg01.'+m),j('lowerleg01.'+m),.082*hz); c.bone('shin_'+sd,'thigh_'+sd,j('lowerleg01.'+m),j('foot.'+m),.055*hz); c.bone('foot_'+sd,'shin_'+sd,j('foot.'+m),j('toe2-1.'+m),.045*hz); c.limb('leg_'+sd,'thigh_'+sd,'shin_'+sd,'foot_'+sd)
         ps=[j(f'finger{i}-{q}.{m}') for i in(2,3,4,5) for q in(1,2,3)]; ce=np.mean(ps,0); hw=j('wrist.'+m); kn=(j('finger2-1.'+m)+j('finger5-1.'+m))/2; ax=unit(j('finger2-1.'+m)-j('finger5-1.'+m)); fw=unit(kn-hw); pm=np.cross(ax,fw); pm=pm if (ce-kn)@pm>0 else -pm; q_=np.mean([j(f'finger{i}-1.{m}') for i in(3,4)],0); w_=np.linalg.norm(kn-hw); c._grips=getattr(c,'_grips',{}); c._grips[sd]=(q_-fw*w_*.10+pm*w_*.27,ax,fw)
+    for s_,(C_,a_,f_,p_) in gp.items(): i=ni['wrist.'+s_.upper()]; q=lambda v:unit(M[i,:,:3]@v); c._gp=getattr(c,'_gp',{}); c._gp[s_]=((M[i,:,:3]@C_+M[i,:,3]-o)*k,q(a_),q(f_),q(p_)); c._grips[s_]=(c._gp[s_][0],q(a_),q(f_))
+    c._raw=(nm,W)
     pts={'J':{n:(JH[i],JT[i]) for i,n in enumerate(nm)}}      # every joint of the full rig: head and tail
     if head and warp is not None:                        # warp(head_origin, k) -> dict(land=.., sdf=.., eye=(centre,r,yaw), hinge=.., chin=..)
         w_=warp(j('head').copy(),hz); E=X[np.unique(b['f_helper-l-eye'])]; X=warp_head(X,W,nm,JH,JT,j('head'),hz,w_['land'],w_.get('sdf'),w_.get('eye'),fit=w_.get('fit',.95),eye_src=((E.min(0)+E.max(0))/2,float(np.ptp(E,axis=0).max()/2)),relax=w_.get('relax',3),fill=w_.get('fill',('ears','nose')))
@@ -156,14 +163,14 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
         Z=np.where(dg_>1,.35*Z+.65*(L_@Z)/dg_,Z)
         if it in (2,10,40): i_={2:0,10:1,40:2}[it]; vc[:,i_]=((X-Z)*nv).sum(1)/(hz*[.0011,.0050,.0150][i_])
     F,Tq=F[keep],Tq[keep]
-    if tris:                                             # fewer polygons where nobody looks: face 3.2, hands 1.7, feet .9. imp(p,w)->importance overrides
+    if tris and tris>0:                                             # fewer polygons where nobody looks: face 3.2, hands 1.7, feet .9. imp(p,w)->importance overrides
         hw=WW[:,[c.bi[x] for x in ('head','jaw','eye_l','eye_r') if x in c.bi]].sum(1); hn=WW[:,[c.bi['hand_l'],c.bi['hand_r']]].sum(1); wi=1+2.4*hw*step(-.35*c.B('head')['r'],.5*c.B('head')['r'],X[:,2]-c.h('head')[2])+.8*hn; wi=wi if imp is None else imp(X,wi); F,Tq=reduce_mesh(X,F,_vnorm(X,b['f_body']),tris,Tq,wi)
     c._hum=dict(X=X,W=WW,N=nv,F=b['f_body'],b=b,keep=keep)
     def exp(F,Tq):
         q=np.stack([F.ravel(),Tq.ravel()],1); u,inv=np.unique(q,axis=0,return_inverse=True); return u[:,0],u[:,1],inv.ravel().reshape(-1,3)
     vi,ti,FF=exp(F,Tq); uv=b['UV'][ti].copy(); uv[:,1]=1-uv[:,1]
-    c.parts.append(dict(name=name,V=X[vi],F=FF,N=_vnorm(X,b['f_body'])[vi],WW=WW[vi],uv0=uv,vcav=np.clip(vc[vi],-1.5,1.5),photo=SK+skin+'.webp',paint=paint or (lambda p,n,k:(k.skin,.22)),bones=None,focus=(),dens=1.,bump=bump,crease=180,flesh=True,p=6,rigid=None,jaw=False,shade=.55,photok=skindetail))
-    if head:
+    c.parts.append(dict(name=name,V=X[vi],F=FF,N=_vnorm(X,b['f_body'])[vi],WW=WW[vi],uv0=uv,vcav=np.clip(vc[vi],-1.5,1.5),photo=SK+skin+'.webp',paint=paint or (lambda p,n,k:(k.skin,.22)),bones=None,focus=(),dens=1.,bump=bump,crease=180,flesh=True,p=6,rigid=None,jaw=False,shade=.55,photok=skindetail,src=vi))
+    if head and tris!=-1:
         for gn,bn in () if warp is not None and not w_.get('teeth') else (('helper-upper-teeth','head'),('helper-lower-teeth','jaw'),('helper-tongue','jaw')):
             v=np.unique(b['f_'+gn]); mp=np.full(len(X),-1); mp[v]=np.arange(len(v)); m=Mesh().add('x',X[v],mp[b['f_'+gn]],np.zeros((len(v),2))); tg=gn=='helper-tongue'
             m.parts['x']=(lambda v,f,u:(v,reduce_mesh(v,f,_vnorm(v,f),70 if not tg else 90)[0],u))(*m.parts['x']); c.mesh(gn[7:],m,(lambda p,n,k:(mix('#8a3a38','#4a1618',.4+nz(p,60)),.6)) if tg else (lambda p,n,k:(mix('#cdbf98','#6a5228',np.clip(.25+.6*nz(p,70)-k.cav,0,1)),.55)),rigid=bn,crease=180,dens=.8)

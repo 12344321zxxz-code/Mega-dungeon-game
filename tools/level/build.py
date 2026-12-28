@@ -179,6 +179,22 @@ def ruin2(x,z,w,d,seed,hmax,ang=0,t=.75):
     for i in range(4):
         a,b=C[i],C[(i+1)%4]; l=math.hypot(b[0]-a[0],b[1]-a[1]); W.append(broken_wall(a,b,t,lambda u,r=run:H(r+u),seed*10+i)); run+=l
     m=U(W); return rotY(m,ang,x,z) if ang else m
+def blocky(cuts,b0,b1,size=(.74,.40,.74)):
+    """turn smooth bites into missing whole stones: every stone whose middle lies in a bite is taken out"""
+    from scipy.spatial import ConvexHull
+    eq=[ConvexHull(np.array(m.to_mesh().vert_properties[:,:3])).equations for m in cuts]; o=[]; q=np.random.default_rng(9)
+    for k,y in enumerate(np.arange(b0[1],b1[1],size[1])):
+        off=(k%2)*size[0]/2; X=np.arange(b0[0]-off,b1[0],size[0]); Z=np.arange(b0[2]-off,b1[2],size[2]); gx,gz=np.meshgrid(X,Z,indexing='ij'); C=np.stack([gx.ravel()+size[0]/2,np.full(gx.size,y+size[1]/2),gz.ravel()+size[2]/2],1)+q.uniform(-.08,.08,(gx.size,3)); hit=np.zeros(len(C),bool)
+        for e in eq: hit|=(C@e[:,:3].T+e[:,3]<0).all(1)
+        H=hit.reshape(gx.shape)
+        for j in range(len(Z)):                                                               # join neighbours to long boxes
+            i=0
+            while i<len(X):
+                if not H[i,j]: i+=1; continue
+                i0=i
+                while i<len(X) and H[i,j]: i+=1
+                o.append(box(X[i0]-.004,y-.004,Z[j]-.004,X[i-1]+size[0]+.004,y+size[1]+.004,Z[j]+size[2]+.004))
+    return U(o)
 # ------------------------------------------------------------------ ruins in the meadow
 def ruin(x,z,w,d,seed,hmax,ang=0,mat='gate',floor=False,t=.75):
     q=np.random.default_rng(seed); b=box(x-w/2,-.8,z-d/2,x+w/2,hmax,z+d/2)-box(x-w/2+t,-2,z-d/2+t,x+w/2-t,hmax+1,z+d/2-t); cu=[]
@@ -199,12 +215,12 @@ for i in range(3): zz=sz-sd/2+2.2+i*3.6; wall=wall-vault(zz-1,zz+1,1.1,1.7,1.0,'
 for xx in (sx-6,sx+6): wall=wall-vault(xx-.55,xx+.55,1.8,1.2,.55,'z',sz-sd/2-1,sz-sd/2+2)
 niche=vault(sx-1.5,sx+1.5,0,3.1,1.5,'z',sz-sd/2+.35,sz-sd/2+2); wall=wall-niche
 fall=[M.hull_points([(sx+a,y,sz+b) for y in(.9,8) for a in(3.2+(5-y)*.45,sw) for b in(-1.5+(5-y)*.35,sd)]),M.hull_points([(sx-a,y,sz+b) for a in(5.4,sw) for b in(1.0,sd) for y in(1.4,8)])]+[rubble_cut(sx+3+i*1.0,1.2+i%3*1.3,sz+sd/2-.3,1.0,300+i) for i in range(6)]+[rubble_cut(sx+sw/2-.3,1.6+i%2,sz-2+i*1.2,1.0,320+i) for i in range(5)]+[rubble_cut(sx-sw/2+i*1.7,H+.1,sz-sd/2+.4,.7,340+i) for i in range(10)]
-wall=wall-U(fall)
+BB=((sx-sw/2-.4,-.8,sz-sd/2-.4),(sx+sw/2+.4,H+2.8,sz+sd/2+.4)); wall=wall-blocky(fall,*BB)
 arch=[]
 for xx in (sx-3.0,sx+1.9):
     a=vault(sz-sd/2+.4,sz+sd/2-.4,0,2.7,2.35,'x',xx-.34,xx+.34)-vault(sz-sd/2+1.15,sz+sd/2-1.15,-1,3.4,2.0,'x',xx-1,xx+1); arch.append(a)
-arch[1]=arch[1]-box(sx,-2,sz+.8,sx+4,9,sz+9)-rubble_cut(sx+1.9,4.7,sz+1,1.1,360)
-roof=(vault(sz-sd/2+.2,sz+sd/2-.2,0,3.2,2.6,'x',sx-5.6,sx+.4)-vault(sz-sd/2+.5,sz+sd/2-.5,-1,4.0,2.25,'x',sx-6,sx+1)-box(sx-9,-2,sz-sd/2,sx+9,3.3,sz+sd/2))-U([rubble_cut(sx-4.6+i*1.1,5.3-(i%2)*.8,sz+.6+(i%3)*1.2,1.0,380+i) for i in range(5)]+[rubble_cut(sx+.4,5,sz-1+i*1.2,.9,400+i) for i in range(4)]+[box(sx-9,2,sz+2.2,sx+9,9,sz+9)])
+arch[1]=arch[1]-box(sx,-2,sz+.8,sx+4,9,sz+9)-blocky([rubble_cut(sx+1.9,4.7,sz+1,1.1,360)],*BB)
+roof=(vault(sz-sd/2+.2,sz+sd/2-.2,0,3.2,2.6,'x',sx-5.6,sx+.4)-vault(sz-sd/2+.5,sz+sd/2-.5,-1,4.0,2.25,'x',sx-6,sx+1)-box(sx-9,-2,sz-sd/2,sx+9,3.3,sz+sd/2))-blocky([rubble_cut(sx-4.6+i*1.1,5.3-(i%2)*.8,sz+.6+(i%3)*1.2,1.0,380+i) for i in range(5)]+[rubble_cut(sx+.4,5,sz-1+i*1.2,.9,400+i) for i in range(4)]+[box(sx-9,2,sz+2.2,sx+9,9,sz+9)],*BB)
 add('shrine',wall+U(arch)+roof); add('mosaic',box(sx-sw/2+.4,-.5,sz-sd/2+.4,sx+sw/2-.4,.05,sz+sd/2-.4)); add('shrine',box(sx-1.35,-.2,sz-sd/2+.6,sx+1.35,.42,sz-sd/2+2.9)+box(sx-1.7,-.2,sz-sd/2+.5,sx+1.7,.2,sz-sd/2+3.3))
 # ------------------------------------------------------------------ portals in the cliff
 def portal(x,z,ax,w,h,r,depth,out,mat,big=1.0):
@@ -223,19 +239,20 @@ def doorway(x,z,w,h,r,out,seed):
     while y<h-.02:
         c=min(q.uniform(.34,.46),h-y) if y>=0 else .6
         for s in(-1,1):
-            l=(.92 if (i+(s>0))%2 else .52)+j(.05); u=sorted((s*(w/2),s*(w/2+l))); stone(u[0],u[1],y+.006,y+c-.006,.34)
+            l=(.92 if (i+(s>0))%2 else .52)+j(.05); u=sorted((s*(w/2),s*(w/2+l))); stone(u[0],u[1],y+.006,y+c-.006,.22)
         y+=c; i+=1
     n=9; R0=w/2; 
     for k in range(n):                                                                      # wedges
-        t0,t1=math.pi*k/n,math.pi*(k+1)/n; key=k==n//2; R1=.62+(.16 if key else j(.03)); f=.40 if key else .34
+        t0,t1=math.pi*k/n,math.pi*(k+1)/n; key=k==n//2; R1=.62+(.16 if key else j(.03)); f=.30 if key else .24
         P_=[(x+R*math.cos(t)*(1 if R<=0 else 1),h+(r/R0 if R else 1)*0+Rr*math.sin(t)) for t in(t0+.008,t1-.008) for R,Rr in((R0,r),(R0+R1,r+R1))]
         a,b=sorted((z-back*out,z+(f+j(.02))*out)); S_.append(M.hull_points([(u,v,zz) for u,v in P_ for zz in(a,b)]))
     for s in(-1,1):                                                                         # stones that fill the shoulders
         for y0,y1,l in((h,h+.40,1.45),(h+.40,h+.80,1.30),(h+.80,h+1.18,1.12)):
-            u=sorted((s*(w/2+.30),s*(w/2+l+j(.06)))); stone(u[0],u[1],y0+.006,y1-.006,.24)
-    yy=h+r+.80; stone(-w/2-1.05,w/2+.95,yy,yy+.24,.50); stone(-w/2-.75,w/2+.35,yy+.24,yy+.62,.22)
+            u=sorted((s*(w/2+.30),s*(w/2+l+j(.06)))); stone(u[0],u[1],y0+.006,y1-.006,.16)
+    yy=h+r+.80; stone(-w/2-1.05,w/2+.95,yy,yy+.24,.36); stone(-w/2-.75,w/2+.35,yy+.24,yy+.62,.14)
+    a,b=sorted((z-back*out,z+.10*out)); S_.append(box(x-w/2-1.0,-.6,a,x+w/2+1.0,h+r+.7,b))   # rubble core behind the stones, so no gap shows air
     m=U(S_)-vault(x-w/2,x+w/2,0,h,r,'z',z-9,z+9); return m-U([rubble_cut(x+w/2+.9,yy+.3,z+.4*out,.42,seed+1),rubble_cut(x-w/2-.95,h+.55,z+.4*out,.30,seed+2),rubble_cut(x+w/2+.75,.25,z+.42*out,.26,seed+3)])
-add('cut',doorway(133.5,18.4,1.5,2.1,.6,1,700)); add('cut',doorway(136.5,77.4,1.5,2.0,.55,-1,710))
+add('dress',doorway(133.5,18.4,1.5,2.1,.6,1,700)); add('dress',doorway(136.5,77.4,1.5,2.0,.55,-1,710))
 for n,s in ((0,1),):                                                                          # steps down from the arch into the hall
     pass
 for x in (28.6,): add('prison',box(27.4,-.5,43.0,30.6,.03,47.0))
@@ -246,7 +263,7 @@ tb=box(5.0,.72,7.6,9.6,1.0,10.6)+U([box(5.2+a*3.6,0,7.9+b*1.8,5.8+a*3.6,.75,8.5+
 # ------------------------------------------------------------------ export
 def noise3(p,s): 
     q=p*s; return np.sin(q[:,0]*1.7+np.sin(q[:,2]*1.3)*1.1)*np.cos(q[:,1]*1.9+q[:,2]*.7)+.5*np.sin(q[:,2]*3.1+q[:,0]*2.3+q[:,1]*2.9)
-WOB=dict(gate=.035,ruin=.05,prison=.022,cut=.075,base=.05,shrine=.02,beam=.018,boards=.006)
+WOB=dict(gate=.035,ruin=.05,prison=.022,cut=.075,dress=.03,base=.05,shrine=.02,beam=.018,boards=.006)
 def out(mat,m,k):
     me=m.to_mesh(); V=np.array(me.vert_properties[:,:3],np.float64); F=np.array(me.tri_verts)
     e=V[F]; n=np.cross(e[:,1]-e[:,0],e[:,2]-e[:,0]); a=np.linalg.norm(n,axis=1); ok=a>1e-9; F=F[ok]; n=n[ok]/a[ok][:,None]; c=e[ok].mean(1)
@@ -269,7 +286,7 @@ def blockers():
     for m in [GH,box(ix0,F2-.04,25.8,ix1,F2-.01,41.7)-wells-U(rotten),box(ix0,F2-.04,51.3,ix1,F2-.01,67.2)-wells-U(rotten)]+[m for mat,m,k in PARTS[1:] if mat=='gate' and 'inside' not in k]:
         me=m.to_mesh(); v=np.array(me.vert_properties[:,:3],np.float32); V.append(v); F.append(np.array(me.tri_verts)+n); n+=len(v)
     V=np.vstack(V); F=np.vstack(F).astype(np.uint32); open(f'{OUT}/blocker_built.bin','wb').write(np.array([len(V),F.size],np.uint32).tobytes()+V.astype(np.float32).tobytes()+F.tobytes()); print('blocker_built tris',len(F))
-def refine(m,mat): return m.refine_to_length(.9 if mat in('gate','prison','cut','base','ruin','shrine') else 3) 
+def refine(m,mat): return m.refine_to_length(.9 if mat in('gate','prison','cut','base','ruin','shrine','dress') else 3) 
 def main():
     blockers()
     bl=bytearray(); meta=[]; tot=0

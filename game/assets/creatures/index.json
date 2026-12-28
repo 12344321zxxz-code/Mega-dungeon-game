@@ -929,6 +929,130 @@
   "radius": 0.45,
   "tris": 37248
  },
+ "player_arms": {
+  "clips": {
+   "block_hit": {
+    "dur": 0.3,
+    "hit": 0.0,
+    "loop": false,
+    "speed": 0.0
+   },
+   "block_up": {
+    "dur": 0.14,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "chop": {
+    "dur": 0.7,
+    "hit": 0.28,
+    "loop": false,
+    "speed": 0.0
+   },
+   "drink": {
+    "dur": 1.2,
+    "events": {
+     "sip": 0.62
+    },
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "heavy_hit": {
+    "dur": 0.75,
+    "hit": 0.16,
+    "loop": false,
+    "speed": 0.0
+   },
+   "heavy_wind": {
+    "dur": 0.45,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "hurt": {
+    "dur": 0.3,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "idle": {
+    "dur": 3.6,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "kick": {
+    "dur": 0.7,
+    "hit": 0.22,
+    "loop": false,
+    "speed": 0.0
+   },
+   "lower": {
+    "dur": 0.3,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "raise": {
+    "dur": 0.35,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "run": {
+    "dur": 0.64,
+    "events": {
+     "step": 0.0,
+     "step2": 0.32
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 4.6
+   },
+   "slash_l": {
+    "dur": 0.62,
+    "hit": 0.22,
+    "loop": false,
+    "speed": 0.0
+   },
+   "slash_r": {
+    "dur": 0.62,
+    "hit": 0.24,
+    "loop": false,
+    "speed": 0.0
+   },
+   "throw": {
+    "dur": 0.5,
+    "events": {
+     "hit": 0.2,
+     "release": 0.2
+    },
+    "hit": 0.2,
+    "loop": false,
+    "speed": 0.0
+   },
+   "use": {
+    "dur": 0.5,
+    "hit": 0.24,
+    "loop": false,
+    "speed": 0.0
+   },
+   "walk": {
+    "dur": 1.0,
+    "events": {
+     "step": 0.0,
+     "step2": 0.5
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 1.6
+   }
+  },
+  "height": 1.692,
+  "radius": 0.3,
+  "tris": 14047
+ },
  "skeleton": {
   "clips": {
    "atk1": {

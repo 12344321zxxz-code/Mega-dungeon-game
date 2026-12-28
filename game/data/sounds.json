@@ -1,0 +1,519 @@
+{
+"adrenaline": [
+"adrenaline.mp3"
+],
+"amb_burrow": [
+"amb_burrow.mp3"
+],
+"amb_cavern": [
+"amb_cavern.mp3"
+],
+"amb_crypt": [
+"amb_crypt.mp3"
+],
+"amb_forest": [
+"amb_forest.mp3"
+],
+"amb_halls": [
+"amb_halls.mp3"
+],
+"arrow_hit": [
+"arrow_hit_1.mp3",
+"arrow_hit_2.mp3"
+],
+"bats_rustle_far": [
+"bats_rustle_far.mp3"
+],
+"battle_far": [
+"battle_far.mp3"
+],
+"bear_alert": [
+"bear_alert_1.mp3",
+"bear_alert_2.mp3"
+],
+"bear_attack": [
+"bear_attack_1.mp3",
+"bear_attack_2.mp3"
+],
+"bear_death": [
+"bear_death_1.mp3"
+],
+"bear_hurt": [
+"bear_hurt_1.mp3",
+"bear_hurt_2.mp3"
+],
+"bear_idle": [
+"bear_idle_1.mp3",
+"bear_idle_2.mp3"
+],
+"bear_sig_breath": [
+"bear_sig_breath.mp3"
+],
+"bear_sig_sleep": [
+"bear_sig_sleep.mp3"
+],
+"bear_sig_song": [
+"bear_sig_song.mp3"
+],
+"beetle_ember_alert": [
+"beetle_ember_alert.mp3"
+],
+"beetle_ember_attack": [
+"beetle_ember_attack_1.mp3",
+"beetle_ember_attack_2.mp3"
+],
+"beetle_ember_death": [
+"beetle_ember_death.mp3"
+],
+"beetle_ember_hurt": [
+"beetle_ember_hurt_1.mp3",
+"beetle_ember_hurt_2.mp3"
+],
+"beetle_ember_idle": [
+"beetle_ember_idle_1.mp3",
+"beetle_ember_idle_2.mp3"
+],
+"beetle_ember_sig_dance": [
+"beetle_ember_sig_dance.mp3"
+],
+"blade_bone": [
+"blade_bone_1.mp3",
+"blade_bone_2.mp3",
+"blade_bone_3.mp3"
+],
+"blade_chitin": [
+"blade_chitin_1.mp3",
+"blade_chitin_2.mp3"
+],
+"blade_flesh": [
+"blade_flesh_1.mp3",
+"blade_flesh_2.mp3",
+"blade_flesh_3.mp3",
+"blade_flesh_4.mp3"
+],
+"blade_swing": [
+"blade_swing_1.mp3",
+"blade_swing_2.mp3"
+],
+"blade_wood": [
+"blade_wood_1.mp3",
+"blade_wood_2.mp3"
+],
+"block_shield": [
+"block_shield_1.mp3",
+"block_shield_2.mp3"
+],
+"blood_spray": [
+"blood_spray_1.mp3",
+"blood_spray_2.mp3"
+],
+"body_fall": [
+"body_fall_1.mp3",
+"body_fall_2.mp3",
+"body_fall_3.mp3"
+],
+"bone_rattle": [
+"bone_rattle_1.mp3",
+"bone_rattle_2.mp3"
+],
+"bone_snap": [
+"bone_snap_1.mp3",
+"bone_snap_2.mp3",
+"bone_snap_3.mp3"
+],
+"break_bone": [
+"break_bone_1.mp3",
+"break_bone_2.mp3",
+"break_bone_3.mp3"
+],
+"break_ceramic": [
+"break_ceramic_1.mp3",
+"break_ceramic_2.mp3",
+"break_ceramic_3.mp3"
+],
+"break_wood": [
+"break_wood_1.mp3",
+"break_wood_2.mp3",
+"break_wood_3.mp3"
+],
+"brigand_alert": [
+"brigand_alert_1.mp3"
+],
+"brigand_attack": [
+"brigand_attack_1.mp3",
+"brigand_attack_2.mp3"
+],
+"brigand_death": [
+"brigand_death_1.mp3"
+],
+"brigand_hurt": [
+"brigand_hurt_1.mp3",
+"brigand_hurt_2.mp3"
+],
+"brigand_idle": [
+"brigand_idle_1.mp3",
+"brigand_idle_2.mp3"
+],
+"brigand_sig_bow": [
+"brigand_sig_bow.mp3"
+],
+"brigand_sig_horn": [
+"brigand_sig_horn.mp3"
+],
+"brigand_sig_loose": [
+"brigand_sig_loose.mp3"
+],
+"chain_rattle": [
+"chain_rattle_1.mp3",
+"chain_rattle_2.mp3",
+"chain_rattle_3.mp3"
+],
+"cloth_flap": [
+"cloth_flap.mp3"
+],
+"coins_spill": [
+"coins_spill_1.mp3",
+"coins_spill_2.mp3",
+"coins_spill_3.mp3"
+],
+"crab_spider_alert": [
+"crab_spider_alert_1.mp3",
+"crab_spider_alert_2.mp3"
+],
+"crab_spider_attack": [
+"crab_spider_attack_1.mp3",
+"crab_spider_attack_2.mp3"
+],
+"crab_spider_death": [
+"crab_spider_death_1.mp3"
+],
+"crab_spider_hurt": [
+"crab_spider_hurt_1.mp3"
+],
+"crab_spider_idle": [
+"crab_spider_idle_1.mp3",
+"crab_spider_idle_2.mp3"
+],
+"crab_spider_sig_click": [
+"crab_spider_sig_click.mp3"
+],
+"crab_spider_sig_drop": [
+"crab_spider_sig_drop.mp3"
+],
+"crab_spider_sig_hiss": [
+"crab_spider_sig_hiss.mp3"
+],
+"crab_spider_sig_skitter": [
+"crab_spider_sig_skitter.mp3"
+],
+"crouch_rustle": [
+"crouch_rustle.mp3"
+],
+"door_burst_metal": [
+"door_burst_metal_1.mp3",
+"door_burst_metal_2.mp3"
+],
+"door_burst_wood": [
+"door_burst_wood_1.mp3",
+"door_burst_wood_2.mp3",
+"door_burst_wood_3.mp3"
+],
+"door_close": [
+"door_close_1.mp3",
+"door_close_2.mp3"
+],
+"door_open_creak": [
+"door_open_creak_1.mp3",
+"door_open_creak_2.mp3",
+"door_open_creak_3.mp3"
+],
+"door_secret_fall": [
+"door_secret_fall.mp3"
+],
+"drip_cave": [
+"drip_cave.mp3"
+],
+"fire_catch": [
+"fire_catch.mp3"
+],
+"fire_crackle": [
+"fire_crackle.mp3"
+],
+"forest_night_birds": [
+"forest_night_birds.mp3"
+],
+"ghoul_bride_sig_sob": [
+"ghoul_bride_sig_sob.mp3"
+],
+"ghoul_monk_sig_pray": [
+"ghoul_monk_sig_pray.mp3"
+],
+"goblin_alert": [
+"goblin_alert_1.mp3"
+],
+"goblin_b_alert": [
+"goblin_b_alert_1.mp3"
+],
+"goblin_b_hurt": [
+"goblin_b_hurt_1.mp3"
+],
+"goblin_b_idle": [
+"goblin_b_idle_1.mp3"
+],
+"goblin_b_sig_flee": [
+"goblin_b_sig_flee.mp3"
+],
+"goblin_b_sig_throw": [
+"goblin_b_sig_throw.mp3"
+],
+"goblin_hurt": [
+"goblin_hurt_1.mp3"
+],
+"goblin_idle": [
+"goblin_idle_1.mp3"
+],
+"goblin_sig_burp": [
+"goblin_sig_burp.mp3"
+],
+"goblin_sig_flee": [
+"goblin_sig_flee.mp3"
+],
+"goblin_sig_throw": [
+"goblin_sig_throw.mp3"
+],
+"heartbeat_loop": [
+"heartbeat_loop.mp3"
+],
+"impact_bone": [
+"impact_bone_1.mp3",
+"impact_bone_2.mp3",
+"impact_bone_3.mp3",
+"impact_bone_4.mp3"
+],
+"impact_ceramic": [
+"impact_ceramic_1.mp3",
+"impact_ceramic_2.mp3",
+"impact_ceramic_3.mp3",
+"impact_ceramic_4.mp3"
+],
+"impact_cloth": [
+"impact_cloth_1.mp3",
+"impact_cloth_2.mp3",
+"impact_cloth_3.mp3",
+"impact_cloth_4.mp3"
+],
+"impact_dirt": [
+"impact_dirt_1.mp3",
+"impact_dirt_2.mp3",
+"impact_dirt_3.mp3",
+"impact_dirt_4.mp3"
+],
+"impact_metal": [
+"impact_metal_1.mp3",
+"impact_metal_2.mp3",
+"impact_metal_3.mp3",
+"impact_metal_4.mp3"
+],
+"impact_stone": [
+"impact_stone_1.mp3",
+"impact_stone_2.mp3",
+"impact_stone_3.mp3",
+"impact_stone_4.mp3"
+],
+"impact_wood": [
+"impact_wood_1.mp3",
+"impact_wood_2.mp3",
+"impact_wood_3.mp3",
+"impact_wood_4.mp3"
+],
+"jars_ring": [
+"jars_ring.mp3"
+],
+"jump_effort": [
+"jump_effort.mp3"
+],
+"kick_thud": [
+"kick_thud_1.mp3",
+"kick_thud_2.mp3",
+"kick_thud_3.mp3"
+],
+"kick_whoosh": [
+"kick_whoosh.mp3"
+],
+"kobold_alert": [
+"kobold_alert_1.mp3"
+],
+"kobold_attack": [
+"kobold_attack_1.mp3",
+"kobold_attack_2.mp3"
+],
+"kobold_death": [
+"kobold_death_1.mp3"
+],
+"kobold_hurt": [
+"kobold_hurt_1.mp3"
+],
+"kobold_idle": [
+"kobold_idle_1.mp3",
+"kobold_idle_2.mp3"
+],
+"kobold_sig_bless": [
+"kobold_sig_bless.mp3"
+],
+"land_hard": [
+"land_hard.mp3"
+],
+"land_soft": [
+"land_soft.mp3"
+],
+"lantern_off": [
+"lantern_off.mp3"
+],
+"lantern_on": [
+"lantern_on.mp3"
+],
+"latch": [
+"latch.mp3"
+],
+"lion_alert": [
+"lion_alert.mp3"
+],
+"lion_attack": [
+"lion_attack_1.mp3",
+"lion_attack_2.mp3"
+],
+"lion_death": [
+"lion_death.mp3"
+],
+"lion_hurt": [
+"lion_hurt_1.mp3",
+"lion_hurt_2.mp3"
+],
+"lion_idle": [
+"lion_idle_1.mp3",
+"lion_idle_2.mp3"
+],
+"lion_sig_teeth": [
+"lion_sig_teeth.mp3"
+],
+"parry_ring": [
+"parry_ring.mp3"
+],
+"pickup": [
+"pickup.mp3"
+],
+"rat_scratch_far": [
+"rat_scratch_far.mp3"
+],
+"root_creak": [
+"root_creak.mp3"
+],
+"scrape_stone": [
+"scrape_stone.mp3"
+],
+"scrape_wood": [
+"scrape_wood.mp3"
+],
+"skeleton_alert": [
+"skeleton_alert.mp3"
+],
+"skeleton_attack": [
+"skeleton_attack_1.mp3",
+"skeleton_attack_2.mp3"
+],
+"skeleton_death": [
+"skeleton_death.mp3"
+],
+"skeleton_hurt": [
+"skeleton_hurt_1.mp3",
+"skeleton_hurt_2.mp3"
+],
+"skeleton_idle": [
+"skeleton_idle_1.mp3",
+"skeleton_idle_2.mp3"
+],
+"splash_big": [
+"splash_big.mp3"
+],
+"splash_small": [
+"splash_small.mp3"
+],
+"step_dirt": [
+"step_dirt_1.mp3",
+"step_dirt_2.mp3",
+"step_dirt_3.mp3",
+"step_dirt_4.mp3",
+"step_dirt_5.mp3"
+],
+"step_foliage": [
+"step_foliage_1.mp3",
+"step_foliage_2.mp3",
+"step_foliage_3.mp3",
+"step_foliage_4.mp3",
+"step_foliage_5.mp3"
+],
+"step_stone": [
+"step_stone_1.mp3",
+"step_stone_2.mp3",
+"step_stone_3.mp3",
+"step_stone_4.mp3",
+"step_stone_5.mp3"
+],
+"step_wet": [
+"step_wet_1.mp3",
+"step_wet_2.mp3",
+"step_wet_3.mp3",
+"step_wet_4.mp3",
+"step_wet_5.mp3"
+],
+"step_wood": [
+"step_wood_1.mp3",
+"step_wood_2.mp3",
+"step_wood_3.mp3",
+"step_wood_4.mp3",
+"step_wood_5.mp3"
+],
+"swim_stroke": [
+"swim_stroke.mp3"
+],
+"sword_clash": [
+"sword_clash_1.mp3",
+"sword_clash_2.mp3",
+"sword_clash_3.mp3"
+],
+"sword_swing": [
+"sword_swing_1.mp3",
+"sword_swing_2.mp3",
+"sword_swing_3.mp3"
+],
+"throw_whoosh": [
+"throw_whoosh.mp3"
+],
+"wind_forest": [
+"wind_forest.mp3"
+],
+"wind_tunnel_far": [
+"wind_tunnel_far.mp3"
+],
+"wolf_alert": [
+"wolf_alert.mp3"
+],
+"wolf_attack": [
+"wolf_attack_1.mp3",
+"wolf_attack_2.mp3"
+],
+"wolf_death": [
+"wolf_death.mp3"
+],
+"wolf_hurt": [
+"wolf_hurt_1.mp3",
+"wolf_hurt_2.mp3"
+],
+"wolf_idle": [
+"wolf_idle_1.mp3",
+"wolf_idle_2.mp3"
+],
+"wolf_sig_howl": [
+"wolf_sig_howl.mp3"
+]
+}

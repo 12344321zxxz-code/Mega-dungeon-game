@@ -83,6 +83,7 @@ const KIT := { # wall scan, metres; floor scan, metres; tints; grime, moss, bump
 	"mosaic": ["cobblestone_floor_08", 1.2, "cobblestone_floor_08", 1.1, Color(.8, .78, .7), Color(.95, .85, .72), .5, 1.2],
 	"prison": ["medieval_blocks_03", 3.6, "monastery_stone_floor", 3.4, Color(1.0, .95, .86), Color(.85, .8, .74), .8, .35],
 	"cut": ["worn_rock_natural_01", 3.1, "quarry_wall_02", 2.6, Color(.66, .63, .57), Color(.9, .87, .8), .9, .3],
+	"dress": ["worn_rock_natural_01", 1.7, "worn_rock_natural_01", 1.7, Color(.70, .69, .65), Color(.74, .72, .67), .8, .55],
 	"base": ["rough_block_wall", 2.8, "dirt_floor", 2.6, Color(.66, .62, .55), Color(.46, .43, .38), .9, .2],
 	"black": ["quarry_wall_02", 2.3, "quarry_wall_02", 2.3, Color(.42, .43, .47), Color(.42, .43, .47), .4, 0.0],
 	"boards": ["weathered_brown_planks", 1.6, "old_wood_floor", 1.7, Color(.5, .45, .4), Color(.62, .55, .48), .7, .1],
@@ -96,14 +97,16 @@ func kit_mat(m: String) -> Material:
 		for q in [["_d", "diff"], ["_n", "nor"], ["_a", "arm"]]: s.set_shader_parameter(p + q[0], tex(k[i * 2], q[1]))
 		s.set_shader_parameter(p + "_m", k[i * 2 + 1]); var c: Color = k[4 + i]; s.set_shader_parameter(p + "_tint", Vector3(c.r, c.g, c.b))
 	s.set_shader_parameter("grime", k[6]); s.set_shader_parameter("moss", k[7]); s.set_shader_parameter("noise_t", make_noise()); s.set_shader_parameter("dirt_d", tex("dirt_floor", "diff"))
-	s.set_shader_parameter("bump", 1.25); s.set_shader_parameter("top_as_wall", 1.0 if m == "gate" else 0.0); s.set_shader_parameter("floor_dirt", 0.0 if m in ["boards", "beam", "black"] else .75); s.set_shader_parameter("gloss", .5 if m == "prison" else 0.0)
+	s.set_shader_parameter("bump", 1.25); s.set_shader_parameter("gray", {"dress": .8, "shrine": .6}.get(m, 0.0)); s.set_shader_parameter("top_as_wall", 1.0 if m == "gate" else 0.0); s.set_shader_parameter("floor_dirt", 0.0 if m in ["boards", "beam", "black"] else .75); s.set_shader_parameter("gloss", .5 if m == "prison" else 0.0)
 	set_meta("k_" + m, s); return s
 
 ## rooms with a roof: the sun's shadows need to reach only a few metres there
 const INSIDE := [AABB(Vector3(156.5, -1, 25.5), Vector3(13, 9, 16.4)), AABB(Vector3(156.5, -1, 51.1), Vector3(13, 9, 16.4)), AABB(Vector3(0, -9, 0), Vector3(25.5, 12, 60)), AABB(Vector3(122, -2, 0), Vector3(40, 8, 16.5)), AABB(Vector3(122, -2, 79.2), Vector3(40, 8, 14))]
+static func indoors(p: Vector3) -> bool:
+	for b: AABB in INSIDE: if b.has_point(p): return true
+	return false
 func adapt(p: Vector3) -> void:
-	var inside := false
-	for b: AABB in INSIDE: inside = inside or b.has_point(p)
+	var inside := indoors(p)
 	var sun: DirectionalLight3D = get_node("Sun"); var want := 34.0 if inside else 110.0
 	if sun.directional_shadow_max_distance != want:
 		sun.directional_shadow_max_distance = want; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if inside else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

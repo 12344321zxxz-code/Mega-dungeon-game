@@ -10,10 +10,11 @@ def hoodpart(c,paint,off=.020,face=(.082,.100,.150),fz=-.055,peak=(.045,-.150),l
         op=np.hypot(q[:,0]/face[0],(q[:,1]-ey[1]+.030)/np.where(q[:,1]>ey[1]-.030,face[1],face[2]))-1.; op=smax(op*.09,-(q[:,2]-ey[2]-fz),.02); d=smax(d,-op,.004)
         d=smax(d,-(q[:,1]-low+.20*np.maximum(0,np.abs(q[:,0])-.08)+.010*rnd(p,14,9+seed)-.02*step(.0,.08,q[:,2])),.004); return smax(d,np.abs(q[:,0])-wide-.012*rnd(p,13,3+seed),.004)*k*.8
     c.part('hood',f,hd+A([-.29,-.27,-.27])*k,hd+A([.29,.32,.24])*k,res,tris,paint,bones=['head','neck','chest'],flesh=False,p=4,bump=lambda p:.0007*nz(p,130),crease=70)
-def boots(c,top,paint,off=.021,tris=800,res=.0065):
+def boots(c,top,paint,off=.021,tris=800,res=.0065,sides=('l','r')):
     """turned leather boots, sculpted over the real feet: round toe, flat sole, slack folds at the ankle"""
     from scipy.spatial import cKDTree; X=c._hum['X']; N=c._hum['N']; bv=np.unique(c._hum['b']['f_body']); H=c.H/1.77
     for s,m in (('l',1),('r',-1)):
+        if s not in sides: continue
         w=c._hum['W'][bv][:,[c.bi['shin_'+s],c.bi['foot_'+s]]].sum(1); q=bv[(w>.5)&(X[bv,1]>.055*H)]; tr=cKDTree(X[q]); An=c.h('foot_'+s); toe=max((t for t,_ in c.pts['toes_'+s]),key=lambda v:v[2]); fd=unit((toe-An)*[1,0,1]); L=np.linalg.norm((toe-An)*[1,0,1]); g=An*[1,0,1]; sx=A([fd[2],0,-fd[0]])
         def f(p,tr=tr,q=q,g=g,sx=sx,fd=fd,L=L,m=m):
             d_,i=tr.query(p,k=10); i=q[i]; w=1/(d_**2+1e-6); w/=w.sum(1)[:,None]; d=(w*np.einsum('nkj,nkj->nk',p[:,None]-X[i],N[i])).sum(1)-off

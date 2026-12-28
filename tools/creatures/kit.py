@@ -344,10 +344,10 @@ class Creature:
         try: return s._build(quick)
         finally: lk.close()
     def _build(s,quick=False):
-        t0=time.time(); S=s.tex; hum=next((q for q in s.parts if 'uv0' in q),None); share=getattr(s,'uvshare',.80) if hum else 0; G=[]; used=None
+        t0=time.time(); S=s.tex; hum=next((q for q in s.parts if 'uv0' in q and not q.get('reuv')),None); share=getattr(s,'uvshare',.80) if hum else 0; G=[]; used=None
         for i,q in enumerate(s.parts):
             V,F=s._shape(q)
-            if 'uv0' in q:
+            if 'uv0' in q and not q.get('reuv'):
                 G.append([i,V,q['N'],F,q['uv0'],q['WW'],None]); used=np.zeros((S,S),np.uint8) if used is None else used
                 for t in np.round(q['uv0'][F]*share*S*16).astype(np.int32): cv2.fillConvexPoly(used,t,1,shift=4)
                 continue
@@ -358,23 +358,24 @@ class Creature:
                 if k>=5: hot|=np.linalg.norm(c0-A(c,float),axis=1)<R*1.05
             for d,m in ((1.,~hot),(2.1,hot)):
                 if not m.any(): continue
-                u,inv=np.unique(F0[m],return_inverse=True); G.append([i,P0[u],N0[u],inv.reshape(-1,3),None,None if W0 is None else W0[u],q['dens']*d])
+                u,inv=np.unique(F0[m],return_inverse=True); G.append([i,P0[u],N0[u],inv.reshape(-1,3),None,None if W0 is None else W0[u],q['dens']*d,u if W0 is not None else None])
         k_=[g for g in G if g[4] is None]; un=[]
         if k_: un,s.tpu,s.ncharts=unwrap([(g[1],g[3],g[6]) for g in k_],S,used)
-        P,N,U,F,PI,WG=[],[],[],[],[],[]; o=0; n_=0
+        P,N,U,F,PI,WG=[],[],[],[],[],[]; o=0; n_=0; SR=[]
         for g in G:
-            i=g[0]
+            i=g[0]; src=None
             if g[4] is not None: p,n,u,f=g[1],g[2],g[4]*share,g[3]; w=g[5]
-            else: vm,f,u=un[n_]; n_+=1; p,n=g[1][vm],g[2][vm]; w=None if g[5] is None else g[5][vm]
-            P.append(p);N.append(n);U.append(u);F.append(f+o);PI.append(np.full(len(f),i)); WG.append((o,len(p),i,w)); o+=len(p)
+            else: vm,f,u=un[n_]; n_+=1; p,n=g[1][vm],g[2][vm]; w=None if g[5] is None else g[5][vm]; src=g[7][vm] if len(g)>7 and g[7] is not None else None
+            P.append(p);N.append(n);U.append(u);F.append(f+o);PI.append(np.full(len(f),i)); WG.append((o,len(p),i,w)); SR.append(src); o+=len(p)
         P,N,U,F,PI=np.vstack(P),np.vstack(N),np.vstack(U),np.vstack(F),np.concatenate(PI)
         IX=np.zeros((len(P),4),int); WT=np.zeros((len(P),4)); WF=np.zeros((len(P),len(s.bones)))
         for o,n,i,w in WG:
             if w is None: WF[o:o+n]=s.weights(P[o:o+n],s.parts[i])[2]
             else: WF[o:o+n,:w.shape[1]]=w/(w.sum(1)[:,None]+1e-9)
-        s.share=share; s._vc=np.zeros((len(P),3))
-        for o,n,i,w in WG:
-            if 'vcav' in s.parts[i]: s._vc[o:o+n]=s.parts[i]['vcav']
+        s.share=share; s._vc=np.zeros((len(P),3)); s._pu=np.zeros((len(P),2))
+        for (o,n,i,w),src in zip(WG,SR):
+            if 'vcav' in s.parts[i]: s._vc[o:o+n]=s.parts[i]['vcav'] if src is None else s.parts[i]['vcav'][src]
+            if s.parts[i].get('reuv'): s._pu[o:o+n]=s.parts[i]['uv0'][src]
         s._paint(P,N,U,F,PI,S); s._slice(P,N,U,F,PI,IX,WT,WF); s.secs=time.time()-t0; return s
     def _paint(s,P,N,U,F,PI,S):
         tri=np.full(S*S,-1,np.int32); bc=np.zeros((S*S,3),np.float32); L=_lib(); L.rst(_p(_f(U)),_p(np.ascontiguousarray(F,np.int32)),len(F),S,_p(tri),_p(bc)); k=np.where(tri>=0)[0]; f=F[tri[k]]; b=bc[k].astype(float); p=np.einsum('ij,ijk->ik',b,P[f]); n=np.einsum('ij,ijk->ik',b,N[f]); n/=np.linalg.norm(n,axis=1)[:,None]+1e-9
@@ -394,7 +395,8 @@ class Creature:
                 for v in D: g=g+v*bp(a+v*e)[:,None]
                 g=g/(4*e); g-=m*(g*m).sum(1)[:,None]; nh=m-g; nh/=np.linalg.norm(nh,axis=1)[:,None]
                 h=.0042*max(s.H,.4)/1.7; h0=bp(a); cav=np.clip((h0-np.mean([bp(a+v*h) for v in D],0))/(.0011*max(s.H,.4)/1.7),-1,1)
-            if 'uv0' in q:
+            if q.get('reuv'): uv=np.einsum('ij,ijk->ik',b[j],s._pu[f[j]]); C.skin=samp(_photo(q['photo']),uv[:,0],uv[:,1],False)
+            elif 'uv0' in q:
                 uv=np.einsum('ij,ijk->ik',b[j],U[f[j]])/s.share; ph=_photo(q['photo']); C.skin=samp(ph,uv[:,0],uv[:,1],False); g=samp(_pores(q['photo']),uv[:,0],uv[:,1],False)*(2.6*q['photok'])
                 tu,tv=Tu[tri[k[j]]],Tv[tri[k[j]]]; tu=tu-m*(tu*m).sum(1)[:,None]; tv=tv-m*(tv*m).sum(1)[:,None]; nh=nh-(tu/(np.linalg.norm(tu,axis=1)[:,None]+1e-12))*g[:,:1]-(tv/(np.linalg.norm(tv,axis=1)[:,None]+1e-12))*g[:,1:]; nh/=np.linalg.norm(nh,axis=1)[:,None]
             vc=np.einsum('ij,ijk->ik',b[j],s._vc[f[j]]) if 'vcav' in q else np.zeros((len(j),3)); C.form=vc; C.ao,C.cav,C.up=ao[j],np.clip(cav+.6*vc[:,0]+.35*vc[:,1],-1,1),nh[:,1]; r=q['paint'](a,nh,C) if q['paint'] else np.full((len(j),3),.5)

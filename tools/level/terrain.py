@@ -53,7 +53,7 @@ def main():
     ground=.12*n1+.05*n2+np.clip(d2+7,0,9)**2*.012
     for (x,z,r) in [(27,45,5),(154,46.5,9),(171,46.5,9),(154.5,26,6),(133.5,18.6,4),(136.5,77.4,4),(41.4,24.8,4),(154,32,5),(154,61,5),(102,30,10)]: w=np.exp(-((X2-x)**2+(Z2-z)**2)/(r*r)); ground=ground*(1-w)
     px,pz,pa,pb=POOL; e=np.sqrt(((X2-px)/pa)**2+((Z2-pz)/np.where(Z2>pz,pb*1.4,pb))**2); ground=ground-np.clip(1.12-e,0,1)**.8*5.5*(e<1.12)
-    gate=(X2>150)&(X2<175)&(Z2>10)&(Z2<83); ground=np.where(gate,ground*.4,ground)
+    gate=(X2>150)&(X2<175)&(Z2>10)&(Z2<83); ground=np.where(gate,ground*.4,ground); ground=np.where((X2>155.2)&(X2<170.4)&(Z2>24.8)&(Z2<68.2),-.35,ground)
     # cliff: which height does the rock face have at a distance from the floor edge
     base=np.where(d2>0,2.15*d2,0); trail=[(*seg_field(P,X2,Z2),w) for P,w in [(TRAIL,1.25),(TRAIL2,1.15)]+[(P,1.1) for P in RAMPS]]
     print('2d',round(time.time()-t0)); verts=0; out=[]
