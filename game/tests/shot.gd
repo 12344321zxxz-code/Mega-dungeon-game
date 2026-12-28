@@ -6,7 +6,7 @@ func _ready() -> void:
 	var t := Time.get_ticks_msec(); w = load("res://scripts/world.gd").new(); add_child(w)
 	if ResourceLoader.exists("res://scripts/dressing.gd"): add_child(load("res://scripts/dressing.gd").new())
 	printerr("load ms ", Time.get_ticks_msec() - t); var c := Camera3D.new(); add_child(c); c.far = 600; c.near = .05
-	var lan := OmniLight3D.new(); lan.light_color = Color(1, .66, .34); lan.light_energy = 1.7; lan.omni_range = 11; lan.omni_attenuation = 1.3; lan.shadow_enabled = true; c.add_child(lan); lan.position = Vector3(-.3, -.25, -.45)
+	var lan := Lib.lantern(); c.add_child(lan); lan.position = Vector3(-.3, -.25, -.45)
 	for s: Array in L:
 		c.position = Vector3(s[1], s[2], s[3]); w.adapt(c.position); c.rotation_degrees = Vector3(s[5], s[4], 0); c.fov = s[6] if s.size() > 6 else 70; lan.visible = s.size() > 7 and s[7] == 1; 
 		for i in (3 if OS.has_environment("FAST") else 6): await RenderingServer.frame_post_draw

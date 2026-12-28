@@ -118,29 +118,30 @@ def partition(x,z,ax,w=1.25,h=2.3,half=3.2,t=.24,H=9,shape='flat'):
     """a wall across an opening, with a doorway in it"""
     p=box(x-t,-1,z-half,x+t,H,z+half) if ax=='x' else box(x-half,-1,z-t,x+half,H,z+t); d=vault(-w/2,w/2,-.01,h-(.45 if shape=='arch' else 0),.45 if shape=='arch' else 0,'x' if ax=='x' else 'z',-1,1)
     return p-(d.translate([x,0,z]))
-def shell(mat,inner,keep=lambda c,n:True):
-    b=inner.bounding_box(); o=box(b[0]-1,b[1]-1,b[2]-1,b[3]+1,b[4]+1,b[5]+1)-inner; PARTS.append((mat,o,dict(inside=(b[0]-.5,b[1]-.5,b[2]-.5,b[3]+.5,b[4]+.5,b[5]+.5),keep=keep)))
+def shell(mat,inner,caps=()):
+    b=inner.bounding_box(); o=box(b[0]-1,b[1]-1,b[2]-1,b[3]+1,b[4]+1,b[5]+1)-inner; PARTS.append((mat,o,dict(inside=(b[0]-.5,b[1]-.5,b[2]-.5,b[3]+.5,b[4]+.5,b[5]+.5),caps=caps)))
     return inner
 HOL=[]
 # hall of the dungeon: ribs, a shaft in the floor
 ribs=[]
 for z in (39.0,42.9,47.1,51.0): pass
-hall=hollow(['W18','W18c'],[cyl(12,45,1.62,-7.5,.1,36),vault(43.5,46.5,0,3.2,1.3,'x',26.5,29.5)],[box(17.7,-1,39,18.3,12,43.1),box(17.7,-1,46.9,18.3,12,51),box(17.7,3.7,38,18.3,12,52)])
+hall=hollow(['W18','W18c'],[cyl(12,45,1.62,-7.5,.1,36),vault(43.5,46.5,0,3.2,1.3,'x',26.5,27.6)],[box(17.7,-1,39,18.3,12,43.1),box(17.7,-1,46.9,18.3,12,51),box(17.7,3.7,38,18.3,12,52)])
 pil=[]
 for x in (7.6,16.4):
     for z in (40.6,49.4): pil.append(M.hull_points([(x+a*w,y,z+b*w) for a in(-1,1) for b in(-1,1) for y,w in((-.2,.62),(.5,.62),(.62,.48),(4.2,.48))])+M.hull_points([(x+a*w,y,z+b*w) for a in(-1,1) for b in(-1,1) for y,w in((4.19,.48),(4.6,.7),(4.9,.7))])+box(x-.45,4.8,z-.45,x+.45,9.5,z+.45))
 rib=[vault(42.0,48.0,-.5,3.9,1.1,'x',x-.28,x+.28)-vault(42.42,47.58,-.6,3.5,.95,'x',x-.5,x+.5) for x in (20.5,24.0)]
-shell('prison',hall-U(pil)-U(rib)); HOL.append(hall)
+shell('prison',hall-U(pil)-U(rib),[((27.6,45),(1,0))]); HOL.append(hall)
 kerb=cyl(12,45,1.95,-.3,.42,36)-cyl(12,45,1.62,-1,1,36)-box(12.9,-1,44.0,15,1,46.0); add('prison',kerb); add('prison',spiral(12,45,1.6,-7.4,-.02,step=.21,per=-.36,a0=.35,core=.22))
-E23=hollow(['E2','E2e','E3','E2b','E4c','E4','E5c','E5'],[vault(132.75,134.25,0,2.1,.6,'z',17.5,21.5)],[partition(133.4,9,'z',half=6),partition(133.5,15,'z',w=1.9,h=2.6,half=1.6),partition(138,10.5,'x',w=1.7,h=2.3,half=1.7),partition(145.5,6,'z',w=1.7,h=2.3,half=1.7),partition(126,7.5,'x',w=1.7,h=2.3,half=1.7),partition(129,7.5,'x',w=1.8,h=2.4,half=1.7)]); shell('cut',E23); HOL.append(E23)
-E1012=hollow(['E10','E10e','E11c','E11','E12c','E12'],[vault(135.75,137.25,0,2.0,.55,'z',74.5,79)],[partition(136.5,81,'z',w=1.8,h=2.5,half=1.7),partition(132,85.5,'x',w=1.6,h=2.3,half=1.7),partition(129,85.5,'x',w=1.6,h=2.3,half=1.7),partition(141,85.5,'x',w=1.6,h=2.3,half=1.7),partition(144,85.5,'x',w=1.6,h=2.3,half=1.7)]); shell('cut',E1012); HOL.append(E1012)
+E23=hollow(['E2','E2e','E3','E2b','E4c','E4','E5c','E5'],[vault(132.75,134.25,0,2.1,.6,'z',17.5,18.7)],[partition(133.4,9,'z',half=6),partition(133.5,15,'z',w=1.9,h=2.6,half=1.6),partition(138,10.5,'x',w=1.7,h=2.3,half=1.7),partition(145.5,6,'z',w=1.7,h=2.3,half=1.7),partition(126,7.5,'x',w=1.7,h=2.3,half=1.7),partition(129,7.5,'x',w=1.8,h=2.4,half=1.7)]); shell('cut',E23,[((133.5,18.7),(0,1))]); HOL.append(E23)
+E1012=hollow(['E10','E10e','E11c','E11','E12c','E12'],[vault(135.75,137.25,0,2.0,.55,'z',77.1,79)],[partition(136.5,81,'z',w=1.8,h=2.5,half=1.7),partition(132,85.5,'x',w=1.6,h=2.3,half=1.7),partition(129,85.5,'x',w=1.6,h=2.3,half=1.7),partition(141,85.5,'x',w=1.6,h=2.3,half=1.7),partition(144,85.5,'x',w=1.6,h=2.3,half=1.7)]); shell('cut',E1012,[((136.5,77.1),(0,1))]); HOL.append(E1012)
 cx,cz=W10['c']
 def along(p,q,w,h,over=1.6):
     L=math.hypot(q[0]-p[0],q[1]-p[1])/2+over; mx,mz=(p[0]+q[0])/2,(p[1]+q[1])/2; return rotY(box(mx-L,0,mz-w/2,mx+L,h,mz+w/2),-math.degrees(math.atan2(q[1]-p[1],q[0]-p[0])),mx,mz)
 w10=rotY(box(cx-W10['hw'],0,cz-W10['hl'],cx+W10['hw'],W10['h'],cz+W10['hl']),-45,cx,cz)+along(*W10_IN,2.6,2.7,1.9)+along(*W10_OUT,2.6,2.7,2.2)
 names=[n for n in ROOMS if n[0]=='W' and n not in('W18','W18c')]
 base=hollow(names,[w10],[partition(45,7.5,'x',half=1.6,H=4),partition(54,7.5,'x',half=1.6,H=4),partition(54,13.5,'x',half=1.6,H=4),partition(51,16.5,'x',half=1.6,H=4),partition(30,4.5,'x',half=1.6,H=4),partition(22.5,12,'z',half=1.6,H=4),partition(15,22.5,'x',half=1.6,H=4),partition(7.5,18,'z',half=1.6,H=4,w=1.1,h=2.1),box(51.0-.2,-1,15,51.2,4,15.0)])
-shell('base',base); HOL.append(base)
+wd=lambda p,q,o:((q[0]+(q[0]-p[0])/math.hypot(q[0]-p[0],q[1]-p[1])*o,q[1]+(q[1]-p[1])/math.hypot(q[0]-p[0],q[1]-p[1])*o),((q[0]-p[0])/math.hypot(q[0]-p[0],q[1]-p[1]),(q[1]-p[1])/math.hypot(q[0]-p[0],q[1]-p[1])))
+shell('base',base,[wd(*W10_IN,1.9),wd(*W10_OUT,2.2)]); HOL.append(base)
 pitb=box(6.0,-6,20.5,9.0,.2,23.5); PIT=box(5.2,-6.8,19.7,9.8,-.01,24.3)-pitb
 for i,(m,o,k) in enumerate(PARTS):
     if m=='base': PARTS[i]=(m,o-pitb,k)
@@ -151,6 +152,33 @@ for (a,b,c,d) in [ROOMS[n][0] for n in ('W11','W12','W13','W14','W15','W16','W17
     h=ROOMS['W11'][2]
     for z in np.arange(b+1.5,d,3.0): sup+=[cyl(a+.22,z,.13,0,h,9),cyl(c-.22,z,.13,0,h,9),box(a,h-.24,z-.13,c,h-.0,z+.13)]
 add('beam',U(sup))
+# ------------------------------------------------------------------ broken masonry: whole stones are missing, course by course
+def broken_wall(a,b,t,height,seed,y0=-.6,course=.34):
+    """wall from a to b; height(u) in metres says how much still stands. Returns stones joined to one solid, lying along +x from a"""
+    q=np.random.default_rng(seed); L=math.hypot(b[0]-a[0],b[1]-a[1]); st=[]; y=y0; k=0
+    while y<8:
+        u=-.0 if k%2 else -.33; any_=False; run=None
+        while u<L-.02:
+            w=q.uniform(.5,.85); e=min(u+w,L); s=max(u,0); top=height((s+e)/2)+q.uniform(-.22,.22); on=y+course*.6<top and e-s>.06
+            if on:
+                any_=True; edge=height((s+e)/2)-y<.7
+                if edge: st.append(box(s+.012,y,-t/2+q.uniform(-.05,.05),e-.012,y+course-(.0 if y+course*1.6<top else q.uniform(0,.06)),t/2+q.uniform(-.05,.05)))
+                elif run and abs(run[1]-s)<.03: run[1]=e
+                else:
+                    if run: st.append(box(run[0],y,-t/2,run[1],y+course,t/2))
+                    run=[s,e]
+            u+=w
+        if run: st.append(box(run[0],y,-t/2,run[1],y+course,t/2))
+        if not any_ and y>0: break
+        y+=course; k+=1
+    m=U(st); return m.rotate([0,-math.degrees(math.atan2(b[1]-a[1],b[0]-a[0])),0]).translate([a[0],0,a[1]])
+def ruin2(x,z,w,d,seed,hmax,ang=0,t=.75):
+    q=np.random.default_rng(seed); C=[(x-w/2,z-d/2),(x+w/2,z-d/2),(x+w/2,z+d/2),(x-w/2,z+d/2)]; P=2*(w+d); ph=q.uniform(0,6.28,4); W=[]; run=0
+    def H(p):   # height along the whole outline, so corners agree
+        v=.50+.34*math.sin(p/P*2*math.pi*2+ph[0])+.22*math.sin(p/P*2*math.pi*5+ph[1])+.13*math.sin(p/P*2*math.pi*11+ph[2]); return max(.0,min(1.,v))*hmax-.12
+    for i in range(4):
+        a,b=C[i],C[(i+1)%4]; l=math.hypot(b[0]-a[0],b[1]-a[1]); W.append(broken_wall(a,b,t,lambda u,r=run:H(r+u),seed*10+i)); run+=l
+    m=U(W); return rotY(m,ang,x,z) if ang else m
 # ------------------------------------------------------------------ ruins in the meadow
 def ruin(x,z,w,d,seed,hmax,ang=0,mat='gate',floor=False,t=.75):
     q=np.random.default_rng(seed); b=box(x-w/2,-.8,z-d/2,x+w/2,hmax,z+d/2)-box(x-w/2+t,-2,z-d/2+t,x+w/2-t,hmax+1,z+d/2-t); cu=[]
@@ -162,7 +190,7 @@ def ruin(x,z,w,d,seed,hmax,ang=0,mat='gate',floor=False,t=.75):
         else: p=(x-w/2,z+d/2-(u-2*w-d))
         lo=q.uniform(-.1,hmax*.95); r=q.uniform(.9,2.0); cu.append(M.hull_points([(p[0]+a*r*k,y,p[1]+b*r*k) for a in(-1,1) for b in(-1,1) for y,k in((lo,q.uniform(.5,.8)),(hmax+2,q.uniform(1.1,1.7)))])); cu.append(rubble_cut(p[0],lo,p[1],r*.7,seed*50+s))
     m=b-U(cu); return rotY(m,ang,x,z) if ang else m
-add('ruin',ruin(127.4,34.3,14.4,14.0,3,2.6)); add('ruin',ruin(127.5,64.6,14.4,14.0,4,3.4)); add('ruin',ruin(105.0,62.6,11.4,9.2,5,2.2)); add('ruin',ruin(52.1,51.5,7.2,7.2,6,1.9,45))
+add('ruin',ruin2(127.4,34.3,14.4,14.0,3,2.6)); add('ruin',ruin2(127.5,64.6,14.4,14.0,4,3.4)); add('ruin',ruin2(105.0,62.6,11.4,9.2,5,2.2)); add('ruin',ruin2(52.1,51.5,7.2,7.2,6,1.9,45))
 # shrine of St. Ras: north wall and corners stand, broken arches carry a last piece of roof
 sx,sz,sw,sd=102.0,29.9,17.6,11.6; H=5.2; t=.8
 wall=box(sx-sw/2,-.8,sz-sd/2,sx+sw/2,H,sz+sd/2)-box(sx-sw/2+t,-2,sz-sd/2+t,sx+sw/2-t,H+1,sz+sd/2-t)
@@ -188,7 +216,26 @@ P=portal(27,45,'x',3.0,3.2,1.3,1.6,1,'prison',2.5)
 P=P+box(26.6,4.9,43.2,27.75,6.35,46.8)+box(26.4,6.35,42.7,27.95,6.7,47.3)-box(27.62,5.08,43.4,27.8,6.17,46.6)  # the plaque
 for s in (-1,1): P=P+M.hull_points([(27+a,y,45+s*b) for a in(-1,.95) for b in(1.75,2.75) for y in(-1,3.9)])+box(26,3.9,45+min(s*1.65,s*2.85),28.1,4.25,45+max(s*1.65,s*2.85))
 P=P-U([rubble_cut(28.0,3.2,42.4,.5,500),rubble_cut(27.9,6.6,47.2,.5,501),rubble_cut(28.1,.6,47.7,.42,502)]); add('prison',P)
-add('cut',portal(133.5,18.4,'z',1.5,2.1,.6,1.3,1,'cut',1.35)); add('cut',portal(136.5,77.4,'z',1.5,2.0,.55,1.3,-1,'cut',1.35))
+def doorway(x,z,w,h,r,out,seed):
+    """a door of dressed stones let into the cliff: long and short jamb stones, a ring of wedge stones, a worn drip course"""
+    q=np.random.default_rng(seed); S_=[]; back=1.6; j=lambda k=.035:q.uniform(-k,k); y=-.6; i=0
+    def stone(u0,u1,y0,y1,f): a,b=sorted((z-back*out,z+(f+j())*out)); S_.append(box(x+u0,y0,a,x+u1,y1,b))
+    while y<h-.02:
+        c=min(q.uniform(.34,.46),h-y) if y>=0 else .6
+        for s in(-1,1):
+            l=(.92 if (i+(s>0))%2 else .52)+j(.05); u=sorted((s*(w/2),s*(w/2+l))); stone(u[0],u[1],y+.006,y+c-.006,.34)
+        y+=c; i+=1
+    n=9; R0=w/2; 
+    for k in range(n):                                                                      # wedges
+        t0,t1=math.pi*k/n,math.pi*(k+1)/n; key=k==n//2; R1=.62+(.16 if key else j(.03)); f=.40 if key else .34
+        P_=[(x+R*math.cos(t)*(1 if R<=0 else 1),h+(r/R0 if R else 1)*0+Rr*math.sin(t)) for t in(t0+.008,t1-.008) for R,Rr in((R0,r),(R0+R1,r+R1))]
+        a,b=sorted((z-back*out,z+(f+j(.02))*out)); S_.append(M.hull_points([(u,v,zz) for u,v in P_ for zz in(a,b)]))
+    for s in(-1,1):                                                                         # stones that fill the shoulders
+        for y0,y1,l in((h,h+.40,1.45),(h+.40,h+.80,1.30),(h+.80,h+1.18,1.12)):
+            u=sorted((s*(w/2+.30),s*(w/2+l+j(.06)))); stone(u[0],u[1],y0+.006,y1-.006,.24)
+    yy=h+r+.80; stone(-w/2-1.05,w/2+.95,yy,yy+.24,.50); stone(-w/2-.75,w/2+.35,yy+.24,yy+.62,.22)
+    m=U(S_)-vault(x-w/2,x+w/2,0,h,r,'z',z-9,z+9); return m-U([rubble_cut(x+w/2+.9,yy+.3,z+.4*out,.42,seed+1),rubble_cut(x-w/2-.95,h+.55,z+.4*out,.30,seed+2),rubble_cut(x+w/2+.75,.25,z+.42*out,.26,seed+3)])
+add('cut',doorway(133.5,18.4,1.5,2.1,.6,1,700)); add('cut',doorway(136.5,77.4,1.5,2.0,.55,-1,710))
 for n,s in ((0,1),):                                                                          # steps down from the arch into the hall
     pass
 for x in (28.6,): add('prison',box(27.4,-.5,43.0,30.6,.03,47.0))
@@ -204,6 +251,8 @@ def out(mat,m,k):
     me=m.to_mesh(); V=np.array(me.vert_properties[:,:3],np.float64); F=np.array(me.tri_verts)
     e=V[F]; n=np.cross(e[:,1]-e[:,0],e[:,2]-e[:,0]); a=np.linalg.norm(n,axis=1); ok=a>1e-9; F=F[ok]; n=n[ok]/a[ok][:,None]; c=e[ok].mean(1)
     if 'inside' in k: b=k['inside']; s=((c>np.array(b[:3]))&(c<np.array(b[3:]))).all(1); F=F[s]; n=n[s]; c=c[s]
+    for (px,pz),(dx,dz) in k.get('caps',()):
+        hit=(abs((c[:,0]-px)*dx+(c[:,2]-pz)*dz)<.12)&(abs(n[:,0]*dx+n[:,2]*dz)>.9)&(np.hypot(c[:,0]-px,c[:,2]-pz)<2.4); print('cap',mat,round(px,1),round(pz,1),int(hit.sum())); F=F[~hit]; n=n[~hit]; c=c[~hit]
     P=V[F].reshape(-1,3); N=np.repeat(n,3,0)
     # soft normals where faces meet at a small angle (vaults, rubble), hard edges elsewhere
     key=np.round(P,4); u,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); order=np.argsort(inv); 

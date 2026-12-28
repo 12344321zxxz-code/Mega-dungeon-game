@@ -33,3 +33,7 @@ static func mesh(id: String) -> Mesh:
 
 static func inst(id: String, pos: Vector3, yaw := 0.0, scale := 1.0, pitch := 0.0, roll := 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new(); mi.mesh = mesh(id); mi.position = pos; mi.rotation_degrees = Vector3(pitch, yaw, roll); mi.scale = Vector3.ONE * scale; mi.name = id; return mi
+
+## the player's lantern: one flame, soft and long fall-off, hardly any glow in the air
+static func lantern() -> OmniLight3D:
+	var l := OmniLight3D.new(); l.light_color = Color(1, .80, .57); l.light_energy = 2.3; l.omni_range = 19; l.omni_attenuation = 1.15; l.light_size = .04; l.light_volumetric_fog_energy = .12; l.shadow_enabled = true; l.shadow_bias = .03; l.shadow_caster_mask = 1 | 4; l.name = "Lantern"; return l

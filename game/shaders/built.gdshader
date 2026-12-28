@@ -26,7 +26,7 @@ void fragment(){
 	// rain streaks outside, damp foot inside
 	float st=smoothstep(.5,.72,texture(noise_t,vec2(h.x*.11,wp.y*.012)).g)*(1.-ho); c*=mix(1.,.62,st*mix(.35,.9,open)*grime);
 	float g=dot(c,vec3(.33)); float mo=smoothstep(.45,.68,n2+.22*max(up,0.)+.10*(1.-a.r))*moss*smoothstep(.05,.5,open)*(up<-.3?0.:1.); c=mix(c,vec3(.085,.10,.035)*(.6+2.2*g),mo*.85);
-	float dirt=smoothstep(.42,.66,n2*.5+n1*.5+(1.-a.r)*.3)*floor_dirt*smoothstep(.75,.95,up); c=mix(c,texture(dirt_d,wp.xz/2.1).rgb*vec3(.62,.56,.48),dirt); bb*=1.-dirt*.6;
+	float dirt=smoothstep(.42,.66,n2*.5+n1*.5+(1.-a.r)*.3)*floor_dirt*smoothstep(.75,.95,up)*(1.-top_as_wall*smoothstep(.2,.6,open)); vec3 du=texture(dirt_d,wp.xz/2.1).rgb; du=mix(vec3(dot(du,vec3(.33))),du,.5)*vec3(.62,.57,.50); c=mix(c,du,dirt); bb*=1.-dirt*.6;
 	vec3 wnm=normalize(n+bb*bump*(1.-mo*.5)); NORMAL=normalize((VIEW_MATRIX*vec4(wnm,0.)).xyz);
 	float wet=wet_at(wp)*.8+gloss*smoothstep(.4,.7,n2); ALBEDO=c*mix(1.,.6,wet); ROUGHNESS=clamp(mix(a.g,.3,wet),.25,1.); SPECULAR=.3;
 	EMISSION=ALBEDO*gi(wp,wnm,n)*mix(.35,1.,a.r);

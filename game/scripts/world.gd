@@ -51,9 +51,9 @@ func meshes(file: String, mats: Callable, near := 0.0, far_ := 0.0, solid := tru
 		var mi := MeshInstance3D.new(); mi.mesh = im.get_mesh(); mi.material_override = mats.call(m.get("mat", "")); mi.name = file + "_" + str(m.get("mat", "")) + str(get_child_count()); add_child(mi)
 		if near > 0.0: mi.visibility_range_end = near; mi.visibility_range_end_margin = 1.0
 		if far_ > 0.0: mi.visibility_range_begin = far_; mi.visibility_range_begin_margin = 1.0
-		if near > 0.0: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if far_ > 0.0: # the coarse rock throws the shadows for both versions
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := MeshInstance3D.new(); sm.mesh = mi.mesh; sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; sm.name = "rockshadow" + str(get_child_count()); add_child(sm)
+		if near > 0.0: mi.layers = 4 # shadows for lantern and fires only
+		if far_ > 0.0: # the coarse rock throws the sun's shadows for both versions
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := MeshInstance3D.new(); sm.mesh = mi.mesh; sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; sm.layers = 2; sm.name = "rockshadow" + str(get_child_count()); add_child(sm)
 		if not solid: continue
 		var f := PackedVector3Array(); f.resize(ni)
 		for i in ni: f[i] = v[fl[i]]
@@ -78,11 +78,11 @@ func rock_mat(_m := "") -> Material:
 
 const KIT := { # wall scan, metres; floor scan, metres; tints; grime, moss, bump
 	"gate": ["castle_wall_slates", 3.0, "rock_tile_floor", 3.2, Color(.86, .82, .74), Color(.62, .58, .50), .7, .8],
-	"ruin": ["castle_wall_varriation", 3.0, "castle_wall_varriation", 3.0, Color(.9, .86, .76), Color(.8, .78, .7), .7, 1.0],
-	"shrine": ["large_sandstone_blocks_01", 3.4, "rock_tile_floor", 3.0, Color(1.05, 1.02, .95), Color(.85, .82, .75), .5, .9],
+	"ruin": ["castle_wall_varriation", 3.0, "castle_wall_varriation", 3.0, Color(.86, .83, .75), Color(.8, .78, .7), .8, .6],
+	"shrine": ["large_sandstone_blocks_01", 2.7, "rock_tile_floor", 3.0, Color(.84, .86, .86), Color(.80, .79, .75), .8, .38],
 	"mosaic": ["cobblestone_floor_08", 1.2, "cobblestone_floor_08", 1.1, Color(.8, .78, .7), Color(.95, .85, .72), .5, 1.2],
 	"prison": ["medieval_blocks_03", 3.6, "monastery_stone_floor", 3.4, Color(1.0, .95, .86), Color(.85, .8, .74), .8, .35],
-	"cut": ["worn_rock_natural_01", 3.1, "quarry_wall_02", 2.6, Color(.52, .49, .44), Color(.95, .9, .82), .9, .3],
+	"cut": ["worn_rock_natural_01", 3.1, "quarry_wall_02", 2.6, Color(.66, .63, .57), Color(.9, .87, .8), .9, .3],
 	"base": ["rough_block_wall", 2.8, "dirt_floor", 2.6, Color(.66, .62, .55), Color(.46, .43, .38), .9, .2],
 	"black": ["quarry_wall_02", 2.3, "quarry_wall_02", 2.3, Color(.42, .43, .47), Color(.42, .43, .47), .4, 0.0],
 	"boards": ["weathered_brown_planks", 1.6, "old_wood_floor", 1.7, Color(.5, .45, .4), Color(.62, .55, .48), .7, .1],
@@ -110,7 +110,7 @@ func adapt(p: Vector3) -> void:
 
 func environment() -> void:
 	var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"
-	var c := Color(lights.sun_color[0], lights.sun_color[1], lights.sun_color[2]); sun.light_color = c; sun.light_energy = lights.sun_energy / PI * 1.0; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true
+	var c := Color(lights.sun_color[0], lights.sun_color[1], lights.sun_color[2]); sun.light_color = c; sun.light_energy = lights.sun_energy / PI * 1.0; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true; sun.shadow_caster_mask = 1 | 2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 110; sun.directional_shadow_split_1 = .06; sun.directional_shadow_split_2 = .18; sun.directional_shadow_split_3 = .45; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.light_angular_distance = .5; sun.light_volumetric_fog_energy = 1.3; add_child(sun)
 	var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sk := Sky.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/sky.gdshader"); sm.set_shader_parameter("noise_t", make_noise()); sk.sky_material = sm; sk.radiance_size = Sky.RADIANCE_SIZE_64; e.sky = sk
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.BLACK; e.ambient_light_energy = 0; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
@@ -126,4 +126,4 @@ func _ready() -> void:
 	lights = jload("res://data/lights.json"); load_gi(); say.call("gi"); environment(); say.call("env")
 	meshes("terrain", rock_mat, 42.0); meshes("terrain_far", rock_mat, 0.0, 42.0, false); blockers(); say.call("terrain"); meshes("built", kit_mat); say.call("built")
 	for f: Dictionary in lights.fires:
-		var o := OmniLight3D.new(); o.position = Vector3(f.p[0], f.p[1], f.p[2]); o.light_color = Color(f.c[0], f.c[1], f.c[2]); o.light_energy = float(f.e) / PI * 1.3; o.omni_range = f.r; o.omni_attenuation = 1.4; o.shadow_enabled = true; o.name = "fire_" + str(f.id); o.distance_fade_enabled = true; o.distance_fade_begin = 28; o.distance_fade_length = 8; add_child(o)
+		var o := OmniLight3D.new(); o.position = Vector3(f.p[0], f.p[1], f.p[2]); o.light_color = Color(f.c[0], f.c[1], f.c[2]); o.light_energy = float(f.e) / PI * 1.3; o.omni_range = f.r; o.omni_attenuation = 1.4; o.shadow_enabled = true; o.shadow_caster_mask = 1 | 4; o.name = "fire_" + str(f.id); o.distance_fade_enabled = true; o.distance_fade_begin = 28; o.distance_fade_length = 8; add_child(o)

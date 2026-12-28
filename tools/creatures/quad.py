@@ -88,13 +88,13 @@ def base_(P,st):
     for b,v in st.get('pose',{}).items():
         if b=='body': P.move('hips',*v)
         else: P.rot(b,*v)
-def quad_gait(c,name,T,phases,stride,lift,duty,st,over,roll=30,froll=40,n=1):
+def quad_gait(c,name,T,phases,stride,lift,duty,st,over,roll=30,froll=40,n=1,hind=1.):
     def f(P,t,u):
         base_(P,st); over(P,u)
         for l,ph in phases.items():
             q=(u+ph)%1.; fr=l[4]=='f'; r=froll if fr else roll; S=stride
             if q<duty: v=q/duty; P.foot(l,0,0,S*(.5-v),pitch=r*.8*max(0,(v-.70)/.30)**1.4)
-            else: v=(q-duty)/(1-duty); P.foot(l,0,lift*(1.25 if fr else 1)*math.sin(math.pi*v**.85)**1.0,S*(-.5+ease(v)),pitch=r*(.8*(1-v)**1.5+ (1.3 if fr else .5)*math.sin(math.pi*v)*(1-v)))
+            else: v=(q-duty)/(1-duty); P.foot(l,0,lift*(1.25 if fr else hind)*math.sin(math.pi*v**.85)**1.0,S*(-.5+ease(v)),pitch=r*(.8*(1-v)**1.5+ (1.3 if fr else .5)*math.sin(math.pi*v)*(1-v)))
     clip(c,name,T,f,True,speed=stride/(duty*T),events={'step':0.,'step2':T/2})
 def quad_react(c,st,k_=1.):
     B=lambda **k:qpose(st,**k); s=c.H*k_

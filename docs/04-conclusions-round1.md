@@ -37,3 +37,6 @@ Run again with `SCENE=tests/compare.tscn tools/shoot.sh - outdir 800x450` (scene
 
 Godot 4.8 · numpy + scikit-image (rock from a solid) · manifold3d (buildings) · own C++ light bake · Blender 5.3 library (thinning) · creature kit with MakeHuman base · Poly Haven scans.
 Considered and dropped: real-time global light (too heavy, leaks into caves), scanned cliffs as set pieces, ready-made creature packs, active ragdolls.
+
+## Kept for later
+- **MapSynth** (github.com/xirtus/Mapsynth, MPL-2.0; found by Ariel): makes tileable rock, bark and ground textures from maths, at any size and seed, with Poly Haven file names. Not used now: its author says it looks artificial at arm's length, which is the distance where our rock is weak. Plan B if the cliffs still repeat: make several seeds of one rock. The licence of its output is not stated; ask or check first.
