@@ -1,0 +1,8 @@
+# Copyrighted source material never goes in this repo
+*.pdf
+/private/
+# Godot
+.godot/
+/builds/
+*.tmp
+.DS_Store
