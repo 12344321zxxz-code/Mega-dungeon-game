@@ -1,2 +1,60 @@
-extends Node3D
-var look: Node3D
+extends "res://scripts/world.gd"
+## 7.d: the improved version. Stones as geometry, slate cliff, new light, air and picture curve.
+var look: Node3D; var SOOT := PackedVector4Array()
+func mat_of(m: String) -> Material:
+	if has_meta("s_" + m): return get_meta("s_" + m)
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/stone.gdshader"); var P: Array = {"stone": ["rock_boulder_dry", "rock_08"], "floor": ["rock_08", "rock_boulder_dry"], "rubble": ["rock_08", "worn_rock_natural_01"], "front": ["rock_boulder_dry", "mossy_rock"], "wood": ["weathered_brown_planks", "medieval_wood"], "iron": ["rust_coarse_01", "rusty_metal_02"], "mortar": ["dirt_floor", "dirt_floor"]}[m]
+	for q: Array in [["a", P[0]], ["b", P[1]]]: s.set_shader_parameter(q[0] + "_d", tex(q[1], "diff")); s.set_shader_parameter(q[0] + "_n", tex(q[1], "nor"))
+	s.set_shader_parameter("grime_d", tex("worn_mossy_plasterwall", "diff")); s.set_shader_parameter("noise_t", make_noise()); s.set_shader_parameter("soot", SOOT); s.set_shader_parameter("soot_n", SOOT.size())
+	var v: Dictionary = {"stone": {"damp": .9, "damp_h": .9, "dust": .8}, "floor": {"damp": 1.0, "dust": .35, "feet": 1.0, "tone_a": Vector3(.225, .235, .245), "tone_b": Vector3(.25, .235, .215), "tone_c": Vector3(.165, .18, .195)}, "rubble": {"damp": .6, "damp_h": .8, "dust": .7, "moss": .55, "tone_a": Vector3(.29, .29, .28), "tone_b": Vector3(.32, .285, .235), "tone_c": Vector3(.21, .215, .22)}, "front": {"damp": .55, "damp_h": .9, "dust": .25, "moss": 1.0, "scale_m": 1.8, "tone_a": Vector3(.30, .31, .305), "tone_b": Vector3(.33, .315, .28)}, "wood": {"along": 1.0, "damp": .25, "damp_h": .4, "dust": .8, "scale_m": 1.3, "tone_a": Vector3(.42, .39, .36), "tone_b": Vector3(.40, .34, .29), "tone_c": Vector3(.30, .28, .27)}, "iron": {"metal": 1.0, "damp": .2, "dust": .1, "scale_m": .5}, "mortar": {"tone_a": Vector3(.09, .08, .07), "tone_b": Vector3(.09, .08, .07), "tone_c": Vector3(.09, .08, .07), "damp": .3, "dust": 0.0}}[m]
+	for k: String in v: s.set_shader_parameter(k, v[k])
+	set_meta("s_" + m, s); return s
+func slate(_m := "") -> Material:
+	if has_meta("slate"): return get_meta("slate")
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/slate.gdshader")
+	for q: Array in [["a", "dark_rock_02"], ["b", "lichen_rock"], ["g", "rocky_trail"], ["m", "forrest_ground_01"]]: s.set_shader_parameter(q[0] + "_d", tex(q[1], "diff")); s.set_shader_parameter(q[0] + "_n", tex(q[1], "nor"))
+	s.set_shader_parameter("noise_t", make_noise()); set_meta("slate", s); return s
+func stones() -> void:
+	var raw := FileAccess.get_file_as_bytes(L + "stones.bin")
+	for m: Dictionary in jload(L + "stones.json"):
+		var o := int(m.o); var nv := int(m.nv); var a := []; a.resize(Mesh.ARRAY_MAX); a[0] = raw.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; a[1] = raw.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12
+		var cb := raw.slice(o, o + nv * 4); o += nv * 4; var col := PackedColorArray(); col.resize(nv)
+		for i in nv: col[i] = Color8(cb[i * 4], cb[i * 4 + 1], cb[i * 4 + 2])
+		a[Mesh.ARRAY_COLOR] = col; var ix := raw.slice(o, o + int(m.ni) * 4).to_int32_array()
+		for i in range(0, ix.size(), 3): var t := ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t
+		a[Mesh.ARRAY_INDEX] = ix; var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = mat_of(m.mat); add_child(mi)
+func flame(p: Vector3, w: float, h: float, seed_: float, ragged: float, power: float) -> void:
+	var q := QuadMesh.new(); q.size = Vector2(1, 1); q.center_offset = Vector3(0, .5, 0); var mi := MeshInstance3D.new(); mi.mesh = q; mi.scale = Vector3(w, h, 1); mi.position = p; var m := ShaderMaterial.new(); m.shader = load("res://shaders/flame.gdshader"); m.set_shader_parameter("noise_t", make_noise()); m.set_shader_parameter("seed", seed_); m.set_shader_parameter("ragged", ragged); m.set_shader_parameter("power", power); mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 2; add_child(mi)
+func candle(p: Vector3, h: float, seed_: float) -> void:
+	var c := CylinderMesh.new(); c.top_radius = .021; c.bottom_radius = .027; c.height = h; c.radial_segments = 12; var mi := MeshInstance3D.new(); mi.mesh = c; mi.position = p + Vector3(0, h / 2, 0); var m := StandardMaterial3D.new(); m.albedo_color = Color(.78, .70, .54); m.emission_enabled = true; m.emission = Color(1, .48, .16); m.emission_energy_multiplier = .22; m.roughness = .5; mi.material_override = m; add_child(mi)
+	var pool := SphereMesh.new(); pool.radius = .05; pool.height = .022; var p2 := MeshInstance3D.new(); p2.mesh = pool; p2.position = p + Vector3(.006, .004, 0); p2.material_override = m; add_child(p2); flame(p + Vector3(0, h - .004, 0), .036, .085, seed_, .10, 7.0)
+func _ready() -> void:
+	lights = jload(L + "lights.json"); load_gi(); RenderingServer.global_shader_parameter_set("gi_floor", Vector3(.0050, .0072, .0090))
+	SOOT = PackedVector4Array([Vector4(5.5, .9, 3.0, 1.0)]); for q: Array in [[4.7, 1.15, 4.68], [6.42, 1.2, 6.25], [2.5, .3, 8.4], [8.5, .35, 2.45], [9.35, .3, 4.98], [13.6, .3, 6.45]]: SOOT.append(Vector4(q[0], q[1], q[2], .22))
+	RenderingServer.environment_set_volumetric_fog_volume_size(112, 96); var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"; sun.light_color = Color(1, .955, .89); sun.light_energy = 7.0 / PI; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60; sun.shadow_bias = .03; sun.shadow_normal_bias = 1.0; sun.light_angular_distance = .7; sun.light_volumetric_fog_energy = 3.2; add_child(sun)
+	var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sk := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://assets/ph/sky/overcast_soil_puresky.hdr"); pm.energy_multiplier = .85; sk.sky_material = pm; e.sky = sk; e.sky_rotation = Vector3(0, 2.2, 0); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.BLACK; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.22; e.ssao_enabled = true; e.ssao_radius = .9; e.ssao_intensity = 3.0; e.ssao_light_affect = .25; e.ssil_enabled = true; e.ssil_intensity = .7; e.ssil_radius = 3.0; e.glow_enabled = true; e.glow_intensity = .55; e.glow_bloom = .02; e.glow_hdr_threshold = 1.1
+	e.fog_enabled = true; e.fog_light_color = Color(.52, .58, .63); e.fog_density = .0045; e.fog_sky_affect = .12; e.volumetric_fog_enabled = true; e.volumetric_fog_density = .024; e.volumetric_fog_albedo = Color(.82, .88, .92); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 34; e.volumetric_fog_anisotropy = .25; e.volumetric_fog_gi_inject = 0; e.adjustment_enabled = true; e.adjustment_contrast = 1.05; e.adjustment_saturation = .94
+	var we := WorldEnvironment.new(); we.environment = e; we.name = "Env"; add_child(we)
+	meshes("terrain", slate); meshes("built", func(_m: String) -> Material: return mat_of("mortar")); stones()
+	var fire: Dictionary = lights.fires[0]; var fl := OmniLight3D.new(); fl.position = Vector3(5.5, .72, 3.02); fl.light_color = Color(1, .66, .36); fl.light_energy = 3.3; fl.omni_range = 11; fl.omni_attenuation = 1.25; fl.light_size = .16; fl.shadow_enabled = true; fl.shadow_blur = 1.6; fl.light_volumetric_fog_energy = .8; add_child(fl)
+	for i in 4: flame(Vector3(5.5 + .13 * sin(i * 2.1), .10 + .03 * i, 3.1 + .10 * cos(i * 2.7)), .42 - .06 * i, .62 + .11 * (i % 3), i * 1.7, .42, 2.0)
+	var glow := OmniLight3D.new(); glow.position = Vector3(5.5, .25, 3.1); glow.light_color = Color(1, .35, .1); glow.light_energy = 1.2; glow.omni_range = 1.2; add_child(glow)
+	for q: Array in [[4.62, .97, 4.75, .15], [4.8, .97, 4.62, .10], [4.74, .97, 4.86, .06], [6.42, .97, 6.25, .13], [6.32, .97, 6.33, .07], [2.45, .03, 8.3, .22], [2.6, .03, 8.45, .13], [2.52, .03, 8.12, .07], [8.6, .03, 2.5, .2], [8.35, .03, 2.4, .12], [9.35, .03, 4.98, .12], [9.47, .03, 4.95, .07], [13.6, .03, 6.45, .16], [13.48, .03, 6.48, .08]]: candle(Vector3(q[0], q[1], q[2]), q[3], q[0] * 3.1 + q[2])
+	for q: Array in [[4.72, 1.24, 4.74], [6.38, 1.2, 6.28], [2.52, .34, 8.3], [8.48, .33, 2.46], [9.4, .26, 4.97], [13.55, .28, 6.46]]: var o := OmniLight3D.new(); o.position = Vector3(q[0], q[1], q[2]); o.light_color = Color(1, .70, .40); o.light_energy = .42; o.omni_range = 4.0; o.omni_attenuation = 1.5; o.shadow_enabled = q[0] < 7 and q[1] > 1; o.light_volumetric_fog_energy = .6; add_child(o)
+	for q: Array in [[Vector3(18, .25, 5.5), Vector3(8, .9, 8), .05], [Vector3(5.5, .2, 5.5), Vector3(7, .7, 7), .035], [Vector3(16, .5, 22), Vector3(40, 1.6, 24), .045]]: var fv := FogVolume.new(); fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX; fv.size = q[1]; fv.position = q[0]; var fm := FogMaterial.new(); fm.density = q[2]; fm.edge_fade = .6; fm.height_falloff = 1.2; fm.albedo = Color(.78, .85, .9); fv.material = fm; add_child(fv)
+	# daylight that enters by the holes and spreads: two soft helpers, no shadows
+	for q: Array in [[Vector3(15.8, 3.9, 3.0), 1.5, 8.0], [Vector3(15.4, 2.5, 8.9), .5, 5.0], [Vector3(20.6, 2.5, 8.9), .5, 5.0], [Vector3(18, 1.4, 8.9), .6, 5.5], [Vector3(14.6, 1.6, 5.7), .25, 4.0]]: var o := OmniLight3D.new(); o.position = q[0]; o.light_color = Color(.80, .89, 1); o.light_energy = q[1]; o.omni_range = q[2]; o.omni_attenuation = 1.0; o.light_specular = .3; o.light_volumetric_fog_energy = .5; add_child(o)
+	things(); motes(); var cl := CanvasLayer.new(); var cr := ColorRect.new(); cr.set_anchors_preset(Control.PRESET_FULL_RECT); var pm2 := ShaderMaterial.new(); pm2.shader = load("res://shaders/picture.gdshader"); cr.material = pm2; cl.add_child(cr); add_child(cl); get_viewport().use_taa = true; get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+func motes() -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 3; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var q := QuadMesh.new(); q.size = Vector2(.007, .007); var m := StandardMaterial3D.new(); m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.albedo_color = Color(.9, .9, .85, .55); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = Fx.dot(); q.material = m; mm.mesh = q; mm.instance_count = 900
+	for i in 900: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf_range(14.2, 21.8), r.randf_range(.1, 4.4), r.randf_range(1.7, 9.3)) if i < 700 else Vector3(r.randf_range(2.2, 8.8), r.randf_range(.2, 3), r.randf_range(2.2, 8.8))))
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+func put(id: String, x: float, y: float, z: float, yaw := 0.0, pitch := 0.0, roll := 0.0, sc := 1.0) -> MeshInstance3D: var m := Lib.inst(id, Vector3(x, y, z), yaw, sc, pitch, roll); add_child(m); return m
+func things() -> void:
+	add_child(load("res://scripts/dressing.gd").new())
+	look.model("skeleton", "die_back", 9, Vector3(7.5, .02, 5.3), 160); look.model("goblin", "idle", 1.0, Vector3(18.6, .02, 6.0), -62)
+	var king := put("statue", 5.5, .33, 1.50, 0, 0, 0, 1.02)
+	for i in king.mesh.get_surface_count(): var s: ShaderMaterial = king.mesh.surface_get_material(i); s.set_shader_parameter("gray", 1.0); s.set_shader_parameter("metal_", 0.0); s.set_shader_parameter("tint", Vector3(1.5, 1.5, 1.48))
+	for q: Array in [["firepit", 5.5, .02, 3.1], ["shield_a", 5.0, .45, 6.95, 0, -70, 0], ["sword", 5.55, 1.005, 5.02, 12, 0, 88], ["mace", 3.55, .05, 6.4, 100, 0, 0], ["candle_c", 3.05, .02, 2.55, 30], ["candle_b", 6.2, .975, 4.75, 40], ["barrel", 14.75, .02, 8.7, 20], ["barrel", 15.6, .02, 8.95, 140], ["wreck_2", 16.6, .02, 8.5, 40], ["wreck_5", 16.9, .03, 7.9, 75], ["wreck_6", 17.2, .03, 8.2, 20], ["bucket", 14.6, .02, 7.7, 0], ["crate", 21.3, .02, 2.3, 96], ["crate", 21.35, .37, 2.35, 80, 0, 0, .9], ["chest", 21.3, .02, 4.2, -90], ["barrel", 21.2, .40, 8.5, 0, 90, 0], ["spade", 21.72, .78, 5.4, 90, 77, 0], ["pick", 21.75, .6, 5.9, 90, 70, 0], ["door_r", 18.86, .0, 9.95, 78, 0, 0, .80], ["log_a", 24, 0, 22, 70], ["boulder_d", 14.2, -.1, 13.4, 30, 0, 0, 1.0], ["boulder_d", 22.9, -.15, 13.8, 200, 0, 0, 1.25], ["roots_a", 16.5, 4.4, 2.2, 0, 160, 0, 1.0]]:
+		put(q[0], q[1], q[2], q[3], q[4] if q.size() > 4 else 0.0, q[5] if q.size() > 5 else 0.0, q[6] if q.size() > 6 else 0.0, q[7] if q.size() > 7 else 1.0)

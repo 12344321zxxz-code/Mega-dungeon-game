@@ -27,6 +27,7 @@ ground_mask={"type":"sampler2D","value":""}
 gi_lo={"type":"vec3","value":Vector3(0,0,0)}
 gi_size={"type":"vec3","value":Vector3(1,1,1)}
 gi_gain={"type":"float","value":6.0}
+gi_floor={"type":"vec3","value":Vector3(0, 0, 0)}
 
 [navigation]
 

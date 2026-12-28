@@ -34,3 +34,16 @@ From Skyrim: big simple shapes, cold grey stone against amber, carved bands, mis
 5. Rock with broken planes instead of soft folds; darker, colder; scree at the foot.
 6. Real photographed sky, calmer grass, ground mist.
 7. Final picture curve, contact shadows, smoother edges.
+
+# 7.c: research, and what it changes
+
+| Question | Finding | What we do |
+|---|---|---|
+| Why do some games look like "engine defaults"? | Discussions among developers agree: not the engine, but default light, default materials and well-known assets used unchanged. | Own light, own picture curve, own stone shader, own ornament. No scan is used raw. |
+| Skyrim | Critics and its own artists name muted grey-cold colours, weathered wood and stone, Nordic carving, and air you can feel. Its dungeons keep warm lights for doors and the way ahead. | Cold stone; warm = the way or a person. A carved band as our own mark. |
+| Amnesia | Light means safety, darkness is active. The Bunker's surfaces live from roughness and dirt masks. | Damp, dust and soot layers; roughness differs inside one stone. |
+| Walls | Environment artists (80.lv) shape a handful of stones and assemble walls from them; few bake flat textures for hero walls. | A generator lays every stone as geometry: rounded edges, chips, own tilt, joint 3–6 cm deep, own piece of the scan. |
+| Cliffs | Common recipe: Worley "F2–F1" noise stretched upwards for blocks, then cut in strata of different depth. | New rock shape with exactly that; dark slate and lichen scans. |
+| Indirect light on wet stone | Baked grids with a main direction can also give a soft highlight. | Second lookup in the mirrored direction. |
+| Godot | Panorama sky with a real HDR photo; volumetric fog; colour curve by lookup texture; TAA against shimmer. | All four. SSR left out: rough stone does not need it. |
+| Free library | 336 models, 353 stone surfaces and 575 skies fit; I had used about 40. | Chosen by eye from previews: rock_boulder_dry, rock_08, dark_rock_02, lichen_rock, worn_mossy_plasterwall, grey_stone_path; overcast_soil sky; gothic_statue, large_castle_door, treasure_chest, wooden_crate_01, candle holders. |

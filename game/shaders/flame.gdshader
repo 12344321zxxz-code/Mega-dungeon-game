@@ -1,0 +1,6 @@
+shader_type spatial;
+render_mode blend_add,unshaded,cull_disabled,shadows_disabled;
+// Flame on a card that always faces the eye. tall = height to width
+uniform sampler2D noise_t:filter_linear,repeat_enable; uniform float speed=1.; uniform float seed=0.; uniform float ragged=.35; uniform vec3 hot:source_color=vec3(1.,.80,.46); uniform vec3 cool:source_color=vec3(1.,.36,.08); uniform float power=5.;
+void vertex(){ vec3 sc=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),1.); vec3 f=normalize(vec3(INV_VIEW_MATRIX[3].x-MODEL_MATRIX[3].x,0.,INV_VIEW_MATRIX[3].z-MODEL_MATRIX[3].z)); vec3 r=normalize(cross(vec3(0.,1.,0.),f)); MODELVIEW_MATRIX=VIEW_MATRIX*mat4(vec4(r*sc.x,0.),vec4(0.,sc.y,0.,0.),vec4(f,0.),MODEL_MATRIX[3]); }
+void fragment(){ vec2 u=UV; u.y=1.-u.y; float t=TIME*speed+seed*7.; float a=texture(noise_t,vec2(u.x*.35+seed,u.y*.45-t*.55)).r-.5,b=texture(noise_t,vec2(u.x*.9-seed,u.y*.8-t*.95)).g-.5; float x=(u.x-.5)*2.+(a*1.6+b*.7)*ragged*u.y*2.; float w=mix(.62,.02,pow(u.y,.8))*smoothstep(.0,.13,u.y); float d=1.-abs(x)/max(w,.001); float body=smoothstep(0.,.55,d)*smoothstep(1.,.72,u.y+b*ragged*.8); float core=smoothstep(.25,.95,d)*smoothstep(.75,.1,u.y); ALBEDO=mix(cool,hot,core)*body*mix(.5,1.,core)*power; ALPHA=body; }
