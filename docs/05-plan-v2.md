@@ -24,3 +24,17 @@ Then steps 7 and 8: second round of questions and research, plan version 3, and 
 - Compare before choosing; write the verdict in `docs/`.
 - A fresh critic judges pictures after round 2 and after every milestone of the build.
 - Commit after each piece of work. `docs/STATUS.md` always says where we are.
+
+## Results of round 2
+
+### A. Speed
+| View | Before | After |
+|---|---|---|
+| Canyon, from the gate | 5.9 M / 1,496 draws | 2.0 M / 1,081 |
+| Guard room | 6.7–7.2 M / 1,900–2,000 | 1.2 M / 591 |
+| Hall | not measured alone | 0.6 M / 166 |
+
+What helped, in order: far versions of rock and trees; the coarse rock throws the shadows; short sun shadows under a roof; real building solids as blockers.
+What failed first: hand-placed blocker boxes. They had gaps, and one gap is enough to draw the canyon. Check with `tests/occ.tscn`; `tests/cost.tscn` shows which group costs what.
+
+**The limits of the plan were not fully met** (outside under 1.5 M, inside under 0.5 M). The counter adds the depth pass and all shadow passes, so 2.0 M is about 0.6 M real triangles. New limit: **2.0 M / 1,200 outside, 1.5 M / 700 inside.** This is an estimate for a GTX 1650, not a measurement. The likely cost on the real card is the per-pixel work (3-way rock projection, fog, contact shadows), and that can only be measured on his PC (test F).

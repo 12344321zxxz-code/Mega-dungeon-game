@@ -8,7 +8,7 @@ static func leaf_mat(src: StandardMaterial3D, id: String) -> Material:
 	var s := ShaderMaterial.new(); s.shader = load("res://shaders/leaf.gdshader"); s.set_shader_parameter("tex", src.albedo_texture); var cards := src.resource_name.begins_with("leaf")
 	s.set_shader_parameter("cards", cards); s.set_shader_parameter("sway", 1.0 if cards else .5)
 	var t := {"oak_a": Vector3(.80, .84, .50), "maple_a": Vector3(.95, .86, .55), "fir_a": Vector3(.8, .95, .8), "fir_b": Vector3(.8, .95, .8), "pine_a": Vector3(.95, 1, .8), "pine_b": Vector3(.95, 1, .8)}
-	s.set_shader_parameter("tint", t.get(id, Vector3(.85, .85, .7))); return s
+	s.set_shader_parameter("tint", t.get(id.trim_suffix("_far"), Vector3(.85, .85, .7))); return s
 
 static func prop_mat(src: BaseMaterial3D, id: String, mesh_has_tan := true) -> ShaderMaterial:
 	var s := ShaderMaterial.new(); s.shader = load("res://shaders/prop.gdshader"); s.set_shader_parameter("tex", src.albedo_texture); s.set_shader_parameter("noise_t", World.make_noise())

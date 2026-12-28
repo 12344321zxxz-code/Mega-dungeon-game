@@ -44,9 +44,9 @@ def pose(st,plant=True,**k):
 def point_weapon(P,d,sd='r'):
     """turns the hand so that the blade points along d"""
     c=P.c; ax=c._grips[sd][1]; ax=ax if ax[2]>0 else -ax; W=P.world('hand_'+sd)[0]; Rf=P.world('forearm_'+sd)[0]; a,d=W@ax,unit(d); v=np.cross(a,d); s=np.linalg.norm(v); an=math.atan2(s,a@d); P.R['hand_'+sd]=Rf.T@(_R.from_rotvec(v/(s+1e-9)*an).as_matrix() if s>1e-6 else I3)@W
-def settle(c,name,start=0.,parts=None,lift=0.):
+def settle(c,name,start=0.,parts=None,lift=0.,every=False):
     """after build(): lifts the hips so that nothing sinks into the floor; from time `start` on the body also rests on it"""
-    k=next(q for q in c.clips if q['name']==name); skip=[c.bi[b] for b in ('hand_l','hand_r','forearm_l','forearm_r','uparm_l','uparm_r') if b in c.bi]; use=np.where(~np.isin(c.IX[:,0],skip))[0] if parts is None else parts; use=use[::max(1,len(use)//2500)]; P,W,IX=c.P[use],c.W[use],c.IX[use]; off=[]
+    k=next(q for q in c.clips if q['name']==name); skip=[c.bi[b] for b in ('hand_l','hand_r','forearm_l','forearm_r','uparm_l','uparm_r') if b in c.bi]; use=np.where(~np.isin(c.IX[:,0],[] if every else skip))[0] if parts is None else parts; use=use[::max(1,len(use)//2500)]; P,W,IX=c.P[use],c.W[use],c.IX[use]; off=[]
     for i,p in enumerate(k['fr']):
         w=[p.world(b['n']) for b in c.bones]; Rm=A([x[0] for x in w]); Tm=A([x[1]-x[0]@b['h'] for x,b in zip(w,c.bones)]); y=np.einsum('nk,nkj,nj->n',W,Rm[IX][:,:,1,:],P)+np.einsum('nk,nk->n',W,Tm[IX][:,:,1]); lo=y.min()-lift; t=i/(k['n']-1)*k['dur']; off.append(-lo if t>=start else max(0,-lo-.006*c.H))
     off=A(off); s=off.copy()
@@ -101,4 +101,4 @@ def swing_clips(c,st,reach=.10,T1=1.0,T2=1.15,jaw=22):
         (.56*T2,B(hips_=(-.01,-.06,r*.7),hips=(0,-14,0),spine=(14,-26,0),chest=(4,-16,0),head=(-14,34,0),uparm_r=(-66,0,-40),forearm_r=(-6,0,0),hand_r=(10,0,-10),uparm_l=(20,0,26),forearm_l=(-30,0,0),leg_r_=(0,0,r*1.6),leg_l_=(0,0,-.05,14),**jw(jaw)),'snap'),(.72*T2,B(hips_=(-.01,-.06,r*.7),hips=(0,-18,0),spine=(14,-34,0),chest=(4,-20,0),head=(-14,42,0),uparm_r=(-46,0,-62),forearm_r=(-10,0,0),hand_r=(10,0,-10),uparm_l=(24,0,28),forearm_l=(-30,0,0),leg_r_=(0,0,r*1.6),leg_l_=(0,0,-.05,14),**jw(jaw*.4)),'out'),(T2,B(),'ease')],events={'hit':round(.51*T2,3)})
 def finish(c):
     """call after build(), before export: lays fallen bodies on the floor"""
-    for n,t in getattr(c,'_lay',[]): settle(c,n,t)
+    for q in getattr(c,'_lay',[]): settle(c,*q[:2],every=len(q)>2)

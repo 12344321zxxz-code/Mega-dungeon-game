@@ -44,7 +44,7 @@ def glb(c,dst=None,radius=None,index=True):
         return dict(attributes=a,indices=add(np.ascontiguousarray(F,np.uint32).ravel(),np.uint32,5125,'SCALAR',34963),material=m)
     prims=[prim(c.P,c.N,c.U,c.F,c.IX,c.W,0)]; q=getattr(c,'cards',None); nt=len(c.F)
     if q is not None and len(q['F']):
-        t=cardtex(); images.append(img(t)); mats.append(dict(name='fur',alphaMode='MASK',alphaCutoff=.45,doubleSided=True,pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(images)-1),metallicFactor=0,roughnessFactor=.8)))
+        t=cardtex(); images.append(img(t)); mats.append(dict(name='fur',alphaMode='MASK',alphaCutoff=.45,doubleSided=True,pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(images)-1),metallicFactor=0,roughnessFactor=.92)))
         ix=np.argsort(-q['W'],1)[:,:4]; w=np.take_along_axis(q['W'],ix,1); prims.append(prim(q['P'],q['N'],q['U'],q['F'],ix,w,1,q['C'])); nt+=len(q['F'])
     B=c.bones; nodes=[]
     for b in B: nodes.append(dict(name=b['n'],translation=(b['h']-(c.B(b['p'])['h'] if b['p'] else 0)).tolist()))

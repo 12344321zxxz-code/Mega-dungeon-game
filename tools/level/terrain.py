@@ -96,28 +96,25 @@ def main():
         mx,mz=(p[0]+q[0])/2,(p[1]+q[1])/2; L=np.hypot(q[0]-p[0],q[1]-p[1])/2+1.2; an=np.arctan2(q[1]-p[1],q[0]-p[0]); carve_box(mx-L,mz-1.5-m,mx+L,mz+1.5+m,-m,2.7+m,an,mx,mz)
     carve_box(9.0,42.0,15.0,48.0,-8,1)   # the shaft of the spiral stair
     print('carved',round(time.time()-t0)); np.save('/tmp/V.npy',V.astype(np.float16)) if os.environ.get('SAVE') else None
-    # ---------- mesh by chunks of 28 m so the engine can hide what is not seen
-    C=int(28/R); pos=[]; idx=[]; meta=[]; blob=bytearray(); tri=0
-    gy,gz,gx=None,None,None
-    for a in range(0,sh[0]-1,C*3):
-        for b in range(0,sh[1]-1,C):
-            for c_ in range(0,sh[2]-1,C):
-                # keep one extra cell all round for clean normals
-                lo=[max(a-2,0),max(b-2,0),max(c_-2,0)]; hi=[min(a+C*3+3,sh[0]),min(b+C+3,sh[1]),min(c_+C+3,sh[2])]; v=V[lo[0]:hi[0],lo[1]:hi[1],lo[2]:hi[2]]
-                if v.min()>0 or v.max()<0: continue
-                P,Fc,N,_=measure.marching_cubes(v,0,gradient_direction='ascent'); cen=P[Fc].mean(1)+lo
-                keep=(cen[:,0]>=a)&(cen[:,0]<a+C*3)&(cen[:,1]>=b)&(cen[:,1]<b+C)&(cen[:,2]>=c_)&(cen[:,2]<c_+C); Fc=Fc[keep]
-                if not len(Fc): continue
-                gr=np.stack(np.gradient(ND.gaussian_filter(v,.8)),-1); N=np.stack([ND.map_coordinates(gr[...,k],P.T,order=1) for k in range(3)],-1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
-                P=(P+lo)*R+[Y0,Z0,X0]
-                w=P[:,[2,0,1]]; n=N[:,[2,0,1]]
-                # drop what nobody can see: far behind the rim, under the ground and the outer box
-                dd=ND.map_coordinates(D,[(w[:,2]-Z0)/G,(w[:,0]-X0)/G],order=1); vis=~((dd>38)|((w[:,1]<-7)))
-                Fc=Fc[vis[Fc].all(1)]
-                if not len(Fc): continue
-                u,inv=np.unique(Fc,return_inverse=True); w=w[u].astype(np.float32); n=n[u].astype(np.float32); Fc=inv.reshape(-1,3)[:,::-1].astype(np.uint32)
-                meta.append(dict(nv=len(w),ni=int(Fc.size),o=len(blob),lo=w.min(0).tolist(),hi=w.max(0).tolist())); blob+=w.tobytes()+n.tobytes()+Fc.tobytes(); tri+=len(Fc)
-    open(f'{OUT}/terrain.bin','wb').write(blob); json.dump(meta,open(f'{OUT}/terrain.json','w')); print('chunks',len(meta),'tris',tri,'MB',len(blob)/1e6,round(time.time()-t0),'s')
+    # ---------- mesh by chunks, near (0.4 m) and far (0.8 m); plus a blocker sunk 1 m into the rock, which tells the engine what is hidden
+    gg=lambda q:ND.map_coordinates(D,[(q[:,2]-Z0)/G,(q[:,0]-X0)/G],order=1)
+    def mesh(V,R,C,file,iso=0.,over=0):
+        sh=V.shape; meta=[]; blob=bytearray(); tri=0
+        for a in range(0,sh[0]-1,C*3):
+            for b in range(0,sh[1]-1,C):
+                for c_ in range(0,sh[2]-1,C):
+                    lo=[max(a-2,0),max(b-2,0),max(c_-2,0)]; hi=[min(a+C*3+3,sh[0]),min(b+C+3,sh[1]),min(c_+C+3,sh[2])]; v=V[lo[0]:hi[0],lo[1]:hi[1],lo[2]:hi[2]]
+                    if v.min()>iso or v.max()<iso: continue
+                    P,Fc,N,_=measure.marching_cubes(v,iso,gradient_direction='ascent'); cen=P[Fc].mean(1)+lo
+                    keep=(cen[:,0]>=a)&(cen[:,0]<a+C*3)&(cen[:,1]>=b-over)&(cen[:,1]<b+C+over)&(cen[:,2]>=c_-over)&(cen[:,2]<c_+C+over); Fc=Fc[keep]
+                    if not len(Fc): continue
+                    gr=np.stack(np.gradient(ND.gaussian_filter(v,.8)),-1); N=np.stack([ND.map_coordinates(gr[...,k],P.T,order=1) for k in range(3)],-1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
+                    P=(P+lo)*R+[Y0,Z0,X0]; w=P[:,[2,0,1]]; n=N[:,[2,0,1]]; vis=~((gg(w)>38)|((w[:,1]<-7))); Fc=Fc[vis[Fc].all(1)]
+                    if not len(Fc): continue
+                    u,inv=np.unique(Fc,return_inverse=True); w=w[u].astype(np.float32); n=n[u].astype(np.float32); Fc=inv.reshape(-1,3)[:,::-1].astype(np.uint32)
+                    meta.append(dict(nv=len(w),ni=int(Fc.size),o=len(blob),cx=(c_+C/2)*R+X0,cz=(b+C/2)*R+Z0,lo=w.min(0).tolist(),hi=w.max(0).tolist())); blob+=w.tobytes()+n.tobytes()+Fc.tobytes(); tri+=len(Fc)
+        open(f'{OUT}/{file}.bin','wb').write(blob); json.dump(meta,open(f'{OUT}/{file}.json','w')); print(file,'chunks',len(meta),'tris',tri,round(time.time()-t0),'s')
+    mesh(V,R,50,'terrain'); mesh(ND.gaussian_filter(V,.7)[::2,::2,::2],R*2,25,'terrain_far',0.,1); deep=ND.maximum_filter(V,7)[::5,::5,::5]; mesh(deep,R*5,10,'blocker',0.)
     # height of the open ground, for plants and props (metres, 0.5 m grid)
     H=np.full(sh[1:],np.nan,np.float32); air=V>0; colm=np.argmax(~air[::-1],0); H=ys[len(ys)-1-colm]; i=np.clip(len(ys)-1-colm,0,len(ys)-2); v0=np.take_along_axis(V,i[None],0)[0]; v1=np.take_along_axis(V,i[None]+1,0)[0]; H=H+np.clip(v0/(v0-v1+1e-9),0,1)*R
     H.astype(np.float32).tofile(f'{OUT}/height.bin'); json.dump(dict(x0=X0,z0=Z0,r=R,nx=sh[2],nz=sh[1]),open(f'{OUT}/height.json','w')); d2.astype(np.float32).tofile(f'{OUT}/edge.bin')

@@ -44,9 +44,9 @@ def blade(o,d,side,st,flat=False):
     V,F=A(V),A(F); T=V[F]; vol=np.einsum('ij,ij->i',T[:,0]-V.mean(0),np.cross(T[:,1]-V.mean(0),T[:,2]-V.mean(0))).sum(); return Mesh().add('x',V,F if vol>0 else F[:,::-1],np.zeros((len(V),2)))
 def ringm(o,ax,r,w,n=14,k=6,sx=1.,front=(0,0,1),wob=0.):
     ax=unit(ax); u=unit(np.cross(ax,front)); v=np.cross(ax,u); return tube('x',[A(o)+(u*math.cos(t)*sx+v*math.sin(t))*r*(1+wob*math.sin(3*t)) for t in np.linspace(0,2*np.pi,n+1)],w,k,cap=False)
-def skirt(c,name,top,bottom,off=.02,flare=.25,paint=None,tris=700,slit=None,folds=.010,nf=9,sub=1,thick=.004,bump=None,seed=0,bones=None,squash=(1,1)):
+def skirt(c,name,top,bottom,off=.02,flare=.25,paint=None,tris=700,slit=None,folds=.010,nf=9,sub=1,thick=.004,bump=None,seed=0,bones=None,squash=(1,1),grid=(30,6)):
     """the hanging part of a tunic, jerkin or loincloth: falls from the widest place at height top. bottom(theta)->height of the hem (theta 0 = front, + = its left). slit(theta,y)->True where there is no cloth"""
-    X=c._hum['X'][np.unique(c._hum['F'])]; oz=c.h('hips')[2]; H=c.H/1.75; nT,nY=30,6; T=np.linspace(-np.pi,np.pi,nT+1); b=X[(X[:,1]<top+.02)&(X[:,1]>top-.20*H)&(np.abs(X[:,0])<.26*H)]; th=np.arctan2(b[:,0],b[:,2]-oz); rr=np.hypot(b[:,0],b[:,2]-oz); bt=X[np.abs(X[:,1]-top)<.02*H]; bt=bt[np.abs(bt[:,0])<.26*H]; t2=np.arctan2(bt[:,0],bt[:,2]-oz); r2=np.hypot(bt[:,0],bt[:,2]-oz)
+    X=c._hum['X'][np.unique(c._hum['F'])]; oz=c.h('hips')[2]; H=c.H/1.75; nT,nY=grid; T=np.linspace(-np.pi,np.pi,nT+1); b=X[(X[:,1]<top+.02)&(X[:,1]>top-.20*H)&(np.abs(X[:,0])<.26*H)]; th=np.arctan2(b[:,0],b[:,2]-oz); rr=np.hypot(b[:,0],b[:,2]-oz); bt=X[np.abs(X[:,1]-top)<.02*H]; bt=bt[np.abs(bt[:,0])<.26*H]; t2=np.arctan2(bt[:,0],bt[:,2]-oz); r2=np.hypot(bt[:,0],bt[:,2]-oz)
     g=lambda th,rr:(lambda R:(R+np.roll(R[:-1],1)[np.r_[0:nT,0]]+np.roll(R[:-1],-1)[np.r_[0:nT,0]])/3)(A([max([r for a,r in zip(th,rr) if abs((a-t+np.pi)%(2*np.pi)-np.pi)<.3] or [.1*H]) for t in T])); Rm,Rt=g(th,rr),g(t2,r2); bt_=A([bottom(t) for t in T]); V,F=[],[]
     for j in range(nY+1):
         v=j/nY; y=top+(bt_-top)*v; dn=(top-y)/H; w=np.clip(dn/.09,0,1); w=w*w*(3-2*w); r=Rt*(1-w)+Rm*w+off*H+flare*np.maximum(0,dn-.05)*H; r=r+folds*H*np.clip(dn/.12,0,1)*(np.sin(T*nf+seed+2.2*np.sin(T*2+seed))+.5*np.sin(T*nf*1.7+seed*2)); r[-1]=r[0]; V.append(np.stack([np.sin(T)*r*squash[0],y,oz+np.cos(T)*r*squash[1]],1))
@@ -57,7 +57,8 @@ def skirt(c,name,top,bottom,off=.02,flare=.25,paint=None,tris=700,slit=None,fold
             if slit is not None and slit(math.atan2(m[0],m[2]-oz),m[1]): continue
             F+=[[a,c_,b_],[a,d,c_]]
     F=A(F); N=_vn(V,F); T2=np.vstack([V,V-N*thick]); m=len(V); e=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); key=lambda q:np.round(V[q]*1e4).astype(np.int64); k1=set(map(lambda q:(tuple(key(q[0])),tuple(key(q[1]))),e)); bd=A([q for q in e if (tuple(key(q[1])),tuple(key(q[0]))) not in k1]); hem=np.vstack([np.stack([bd[:,1],bd[:,0],bd[:,0]+m],1),np.stack([bd[:,1],bd[:,0]+m,bd[:,1]+m],1)]); FF=np.vstack([F,hem,F[:,::-1]+m]); N2=np.vstack([N,-N])
-    us=np.unique(FF); mp=np.full(2*m,-1); mp[us]=np.arange(len(us)); P=T2[us]; W=np.zeros((len(P),len(c.bones))); x=P[:,0]; dn=(top-P[:,1])/H; lg=np.clip((dn-.04)/.20,0,1)*.80; s=np.clip(.5+x/(.10*H),0,1); W[:,c.bi['thigh_l']]=lg*s; W[:,c.bi['thigh_r']]=lg*(1-s); W[:,c.bi['hips']]=1-lg
+    if len(FF)>tris*1.3: q=np.round(T2*1e5).astype(np.int64); _,i0,iv=np.unique(q,axis=0,return_index=True,return_inverse=True); iv=iv.ravel(); FF=iv[FF]; T2,N2=T2[i0],N2[i0]; FF=FF[(FF[:,0]!=FF[:,1])&(FF[:,1]!=FF[:,2])&(FF[:,0]!=FF[:,2])]; FF,_=reduce_mesh(T2,FF,N2,tris,kn=.1); m=len(T2)//2+1
+    us=np.unique(FF); mp=np.full(len(T2)+1,-1); mp[us]=np.arange(len(us)); P=T2[us]; W=np.zeros((len(P),len(c.bones))); x=P[:,0]; dn=(top-P[:,1])/H; lg=np.clip((dn-.04)/.20,0,1)*.80; s=np.clip(.5+x/(.10*H),0,1); W[:,c.bi['thigh_l']]=lg*s; W[:,c.bi['thigh_r']]=lg*(1-s); W[:,c.bi['hips']]=1-lg
     c.parts.append(dict(name=name,V=P,F=mp[FF],N=N2[us],WW=W,paint=paint,bones=None,focus=(),dens=1.,bump=bump,crease=100,flesh=False,p=6,rigid=None,jaw=False,shade=1.))
 def _vn(X,F):
     n=np.zeros_like(X,float); fn=np.cross(X[F[:,1]]-X[F[:,0]],X[F[:,2]]-X[F[:,0]])
@@ -94,9 +95,9 @@ def pouch(c,o,out=(1,0,0),s=.05,bone='hips',paint=None,name='pouch'):
 def tuft(c,pts,dirs,L,w,colf,row=1,seed=0,curl=.35,nrm=None,seg=3,wd=None):
     """hair or fur: one bent card per point. colf(p)->rgb. dirs = where the hair grows"""
     from creatures.glb import cards
-    g=np.random.default_rng(seed); n=len(pts); pts=A(pts,float); dirs=dirs/np.linalg.norm(dirs,axis=1)[:,None]; L=np.broadcast_to(L,(n,)); w=np.broadcast_to(w,(n,)); N=nrm if nrm is not None else c.pts['N'](pts); W0=c._hum['W']; tr=getattr(c,'_tree',None)
+    g=np.random.default_rng(seed); n=len(pts); pts=A(pts,float); dirs=dirs/np.linalg.norm(dirs,axis=1)[:,None]; L=np.broadcast_to(L,(n,)); w=np.broadcast_to(w,(n,)); N=nrm if nrm is not None else c.pts['N'](pts); W0=None
     if wd is None:
-        from scipy.spatial import cKDTree; bv=np.unique(c._hum['F']); tr=cKDTree(c._hum['X'][bv]); wd=W0[bv[tr.query(pts)[1]]]
+        from scipy.spatial import cKDTree; bv=np.unique(c._hum['F']); tr=cKDTree(c._hum['X'][bv]); wd=c._hum['W'][bv[tr.query(pts)[1]]]
     if wd.shape[1]<len(c.bones): wd=np.pad(wd,((0,0),(0,len(c.bones)-wd.shape[1])))
     s=np.cross(dirs,N); s/=np.linalg.norm(s,axis=1)[:,None]+1e-9; a=g.normal(0,.35,n); s=s*np.cos(a)[:,None]+N*np.sin(a)[:,None]; P,U,F,NN,C=[],[],[],[],[]; cl=colf(pts); cl=cl*(1+.18*g.normal(size=n))[:,None]; q=g.integers(0,4,n); fl=g.random(n)<.5
     for i in range(seg+1):

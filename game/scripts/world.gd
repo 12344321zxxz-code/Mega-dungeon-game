@@ -37,7 +37,7 @@ func load_gi() -> void:
 	var m := Image.load_from_file(L + "ground_mask.png") if not ResourceLoader.exists(L + "ground_mask.png") else (load(L + "ground_mask.png") as Texture2D).get_image()
 	var mt := ImageTexture.create_from_image(m); RenderingServer.global_shader_parameter_set("ground_mask", mt); set_meta("gm", mt)
 
-func meshes(file: String, mats: Callable, layer_col := 1) -> void:
+func meshes(file: String, mats: Callable, near := 0.0, far_ := 0.0, solid := true) -> void:
 	var meta: Array = jload(L + file + ".json"); var raw := FileAccess.get_file_as_bytes(L + file + ".bin")
 	for m: Dictionary in meta:
 		var o := int(m.o); var nv := int(m.nv); var ni := int(m.ni); var a := []; a.resize(Mesh.ARRAY_MAX)
@@ -49,9 +49,25 @@ func meshes(file: String, mats: Callable, layer_col := 1) -> void:
 		var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a); 
 		if ni > 6000 and OS.has_environment("LODS"): im.generate_lods(25, 60, [])
 		var mi := MeshInstance3D.new(); mi.mesh = im.get_mesh(); mi.material_override = mats.call(m.get("mat", "")); mi.name = file + "_" + str(m.get("mat", "")) + str(get_child_count()); add_child(mi)
+		if near > 0.0: mi.visibility_range_end = near; mi.visibility_range_end_margin = 1.0
+		if far_ > 0.0: mi.visibility_range_begin = far_; mi.visibility_range_begin_margin = 1.0
+		if near > 0.0: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if far_ > 0.0: # the coarse rock throws the shadows for both versions
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := MeshInstance3D.new(); sm.mesh = mi.mesh; sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; sm.name = "rockshadow" + str(get_child_count()); add_child(sm)
+		if not solid: continue
 		var f := PackedVector3Array(); f.resize(ni)
 		for i in ni: f[i] = v[fl[i]]
-		var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = sh; sb.add_child(cs); sb.collision_layer = layer_col; sb.set_meta("mat", m.get("mat", "rock")); mi.add_child(sb)
+		var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = sh; sb.add_child(cs); sb.set_meta("mat", m.get("mat", "rock")); mi.add_child(sb)
+
+func blockers() -> void:
+	## simple shapes inside rock and walls: what lies behind them is not drawn
+	var v := PackedVector3Array(); var ix := PackedInt32Array(); var raw := FileAccess.get_file_as_bytes(L + "blocker.bin")
+	for m: Dictionary in jload(L + "blocker.json"):
+		var o := int(m.o); var nv := int(m.nv); var b0 := v.size(); v.append_array(raw.slice(o, o + nv * 12).to_vector3_array()); o += nv * 24
+		for i in raw.slice(o, o + int(m.ni) * 4).to_int32_array(): ix.append(i + b0)
+	raw = FileAccess.get_file_as_bytes(L + "blocker_built.bin"); var h := raw.slice(0, 8).to_int32_array(); var k := v.size(); v.append_array(raw.slice(8, 8 + h[0] * 12).to_vector3_array())
+	for i in raw.slice(8 + h[0] * 12, 8 + h[0] * 12 + h[1] * 4).to_int32_array(): ix.append(i + k)
+	var oc := ArrayOccluder3D.new(); oc.set_arrays(v, ix); var n := OccluderInstance3D.new(); n.occluder = oc; n.name = "Blockers"; add_child(n)
 
 func rock_mat(_m := "") -> Material:
 	if has_meta("rock"): return get_meta("rock")
@@ -83,10 +99,19 @@ func kit_mat(m: String) -> Material:
 	s.set_shader_parameter("bump", 1.25); s.set_shader_parameter("top_as_wall", 1.0 if m == "gate" else 0.0); s.set_shader_parameter("floor_dirt", 0.0 if m in ["boards", "beam", "black"] else .75); s.set_shader_parameter("gloss", .5 if m == "prison" else 0.0)
 	set_meta("k_" + m, s); return s
 
+## rooms with a roof: the sun's shadows need to reach only a few metres there
+const INSIDE := [AABB(Vector3(156.5, -1, 25.5), Vector3(13, 9, 16.4)), AABB(Vector3(156.5, -1, 51.1), Vector3(13, 9, 16.4)), AABB(Vector3(0, -9, 0), Vector3(25.5, 12, 60)), AABB(Vector3(122, -2, 0), Vector3(40, 8, 16.5)), AABB(Vector3(122, -2, 79.2), Vector3(40, 8, 14))]
+func adapt(p: Vector3) -> void:
+	var inside := false
+	for b: AABB in INSIDE: inside = inside or b.has_point(p)
+	var sun: DirectionalLight3D = get_node("Sun"); var want := 34.0 if inside else 110.0
+	if sun.directional_shadow_max_distance != want:
+		sun.directional_shadow_max_distance = want; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if inside else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+
 func environment() -> void:
 	var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"
 	var c := Color(lights.sun_color[0], lights.sun_color[1], lights.sun_color[2]); sun.light_color = c; sun.light_energy = lights.sun_energy / PI * 1.0; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 170; sun.directional_shadow_split_1 = .06; sun.directional_shadow_split_2 = .18; sun.directional_shadow_split_3 = .45; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.light_angular_distance = .5; sun.light_volumetric_fog_energy = 1.3; add_child(sun)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 110; sun.directional_shadow_split_1 = .06; sun.directional_shadow_split_2 = .18; sun.directional_shadow_split_3 = .45; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.light_angular_distance = .5; sun.light_volumetric_fog_energy = 1.3; add_child(sun)
 	var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sk := Sky.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/sky.gdshader"); sm.set_shader_parameter("noise_t", make_noise()); sk.sky_material = sm; sk.radiance_size = Sky.RADIANCE_SIZE_64; e.sky = sk
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.BLACK; e.ambient_light_energy = 0; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.0; e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.6; e.ssao_light_affect = .15
@@ -99,6 +124,6 @@ func environment() -> void:
 func _ready() -> void:
 	var t := Time.get_ticks_msec(); var say := func(q: String) -> void: if OS.has_environment("TIMES"): printerr(q, " ", Time.get_ticks_msec() - t)
 	lights = jload("res://data/lights.json"); load_gi(); say.call("gi"); environment(); say.call("env")
-	meshes("terrain", rock_mat); say.call("terrain"); meshes("built", kit_mat); say.call("built")
+	meshes("terrain", rock_mat, 42.0); meshes("terrain_far", rock_mat, 0.0, 42.0, false); blockers(); say.call("terrain"); meshes("built", kit_mat); say.call("built")
 	for f: Dictionary in lights.fires:
 		var o := OmniLight3D.new(); o.position = Vector3(f.p[0], f.p[1], f.p[2]); o.light_color = Color(f.c[0], f.c[1], f.c[2]); o.light_energy = float(f.e) / PI * 1.3; o.omni_range = f.r; o.omni_attenuation = 1.4; o.shadow_enabled = true; o.name = "fire_" + str(f.id); o.distance_fade_enabled = true; o.distance_fade_begin = 28; o.distance_fade_length = 8; add_child(o)

@@ -1,4 +1,226 @@
 {
+ "bear": {
+  "clips": {
+   "atk1": {
+    "dur": 1.15,
+    "hit": 0.55,
+    "loop": false,
+    "speed": 0.0
+   },
+   "atk2": {
+    "dur": 1.0,
+    "hit": 0.51,
+    "loop": false,
+    "speed": 0.0
+   },
+   "die": {
+    "dur": 2.3,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "eat": {
+    "dur": 4.2,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "hit": {
+    "dur": 0.55,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "hit_l": {
+    "dur": 0.55,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "hit_r": {
+    "dur": 0.55,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "idle": {
+    "dur": 5.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "idle2": {
+    "dur": 6.5,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "roar": {
+    "dur": 4.2,
+    "events": {
+     "roar": 1.75
+    },
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "run": {
+    "dur": 0.62,
+    "events": {
+     "step": 0.0,
+     "step2": 0.31
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 5.93
+   },
+   "sleep": {
+    "dur": 8.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "sniff": {
+    "dur": 4.5,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "stagger": {
+    "dur": 1.2,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "walk": {
+    "dur": 1.35,
+    "events": {
+     "step": 0.0,
+     "step2": 0.675
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 0.898
+   }
+  },
+  "height": 1.145,
+  "radius": 0.62,
+  "tris": 14636
+ },
+ "brigand": {
+  "clips": {
+   "atk1": {
+    "dur": 1.08,
+    "hit": 0.54,
+    "loop": false,
+    "speed": 0.0
+   },
+   "atk2": {
+    "dur": 1.2,
+    "hit": 0.612,
+    "loop": false,
+    "speed": 0.0
+   },
+   "block": {
+    "dur": 0.45,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "die_back": {
+    "dur": 1.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "die_fwd": {
+    "dur": 1.6,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "fall_back": {
+    "dur": 1.15,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "flee": {
+    "dur": 1.703,
+    "events": {
+     "step": 0.0
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 4.625
+   },
+   "getup": {
+    "dur": 1.6,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "hit_l": {
+    "dur": 0.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "hit_r": {
+    "dur": 0.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "idle": {
+    "dur": 4.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "idle2": {
+    "dur": 6.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "run": {
+    "dur": 0.66,
+    "events": {
+     "step": 0.0,
+     "step2": 0.33
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 3.977
+   },
+   "stagger": {
+    "dur": 1.3,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "talk": {
+    "dur": 4.4,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "walk": {
+    "dur": 1.06,
+    "events": {
+     "step": 0.0,
+     "step2": 0.53
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 1.038
+   }
+  },
+  "height": 1.806,
+  "radius": 0.32,
+  "tris": 16262
+ },
  "goblin": {
   "clips": {
    "atk1": {
@@ -231,5 +453,255 @@
   "height": 1.199,
   "radius": 0.27,
   "tris": 15841
+ },
+ "kobold": {
+  "clips": {
+   "atk1": {
+    "dur": 0.9,
+    "hit": 0.45,
+    "loop": false,
+    "speed": 0.0
+   },
+   "atk2": {
+    "dur": 1.1,
+    "hit": 0.55,
+    "loop": false,
+    "speed": 0.0
+   },
+   "block": {
+    "dur": 0.45,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "cower": {
+    "dur": 3.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "die_back": {
+    "dur": 1.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "die_fwd": {
+    "dur": 1.6,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "fall_back": {
+    "dur": 1.15,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "flee": {
+    "dur": 1.032,
+    "events": {
+     "step": 0.0
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 3.122
+   },
+   "getup": {
+    "dur": 1.6,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "grovel": {
+    "dur": 4.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "hit_l": {
+    "dur": 0.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "hit_r": {
+    "dur": 0.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "idle": {
+    "dur": 4.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "idle2": {
+    "dur": 5.2,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "run": {
+    "dur": 0.4,
+    "events": {
+     "step": 0.0,
+     "step2": 0.2
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 2.685
+   },
+   "stagger": {
+    "dur": 1.3,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "talk": {
+    "dur": 4.4,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "walk": {
+    "dur": 0.66,
+    "events": {
+     "step": 0.0,
+     "step2": 0.33
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 0.682
+   },
+   "work": {
+    "dur": 4.8,
+    "events": {
+     "scrape": 0.95,
+     "tap": 1.55
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   }
+  },
+  "height": 0.914,
+  "radius": 0.22,
+  "tris": 12975
+ },
+ "skeleton": {
+  "clips": {
+   "atk1": {
+    "dur": 1.25,
+    "hit": 0.625,
+    "loop": false,
+    "speed": 0.0
+   },
+   "atk2": {
+    "dur": 1.35,
+    "hit": 0.689,
+    "loop": false,
+    "speed": 0.0
+   },
+   "block": {
+    "dur": 0.45,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "die_back": {
+    "dur": 1.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "die_fwd": {
+    "dur": 1.6,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "fall_back": {
+    "dur": 1.15,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "flee": {
+    "dur": 1.909,
+    "events": {
+     "step": 0.0
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 3.25
+   },
+   "getup": {
+    "dur": 2.2,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "hit_l": {
+    "dur": 0.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "hit_r": {
+    "dur": 0.5,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "idle": {
+    "dur": 4.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "idle2": {
+    "dur": 5.0,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "run": {
+    "dur": 0.74,
+    "events": {
+     "step": 0.0,
+     "step2": 0.37
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 2.795
+   },
+   "stagger": {
+    "dur": 1.3,
+    "hit": null,
+    "loop": false,
+    "speed": 0.0
+   },
+   "talk": {
+    "dur": 4.4,
+    "hit": null,
+    "loop": true,
+    "speed": 0.0
+   },
+   "walk": {
+    "dur": 1.24,
+    "events": {
+     "step": 0.0,
+     "step2": 0.62
+    },
+    "hit": null,
+    "loop": true,
+    "speed": 0.699
+   }
+  },
+  "height": 1.751,
+  "radius": 0.3,
+  "tris": 18745
  }
 }

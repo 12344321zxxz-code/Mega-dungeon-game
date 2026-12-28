@@ -214,8 +214,15 @@ def out(mat,m,k):
         d=N[g_]@N[g_].T>.80; S[g_]=(d*A[g_][None])@N[g_]
     S/=np.linalg.norm(S,axis=1,keepdims=True)+1e-12
     return P,S
+def blockers():
+    """the plain gatehouse and curtain walls: the engine uses them to skip what they hide. Only closed shapes, no rubble."""
+    bl=bytearray(); V=[]; F=[]; n=0
+    for m in [GH,box(ix0,F2-.04,25.8,ix1,F2-.01,41.7)-wells-U(rotten),box(ix0,F2-.04,51.3,ix1,F2-.01,67.2)-wells-U(rotten)]+[m for mat,m,k in PARTS[1:] if mat=='gate' and 'inside' not in k]:
+        me=m.to_mesh(); v=np.array(me.vert_properties[:,:3],np.float32); V.append(v); F.append(np.array(me.tri_verts)+n); n+=len(v)
+    V=np.vstack(V); F=np.vstack(F).astype(np.uint32); open(f'{OUT}/blocker_built.bin','wb').write(np.array([len(V),F.size],np.uint32).tobytes()+V.astype(np.float32).tobytes()+F.tobytes()); print('blocker_built tris',len(F))
 def refine(m,mat): return m.refine_to_length(.9 if mat in('gate','prison','cut','base','ruin','shrine') else 3) 
 def main():
+    blockers()
     bl=bytearray(); meta=[]; tot=0
     groups={}
     for mat,m,k in PARTS:

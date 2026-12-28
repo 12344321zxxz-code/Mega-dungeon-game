@@ -62,7 +62,7 @@ def main(name,oi,oid,K,height,trunk_tris=2600):
     X=np.vstack(pts); C=np.vstack(col); X=X-[0,base,0]
     sub=rng.choice(len(X),min(len(X),60000),False); cen=X[sub][rng.choice(len(sub),K,False)]; cen,_=kmeans2(X[sub].astype(np.float64),cen.astype(np.float64),iter=14,minit='matrix'); 
     from scipy.spatial import cKDTree
-    lab=cKDTree(cen).query(X,workers=2)[1]; atlas=4096 if K>260 else 2048; n=int(np.ceil(np.sqrt(K*1.0))); cs=atlas//n; A=np.zeros((atlas,atlas,4),np.float32); V=[];N=[];U=[];Fc=[];Cc=[]; mid=np.array([0,H0*.5,0]); order=np.argsort(lab); st=np.searchsorted(lab[order],np.arange(K+1)); R=np.percentile(np.hypot(X[:,0],X[:,2]),97)
+    lab=cKDTree(cen).query(X,workers=2)[1]; atlas=4096 if K>260 else 2048 if K>70 else 1024; n=int(np.ceil(np.sqrt(K*1.0))); cs=atlas//n; A=np.zeros((atlas,atlas,4),np.float32); V=[];N=[];U=[];Fc=[];Cc=[]; mid=np.array([0,H0*.5,0]); order=np.argsort(lab); st=np.searchsorted(lab[order],np.arange(K+1)); R=np.percentile(np.hypot(X[:,0],X[:,2]),97)
     for k in range(K):
         ii=order[st[k]:st[k+1]]
         if len(ii)<40: continue
@@ -90,4 +90,4 @@ def main(name,oi,oid,K,height,trunk_tris=2600):
             mo=ob.modifiers.new('m','WELD'); mo.merge_threshold=.0005; mo=ob.modifiers.new('d','DECIMATE'); mo.ratio=min(1,trunk_tris/len(F)); dg=bpy.context.evaluated_depsgraph_get(); e=ob.evaluated_get(dg).to_mesh(); e.calc_loop_triangles(); T=np.array([t.loops for t in e.loop_triangles]).ravel(); li=np.zeros(len(e.loops),int); e.loops.foreach_get('vertex_index',li); co=np.zeros(len(e.vertices)*3); e.vertices.foreach_get('co',co); co=co.reshape(-1,3); nn=np.zeros(len(e.vertices)*3); e.vertices.foreach_get('normal',nn); nn=nn.reshape(-1,3); uv=np.zeros(len(e.loops)*2); e.uv_layers[0].data.foreach_get('uv',uv); uv=uv.reshape(-1,2); vi=li[T]
             prims.append(dict(P=co[vi]*S,N=nn[vi],U=uv[T],F=np.arange(len(T)).reshape(-1,3),C=np.stack([np.clip(.5+.5*co[vi][:,1]/H0,0,1),co[vi][:,1]/H0*0,np.zeros(len(vi)),np.ones(len(vi))],1),name='bark',img=len(images))); images.append(((p['tex'][...,:3]*255).astype(np.uint8),'JPEG')); break
     write_glb(f'{OUT}/{oid}.glb',prims,images); print(oid,'tris',sum(len(p['F']) for p in prims),os.path.getsize(f'{OUT}/{oid}.glb')//1024,'KB')
-if __name__=='__main__': a=sys.argv; SLAB=float(a[6]) if len(a)>6 else 9.; main(a[1],int(a[2]),a[3],int(a[4]),float(a[5]))
+if __name__=='__main__': a=sys.argv; SLAB=float(a[6]) if len(a)>6 else 9.; main(a[1],int(a[2]),a[3],int(a[4]),float(a[5]),trunk_tris=int(a[7]) if len(a)>7 else 2600)

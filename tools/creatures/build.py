@@ -8,6 +8,7 @@ from creatures.clips2 import finish
 def clays(c,out):
     """shape only, no texture: face from 4 sides, whole figure from 4 sides"""
     r=[clay(c,a,8,cell=440) for a in (0,40,90,180)]
+    if getattr(c,'jawdef',None) and 'thigh_l' in c.bi and 'shoulder_l' in c.bi: h=c.h('head'); t=c.t('head'); z=((h+t)/2,np.linalg.norm(t-h)*.95); r=[np.vstack([clay(c,a,8,z,440),q]) for a,q in zip((0,40,90,200),r)]; cv2.imwrite(out,np.hstack(r)); return
     if 'head' in c.bi: h=c.h('head'); d=np.linalg.norm(c.t('head')-h); z=(h+(c.t('head')-h)*.4+A([0,0,d*.25]),d*1.15); r=[np.vstack([clay(c,a,8,z,440),q]) for a,q in zip((0,40,90,200),r)]
     cv2.imwrite(out,np.hstack(r))
 def main():
