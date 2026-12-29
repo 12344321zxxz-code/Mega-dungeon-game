@@ -263,6 +263,7 @@ for x in (28.6,): add('prison',box(27.4,-.5,43.0,30.6,.03,47.0))
 th=box(3.5,-.1,21.6,5.1,.35,23.4)+box(3.7,.3,21.85,4.9,.95,23.15)+box(3.55,.3,21.8,3.95,2.6,23.2)+box(3.7,.9,21.8,4.9,1.3,22.1)+box(3.7,.9,22.9,4.9,1.3,23.2)+M.hull_points([(3.55,2.6,21.8),(3.95,2.6,21.8),(3.55,2.6,23.2),(3.95,2.6,23.2),(3.6,3.05,22.5),(3.9,3.05,22.5)]); add('base',th-rubble_cut(4.0,2.7,23.1,.35,600))
 ex,ez=148.6,87.0; octa=lambda r,y0,y1:cyl(ex,ez,r,y0,y1,8); add('black',octa(1.55,-.1,.16)+octa(1.3,.1,.62)+octa(1.4,.6,.72)+(M.sphere(1.08,40).scale([1,.8,1]).translate([ex,.7,ez])-box(ex-3,-3,ez-3,ex+3,.5,ez+3)))
 tb=box(5.0,.72,7.6,9.6,1.0,10.6)+U([box(5.2+a*3.6,0,7.9+b*1.8,5.8+a*3.6,.75,8.5+b*1.8) for a in(0,1) for b in(0,1)]); add('base',tb)
+SINK=dict(gate=.030,ruin=.030,prison=.030,cut=.028,dress=.025,base=.030,shrine=.020,beam=.010,boards=.010,black=.012)   # seen surface sits behind the stones
 # ------------------------------------------------------------------ what the zone files add by hand
 def zone(z):
     import importlib.util; f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'zones',z+'.py')
@@ -278,7 +279,6 @@ for _z in ('gate','east','west','wild'):
 def noise3(p,s): 
     q=p*s; return np.sin(q[:,0]*1.7+np.sin(q[:,2]*1.3)*1.1)*np.cos(q[:,1]*1.9+q[:,2]*.7)+.5*np.sin(q[:,2]*3.1+q[:,0]*2.3+q[:,1]*2.9)
 WOB=dict()   # solids stay true: the mason lays stones on them
-SINK=dict(gate=.030,ruin=.030,prison=.030,cut=.028,dress=.025,base=.030,shrine=.020,beam=.010,boards=.010,black=.012)   # seen surface sits behind the stones
 def out(mat,m,k):
     me=m.to_mesh(); V=np.array(me.vert_properties[:,:3],np.float64); F=np.array(me.tri_verts)
     e=V[F]; n=np.cross(e[:,1]-e[:,0],e[:,2]-e[:,0]); a=np.linalg.norm(n,axis=1); ok=a>1e-9; F=F[ok]; n=n[ok]/a[ok][:,None]; c=e[ok].mean(1)

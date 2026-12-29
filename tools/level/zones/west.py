@@ -116,7 +116,7 @@ def arch(H):
     # roots that came over the edge
     for z,l,b in((42.2,2.9,.5),(42.75,1.7,.2),(41.7,3.6,.3),(47.9,2.2,-.4),(48.35,3.1,-.2)):
         p=np.array([28.1,7.15,z]); R=.036
-        for i in range(int(l/.42)): q=p+np.array([.12*math.exp(-i) +r.normal(0,.04),-.42,b*.12+r.normal(0,.07)]); q[0]=max(q[0],28.22); T.rope('timber',p,q,0,R,m=7,step=.14); p=q; R*=.80
+        for i in range(int(l/.42)): q=p+np.array([.12*math.exp(-i) +r.normal(0,.04),-.42,b*.12+r.normal(0,.07)]); q[0]=max(q[0],28.22); T.rope('char',p,q,0,R,m=7,step=.14); p=q; R*=.80
     P=T.Pile(27.4,46.4,31,50.4)
     for s in sorted([r.uniform(.12,.70) for _ in range(34)],reverse=True): x,z=28.7+abs(r.normal(0,.55)),48.75+r.normal(0,.55); z>47.2 and P.drop('front',x,z,(s*r.uniform(1,1.6),s*r.uniform(.55,.85),s),ground=-.05,n=3,rough=.04,chip=3)
     P=T.Pile(27.4,39.5,31,43.6)
@@ -186,7 +186,7 @@ def quarters(H):
     for i,(z,y) in enumerate(NICHE12): niche(z,y,.60,.80,GREEN if y>1 else MUST)
     for z,y in NICHE13: niche(z,y,.55,.84,MUST)
     # W12: the hammock still hangs by one end from the post, its other rope on the floor
-    T.rope('hemp',(54.35,2.35,4.5),(55.0,1.55,5.0),.04,.011); T.rope('hemp',(57.35,.98,6.75),(59.65,2.2,7.5),.05,.011)
+    T.rope('hemp',(54.35,2.35,4.45),(55.1,1.62,3.75),.04,.011); T.rope('hemp',(57.5,.03,4.0),(58.6,.03,4.3),0,.011); T.rope('hemp',(59.65,2.3,4.5),(59.62,1.7,4.46),0,.011)
     # W13: what was a bed: two sides, slats, all fallen in on itself
     for a,b in(((56.0,.24,17.35),(58.0,.10,17.45)),((55.9,.34,16.35),(57.9,.06,16.30))): T.beam('timber',a,b,.09,.16,r=.015,rough=.008)
     for i in range(9): x=56.1+i*.21; T.block('wood',(x+r.normal(0,.03),.13+.10*abs(math.sin(i*2.1)),16.85+r.normal(0,.08)),(.13,.025,1.0+r.normal(0,.1)),yaw=r.normal(0,13),pitch=r.normal(0,9),r=.005,n=2,chip=0)
@@ -260,7 +260,7 @@ def w16(H):
     for x in(7.02,7.18,7.34,7.50): T.beam('iron',(x,3.47,21.62),(x+.01,3.47,22.48),.022,.022,r=.005,n=2,chip=0,rough=.002)
     for x,z,l in((6.98,21.8,.9),(7.44,22.2,.6),(7.2,21.76,.4)):
         p=np.array([x,3.85,z]); R=.015
-        for i in range(int((l+.4)/.2)): q=p+np.array([r.normal(0,.025),-.2,r.normal(0,.025)]); T.rope('timber',p,q,0,R,m=5,step=.1); p=q; R*=.86
+        for i in range(int((l+.4)/.2)): q=p+np.array([r.normal(0,.025),-.2,r.normal(0,.025)]); T.rope('char',p,q,0,R,m=5,step=.1); p=q; R*=.86
 def w17(H):
     T=H.T; r=T.rng; earth(T,unary_union([sbox(3,6,12,12),sbox(6,12,9,18.3)]),seed=17); planks(T,3,6,12,12,2.972,miss=.08,holes=((10.9,7.0,.4),))
     for x0,x1 in((5.0,6.52),(6.55,8.16),(8.19,9.6)): T.block('stone',((x0+x1)/2,.855+r.normal(0,.008),9.1),(x1-x0,.30,3.04),r=.035,n=8,chip=3,rough=.018,yaw=r.normal(0,.4))

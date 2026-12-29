@@ -123,12 +123,12 @@ func passage() -> void:
 func goblins() -> void:
 	# G2: they watch through the slits. One light on a barrel, chalk for every party that passed
 	many([["wreck_2", 167.9, .02, 39.9, 40], ["wreck_5", 167.4, .02, 40.5, 75], ["wreck_6", 168.3, .02, 40.9, 15], ["wreck_3", 157.1, .02, 40.9, 100], ["leaves_flat", 159.0, .02, 36.6, 10], ["drift_c", 156.45, .0, 41.55, 180, 0, 0, .9], ["stool", 163.75, .02, 41.0, 20], ["arrows", 161.7, .02, 41.0, 0], ["bone_a", 164.3, .02, 40.5, 60], ["net_web_a", 156.35, 3.8, 35.95, 0], ["net_web_a", 169.1, 3.8, 41.6, 180]])
-	put("barrel", 161.4, .01, 41.15, 30, 0, 0, 1, true); put("lantern", 161.4, .88, 41.1, 20, 0, 0, .8); lamp(161.4, 1.22, 41.1, Color(1, .68, .36), 1.5, 5.2, true, .3); soft(162.75, 1.5, 42.2, .55, 4.5); soft(167.3, 1.5, 42.2, .35, 3.6); soft(158.2, 1.5, 42.2, .35, 3.6); ray(Vector3(159.7, F2 - .1, 38.6), Vector3(159.5, 0, 38.6), 5, 24, 5, 1.6)
+	put("barrel", 161.4, .01, 41.15, 30, 0, 0, 1, true); put("lantern", 161.4, .88, 41.1, 20, 0, 0, .8); lamp(161.4, 1.22, 41.1, Color(1, .68, .36), 1.5, 5.2, true, .3); soft(162.75, 1.5, 42.2, .55, 4.5); soft(167.3, 1.5, 42.2, .35, 3.6); soft(158.2, 1.5, 42.2, .35, 3.6); soft(166.4, 2.2, 38.2, .40, 5.5); ray(Vector3(159.7, F2 - .1, 38.6), Vector3(159.5, 0, 38.6), 5, 24, 5, 1.6)
 	# G3: five beds at the walls, one of them for the watch. Food, and the bowls of the others
 	many([["bed_a", 157.15, .02, 26.9, 8], ["bed_b", 158.95, .02, 26.5, 95], ["bed_c", 156.98, .02, 30.55, -4], ["bed_a", 160.7, .02, 26.75, 30, 0, 0, .95], ["bed_c", 160.75, .02, 32.3, 86, 0, 0, .95]])
 	for i in range(get_child_count() - 5, get_child_count()): shade(get_child(i), Vector3(2.3, 2.1, 1.9))
 	var h := put("haunch", 156.95, 2.63, 31.95, 30); shade(h, Vector3(.62, .55, .52), .25); var c := put("carcass", 157.25, .02, 32.55, 12, 0, 0, .9); shade(c, Vector3(.7, .62, .58), .2)
-	many([["brass_b", 159.32, .02, 28.45, 50], ["stew", 159.32, .10, 28.45, 0], ["bowl", 158.2, .02, 29.75, 0], ["bowl", 158.0, .02, 28.1, 70], ["bowl", 159.45, .02, 29.65, 20], ["bones_b", 158.3, .02, 30.45, 20], ["furniture_stack", 161.15, .02, 28.4, 90, 0, 0, .95], ["axe_b", 160.72, .06, 29.0, 30, 90], ["dagger", 160.15, .03, 32.05, 40, 90], ["sack_b", 159.3, .02, 32.6, 5], ["basket", 158.4, .02, 32.7, 30], ["bone_a", 157.6, .03, 32.2, 80], ["rushes", 158.9, .012, 31.2, 20], ["deer_skull", 156.6, 1.42, 29.3, 90, -8]])
+	many([["brass_b", 159.32, .02, 28.45, 50], ["stew", 159.32, .10, 28.45, 0], ["bowl", 158.2, .02, 29.75, 0], ["bowl", 158.0, .02, 28.1, 70], ["bowl", 159.45, .02, 29.65, 20], ["bowl", 157.55, .02, 31.45, 50], ["bowl", 160.15, .02, 31.75, 10], ["bones_b", 158.3, .02, 30.45, 20], ["furniture_stack", 161.15, .02, 28.4, 90, 0, 0, .95], ["axe_b", 160.72, .06, 29.0, 30, 90], ["dagger", 160.15, .03, 32.05, 40, 90], ["sack_b", 159.3, .02, 32.6, 5], ["basket", 158.4, .02, 32.7, 30], ["bone_a", 157.6, .03, 32.2, 80], ["rushes", 158.9, .012, 31.2, 20], ["deer_skull", 156.6, 1.42, 29.3, 90, -8]])
 	for i in 7: put("bowl", 159.72 + .005 * sin(i * 3.0), .02 + .036 * i, 28.02 + .006 * cos(i * 5.0), i * 50)
 	for i in 6: put("bowl", 160.02 + .006 * cos(i * 3.0), .02 + .036 * i, 28.2 + .005 * sin(i * 4.0), 20 + i * 70)
 	for i in 5: put("bowl", 159.86 + .005 * sin(i * 2.0), .02 + .036 * i, 27.74 + .005 * cos(i * 3.0), 40 + i * 33)
@@ -185,9 +185,9 @@ func ghosts() -> void:
 
 # ------------------------------------------------ G6, G7
 func empty_rooms() -> void:
-	put("wreck_1", 167.6, .02, 63.8, 210); ray(Vector3(165.9, F2 - .08, 63.52), Vector3(166.2, 0, 63.5), 9, 26, 5.5, 2.0); soft(166.0, 2.4, 63.5, .30, 5.5); many([["leaves_flat", 162.9, .02, 66.6, 0], ["net_web_a", 162.1, 3.8, 60.45, 0], ["net_web_b", 169.1, 3.8, 67.1, 180]])
+	many([["stool", 166.4, .20, 63.5, 210, 0, 92], ["wreck_7", 166.0, .02, 63.0, 40], ["wreck_7", 167.0, .02, 63.9, 110], ["wreck_6", 166.9, .02, 62.9, 160, 0, 0, .7]]); ray(Vector3(166.2, F2 - .08, 63.52), Vector3(166.4, 0, 63.5), 20, 24, 7, 3.0); soft(166.0, 2.4, 63.5, .55, 6.0); many([["leaves_flat", 162.9, .02, 66.6, 0], ["net_web_a", 162.1, 3.8, 60.45, 0], ["net_web_b", 169.1, 3.8, 67.1, 180]])
 	read(165.0, 1.5, 67.1, "Three rows of hooks for keys, a number under each. One to thirty-nine. All the keys are gone. Whoever came first knew what he wanted.", "Look: E")
-	var k := put("trinkets", 167.62, .30, 64.02, 0, 0, 80, .30); find(167.6, .35, 63.9, "key_17", 1, "Under the chair: a key with the number 17. It fits nothing up here.", k)
+	var k := put("trinkets", 166.75, .035, 63.30, 0, 88, 0, .30); find(166.75, .1, 63.3, "key_17", 1, "Beside the broken stool: a key with the number 17. It fits nothing up here.", k)
 	many([["pot_a", 156.6, 1.03, 61.0, 40, 0, 0, .8], ["sack_b", 157.7, .02, 60.9, 200, 0, 0, .8], ["jug_a", 157.2, .02, 62.1, 20, 85], ["moss_a", 156.55, 1.58, 61.9, 0], ["moss_a", 156.6, .48, 60.8, 50], ["wreck_4", 158.9, .02, 60.75, 80], ["net_web_a", 156.4, 3.8, 60.4, 0]]); scrawl("gate_stock", 158.0, 1.75, 62.66, Vector3(0, 0, -1), .62, .62, WHITE, .8, .06); soft(159.4, 1.9, 61.5, .35, 3.6); read(158.0, 1.7, 62.6, "A stock list in chalk. Somebody ended every line with a careful zero.", "Read: E")
 	soft(159.0, 3.6, 65.0, .7, 5.0); many([["leaves_flat", 157.6, .02, 66.6, 30], ["rat", 160.9, .02, 66.7, 40]])
 
@@ -254,6 +254,7 @@ func floor_tick(dt: float) -> void:
 		if not floor_said and Vector2(p.x - 161.05, p.z - 54.65).length() < 2.6: floor_said = true; say("The boards are black and soft here. They give a little before you step on them.")
 func floor_break() -> void:
 	main.flags["gate_floor"] = true; floor_gone = true; floor_body.queue_free(); floor_node.queue_free(); Sfx.at(main, "break_wood", floor_node.global_position, 5, .8); player.shake += .6; Fx.burst(main, floor_node.global_position, Vector3.UP, "dust"); Fx.burst(main, floor_node.global_position + Vector3(0, -1, 0), Vector3.DOWN, "dust")
+	get_tree().create_timer(1.15).timeout.connect(func() -> void: if player and player.global_position.y < 2.0 and player.hp > 0: player.hurt(9, Vector3.UP, "fall", null))
 	for i in 5: var b := loose(["wreck_5", "wreck_6", "wreck_7", "wreck_5", "wreck_7"][i], 160.6 + i * .22, F2 - .1, 54.1 + .25 * i, 80 + i * 20, 3, "wood", 9); b.sleeping = false; b.angular_velocity = Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)); b.linear_velocity = Vector3(0, -1.5, 0)
 
 # ------------------------------------------------ G10
@@ -284,9 +285,9 @@ func wasp_room() -> void:
 
 # ------------------------------------------------ G12
 func old_camp() -> void:
-	many([["furniture_stack", 157.3, F2 + .02, 33.2, 20], ["furniture_stack", 157.9, F2 + .02, 32.3, 100, 0, 0, .9], ["furniture_stack", 167.9, F2 + .02, 33.3, 200], ["wreck_1", 164.6, F2 + .02, 30.6, 30], ["axe_a", 160.9, F2 + .40, 32.6, 10, 145], ["stump", 160.95, F2 + .0, 32.7, 0, 0, 0, .55], ["wreck_7", 161.6, F2 + .02, 32.3, 60], ["wreck_5", 160.3, F2 + .02, 33.1, 130], ["bones_b", 160.9, F2 + .02, 29.6, 40], ["leaves_flat", 166.6, F2 + .01, 28.4, 0], ["drift_c", 169.0, F2, 26.0, 180], ["drift_a", 158.6, F2, 25.88, 0], ["net_web_a", 156.4, RF - .4, 25.9, 0], ["net_web_a", 169.1, RF - .4, 34.1, 180]])
+	many([["furniture_stack", 157.3, F2 + .02, 33.2, 20], ["furniture_stack", 157.9, F2 + .02, 32.3, 100, 0, 0, .9], ["furniture_stack", 167.9, F2 + .02, 33.3, 200], ["axe_a", 160.9, F2 + .40, 32.6, 10, 145], ["stump", 160.95, F2 + .0, 32.7, 0, 0, 0, .55], ["wreck_7", 161.6, F2 + .02, 32.3, 60], ["wreck_5", 160.3, F2 + .02, 33.1, 130], ["bones_b", 160.9, F2 + .02, 29.6, 40], ["leaves_flat", 166.6, F2 + .01, 28.4, 0], ["drift_c", 169.0, F2, 26.0, 180], ["drift_a", 158.6, F2, 25.88, 0], ["net_web_a", 156.4, RF - .4, 25.9, 0], ["net_web_a", 169.1, RF - .4, 34.1, 180]])
 	for q: Array in [[161.4, 31.4, 20], [163.6, 32.4, -30], [162.6, 28.9, 80], [165.2, 33.3, -20]]: flat("feet", q[0], F2 + .025, q[1], 1.5, Color(.42, .40, .36, .8), q[2], .03)
-	soft(168.6, F2 + 1.5, 30.0, .4, 4.5, SUNC); soft(156.9, F2 + 1.5, 30.0, .4, 4.5); read(159.9, F2 + .1, 30.4, "Their first fire. Too near the roof, too easy to see from the road. They learned, and moved down.", "Look: E"); read(160.9, F2 + .4, 32.6, "Tables, chairs, a cradle. All cut to the same length.", "Look: E")
+	soft(168.2, F2 + 1.6, 30.0, .75, 5.5, SUNC); soft(157.4, F2 + 1.6, 30.0, .6, 5.5); soft(161.2, F2 + 2.5, 30.4, .5, 6.0); read(159.9, F2 + .1, 30.4, "Their first fire. Too near the roof, too easy to see from the road. They learned, and moved down.", "Look: E"); read(160.9, F2 + .4, 32.6, "Tables, chairs, a cradle. All cut to the same length.", "Look: E")
 
 # ------------------------------------------------ E1
 func roof() -> void:
@@ -294,8 +295,8 @@ func roof() -> void:
 	flat("game", 169.7, RF + .432, 33.1, .44, Color(.05, .045, .04), 12); read(169.7, RF + .5, 33.1, "A mill board, scratched into the slab by some guard on a long watch. The pebbles are still on it. White was losing.", "Look: E")
 	for q: Array in [[.18, .18, 0], [-.18, 0, 0], [0, -.12, 1], [.06, .18, 1], [-.12, .12, 0]]: put("stone_e", 169.7 + q[0], RF + .42, 33.1 + q[1], q[0] * 900, 0, 0, .035 if q[2] == 0 else .04)
 	many([["drift_a", 155.35, RF, 44.0, 90], ["drift_b", 155.35, RF, 52.4, 90], ["leaves_flat", 158.0, RF + .02, 47.0, 0], ["leaves_flat", 164.0, RF + .02, 40.0, 40], ["leaves_flat", 167.0, RF + .02, 58.0, 90], ["weed_0", 155.6, RF, 48.2, 0, 0, 0, .8], ["fern_a", 170.0, RF, 39.9, 0, 0, 0, .9], ["moss_a", 162.8, RF + .01, 47.4, 0, 0, 0, 2.0], ["rag_c", 170.24, RF + 2.35, 46.62, 60, 0, 0, 1.4], ["arrows", 168.8, RF + .02, 42.2, 80], ["bones_b", 166.0, RF + .02, 66.6, 0]])
-	for q: Array in [[154.75, 9.28, 41.6, 80], [154.8, 9.28, 42.0, 100], [154.75, 10.22, 45.0, 60], [170.75, 10.22, 53.0, -70], [154.8, 9.28, 49.0, 90], [170.7, 9.28, 60.4, -100]]:
-		bird(Vector3(q[0], q[1], q[2]), Color(.20, .21, .235), 1.15, [Vector3(q[0] - 6, 13.5, q[2] + 3), Vector3(140, 20, q[2] - 6), Vector3(118, 34, 20)]); birds[-1].n.rotation_degrees.y = q[3]
+	for q: Array in [[154.75, 10.24, 45.9, 80], [154.8, 10.24, 46.25, 100], [154.75, 10.24, 45.0, 60], [170.75, 10.22, 53.0, -70], [154.8, 9.28, 49.0, 90], [170.7, 9.28, 60.4, -100]]:
+		bird(Vector3(q[0], q[1], q[2]), Color(.050, .056, .070), 1.0, [Vector3(q[0] - 6, 13.5, q[2] + 3), Vector3(140, 20, q[2] - 6), Vector3(118, 34, 20)]); birds[-1].n.rotation_degrees.y = q[3]
 	near(159.5, RF + .1, 44.0, 6.5, func() -> void: scare(4, 5)); near(168, RF + .1, 57.0, 5.0, func() -> void: scare(4, 6)); sound("wind_forest", 163, RF + 3, 46, -12, 26)
 
 # ------------------------------------------------ the two breaches

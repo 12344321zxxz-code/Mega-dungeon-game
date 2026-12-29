@@ -77,7 +77,7 @@ class H:
     @classmethod
     def skip(k,ax,where,c,w,h,r=0.,wid=.32,tol=.3): return frames.skip(ax,where,c,w,h,r,wid,tol)
 BANDS=[]        # (test(point,normal), y0, y1, offset, crack): the binding rope, carved band around a room
-ZONES=dict(gate=(150,999),east=(84,150),west=(-99,84)); X=(-999,999)
+ZONES=dict(gate=(153.6,999),east=(84,153.6),west=(-99,84)); X=(-999,999)
 def lay(mat,m,k):
     for n,o,u,v,q in patches(mat,m,k):
         x0,y0,x1,y1=q.bounds; c=np.array(q.representative_point().coords[0]); p=o+c[0]*u+c[1]*v+.03*n

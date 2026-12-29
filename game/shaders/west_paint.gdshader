@@ -9,7 +9,7 @@ uniform sampler2D grime_d:source_color,filter_linear_mipmap,repeat_enable; unifo
 uniform vec3 tone_a=vec3(.30,.31,.315); uniform vec3 tone_b=vec3(.32,.31,.29); uniform vec3 tone_c=vec3(.21,.225,.24);
 uniform float scale_m=1.5; uniform float damp=.8; uniform float damp_h=1.0; uniform float dust=.5; uniform float moss=.0; uniform float along=0.; uniform float metal=0.; uniform float feet=0.; uniform float bump_k=1.; uniform float own_colour=0.; uniform float ember=0.;
 uniform int paint=0; // 1 night sky with stars, 2 red and gold in carving, 3 red ruled lines on lime, 4 red field
-uniform vec3 paint_a=vec3(.085,.135,.080); uniform vec3 paint_b=vec3(.30,.195,.055); uniform float left_=.50; uniform float paint_k=1.; uniform vec4 paint_box=vec4(-999.,999.,-999.,999.); // x0,x1,z0,z1
+uniform vec3 paint_a=vec3(.150,.215,.130); uniform vec3 paint_b=vec3(.42,.285,.090); uniform float left_=.43; uniform float paint_k=1.; uniform vec4 paint_box=vec4(-999.,999.,-999.,999.); // x0,x1,z0,z1
 uniform vec4 soot[12]; uniform int soot_n=0;
 varying vec3 wp; varying vec3 wn;
 #include "gi.gdshaderinc"

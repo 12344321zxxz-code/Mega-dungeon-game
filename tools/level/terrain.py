@@ -56,7 +56,7 @@ def main():
     gate=(X2>150)&(X2<175)&(Z2>10)&(Z2<83); ground=np.where(gate,ground*.4,ground); ground=np.where((X2>155.2)&(X2<170.4)&(Z2>24.8)&(Z2<68.2),-.35,ground)
     # cliff: which height does the rock face have at a distance from the floor edge
     base=np.where(d2>0,2.15*d2,0); trail=[(*seg_field(P,X2,Z2),w) for P,w in [(TRAIL,1.25),(TRAIL2,1.15)]+[(P,1.1) for P in RAMPS]]
-    print('2d',round(time.time()-t0)); verts=0; out=[]
+    print('2d',round(time.time()-t0)); np.save('/tmp/hc.npy',np.stack([X2,Z2,d2])); verts=0; out=[]
     warp=vnoise(sh,(5/R,9/R,9/R),7,3); fine=vnoise(sh,(1.6/R,3.2/R,3.2/R),8,2); bed=vnoise((sh[0],1,1),(2.2/R,1,1),9,2); print('noise',round(time.time()-t0))
     V=np.empty(sh,np.float32); cr=vnoise(sh[1:],(3.2/R,3.2/R),12,2); cr=np.clip(np.abs(cr)*-3.2+.75,-.35,1.)          # upright cracks and buttresses
     top=60+5*n3+2*n1
@@ -67,14 +67,17 @@ def main():
     big,small=seeds(5.8,1.9,5,.8),seeds(2.1,1.6,6,.5)
     def cell(T,M,y):
         t,p,h,tl,size,st=T; q=np.stack([X2[M]+n1[M]*1.2,(y+.35*X2[M]+.2*Z2[M]+n1[M]*.8)/st,Z2[M]+n3[M]*1.4],1)/size; d,i=t.query(q,k=2,workers=-1); return h[i[:,0]]+((q-p[i[:,0]])*tl[i[:,0]]).sum(1),d[:,1]-d[:,0]
+    # the walls follow the height lines of the maps (contours.py); outside the gate, beyond the maps, an even slope
+    import contours; ed=F&~ND.binary_erosion(F); ej,ei=np.where(ed); ek=(ei*G+X0<186); edge=np.stack([ei[ek]*G+X0,ej[ek]*G+Z0],1)[::3]; hc=contours.height(X2,Z2,edge); wb=np.clip((X2-168)/14,0,1); wb=wb*wb*(3-2*wb)
+    d3=np.where(d2<=0,d2,np.maximum(hc,.6*np.clip(d2,0,3))/2.15*(1-wb)+d2*wb); old=0.
     for i,y in enumerate(ys):
         # beds of limestone: hard bands stand forward, soft bands sit back
-        per=8.3; q_=y+3.4*n3+1.3*n1; ph=(q_/per)%1.; amp=np.clip(.55+.55*n1+.3*n3,.12,1); band=np.where(ph<.72,ph/.72*.35,.35+(ph-.72)/.28*.65); hq=(np.floor(q_/per)+ph*(1-amp)+band*amp)*per-(q_-y)
-        dy=d2-np.maximum(hq,0)/2.15 # >0 inside rock at this height, before noise
+        per=8.3; q_=y+3.4*n3+1.3*n1; ph=(q_/per)%1.; amp=np.clip(.12+.5*n1+.4*n3,0,.55); band=np.where(ph<.72,ph/.72*.35,.35+(ph-.72)/.28*.65); hq=(np.floor(q_/per)+ph*(1-amp)+band*amp)*per-(q_-y)
+        dy=d3-np.maximum(hq,0)/2.15 # >0 inside rock at this height, before noise
         rough=np.clip(y/6,0.15,1); low=np.clip(1-seg_field(TRAIL[:4],X2,Z2)[0]/3.2,0,1) if i==0 else low   # no buttress on the first steps of the trail
-        rock=low*(2.2 if y>-.5 else 0)-(dy*.9)+(warp[i]*.55+fine[i]*.20+bed[i,0,0]*.35+cr*.30)*rough      # negative = solid
-        M=(np.abs(rock)<3.4)&(d2>-6)&(d2<40)
-        if M.any() and y>-1: a_,ea=cell(big,M,y); b_,eb=cell(small,M,y); rock[M]+=(-np.clip(a_,-1.8,1.8)*1.55-b_*.36+np.clip(1-ea/.12,0,1)**2*1.1+np.clip(1-eb/.10,0,1)**2*.22)*rough
+        rock=low*(2.2 if y>-.5 else 0)-(dy*.9)+(warp[i]*.55+fine[i]*.20+cr*.30)*rough      # negative = solid
+        M=(np.abs(rock)<3.4)&(d2>-6)&(d2<46)
+        if M.any() and y>-1: a_,ea=cell(big,M,y); b_,eb=cell(small,M,y); rock[M]+=(-np.clip(a_,-1.8,1.8)*1.9-b_*.36+np.clip(1-ea/.12,0,1)**2*1.1+np.clip(1-eb/.10,0,1)**2*.22)*rough
         g=y-ground
         v=smin(rock,g,.5)
         v=smax(v,(y-top)*.7,3.)
@@ -108,6 +111,7 @@ def main():
     print('carved',round(time.time()-t0)); np.save('/tmp/V.npy',V.astype(np.float16)) if os.environ.get('SAVE') else None
     # ---------- mesh by chunks, near (0.4 m) and far (0.8 m); plus a blocker sunk 1 m into the rock, which tells the engine what is hidden
     gg=lambda q:ND.map_coordinates(D,[(q[:,2]-Z0)/G,(q[:,0]-X0)/G],order=1)
+    full=V
     def mesh(V,R,C,file,iso=0.,over=0):
         sh=V.shape; meta=[]; blob=bytearray(); tri=0
         for a in range(0,sh[0]-1,C*3):
@@ -118,13 +122,16 @@ def main():
                     P,Fc,N,_=measure.marching_cubes(v,iso,gradient_direction='ascent'); cen=P[Fc].mean(1)+lo
                     keep=(cen[:,0]>=a)&(cen[:,0]<a+C*3)&(cen[:,1]>=b-over)&(cen[:,1]<b+C+over)&(cen[:,2]>=c_-over)&(cen[:,2]<c_+C+over); Fc=Fc[keep]
                     if not len(Fc): continue
-                    gr=np.stack(np.gradient(ND.gaussian_filter(v,.8)),-1); N=np.stack([ND.map_coordinates(gr[...,k],P.T,order=1) for k in range(3)],-1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
+                    if over:                                                                    # the coarse rock keeps the light and shade of the fine one
+                        q=(P+lo)*2; l0=np.maximum(np.floor(q.min(0)).astype(int)-3,0); h0=np.minimum(np.ceil(q.max(0)).astype(int)+4,full.shape); fv=ND.gaussian_filter(full[l0[0]:h0[0],l0[1]:h0[1],l0[2]:h0[2]],.9); gr=np.stack(np.gradient(fv),-1); N=np.stack([ND.map_coordinates(gr[...,k],(q-l0).T,order=1,mode='nearest') for k in range(3)],-1)
+                    else: gr=np.stack(np.gradient(ND.gaussian_filter(v,.8)),-1); N=np.stack([ND.map_coordinates(gr[...,k],P.T,order=1) for k in range(3)],-1)
+                    N=N; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
                     P=(P+lo)*R+[Y0,Z0,X0]; w=P[:,[2,0,1]]; n=N[:,[2,0,1]]; vis=~((gg(w)>38)|((w[:,1]<-7))); Fc=Fc[vis[Fc].all(1)]
                     if not len(Fc): continue
                     u,inv=np.unique(Fc,return_inverse=True); w=w[u].astype(np.float32); n=n[u].astype(np.float32); w-=n*(.16 if over else 0); Fc=inv.reshape(-1,3)[:,::-1].astype(np.uint32)
                     meta.append(dict(nv=len(w),ni=int(Fc.size),o=len(blob),lv=a//(C*3),cx=(c_+C/2)*R+X0,cz=(b+C/2)*R+Z0,lo=w.min(0).tolist(),hi=w.max(0).tolist())); blob+=w.tobytes()+n.tobytes()+Fc.tobytes(); tri+=len(Fc)
         open(f'{OUT}/{file}.bin','wb').write(blob); json.dump(meta,open(f'{OUT}/{file}.json','w')); print(file,'chunks',len(meta),'tris',tri,round(time.time()-t0),'s')
-    mesh(V,R,50,'terrain'); mesh(ND.gaussian_filter(V,.7)[::2,::2,::2],R*2,25,'terrain_far',0.,1); deep=ND.maximum_filter(V,7)[::5,::5,::5]; mesh(deep,R*5,10,'blocker',0.)
+    mesh(V,R,50,'terrain'); mesh(ND.gaussian_filter(V,.45)[::2,::2,::2],R*2,25,'terrain_far',0.,1); deep=ND.maximum_filter(V,7)[::5,::5,::5]; mesh(deep,R*5,10,'blocker',0.)
     # height of the open ground, for plants and props (metres, 0.5 m grid)
     H=np.full(sh[1:],np.nan,np.float32); air=V>0; colm=np.argmax(~air[::-1],0); H=ys[len(ys)-1-colm]; i=np.clip(len(ys)-1-colm,0,len(ys)-2); v0=np.take_along_axis(V,i[None],0)[0]; v1=np.take_along_axis(V,i[None]+1,0)[0]; H=H+np.clip(v0/(v0-v1+1e-9),0,1)*R
     H.astype(np.float32).tofile(f'{OUT}/height.bin'); json.dump(dict(x0=X0,z0=Z0,r=R,nx=sh[2],nz=sh[1]),open(f'{OUT}/height.json','w')); d2.astype(np.float32).tofile(f'{OUT}/edge.bin')

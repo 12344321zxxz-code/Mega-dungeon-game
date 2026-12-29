@@ -2,7 +2,7 @@ extends Zone
 ## East canyon, E2 to E17. Colour ideas: E5 red glow; E9 mosaic and sunlight; E10-E12 no colour at all; E13 wine red, copper and blue between dry grass.
 const UP := Vector3.UP
 var t := 0.0; var lk := 1.0 # what is left of the lantern (E11)
-var flame_chalk: Array[Decal] = []; var chalk := 0.0; var hinted := false
+var flame_chalk: Array[Decal] = []; var chalk := 0.0; var chalk_glow: OmniLight3D; var hinted := false
 var beetle: Mob; var red: OmniLight3D; var red_far: Array[Light3D] = []; var fed := 0.0
 var six: Array[Mob] = []; var up := false; var left_at := -1.0; var breath_t := 0.0; var unease_t := 6.0; var cold := 0.0; var trap_t := 0.0; var signs: Array[Decal] = []; var signs_e: Array[float] = []; var ceno: OmniLight3D
 var coal: Mob; var coal_spot := {}; var coal_clip := ""; var coal_until := 0.0; var coal_fed := 0.0
@@ -60,7 +60,8 @@ func rooms_north() -> void:
 	many([["drift_b", 137.6, .0, 14.5, -120], ["drift_a", 131.2, .0, 9.35, 0], ["drift_c", 129.4, .0, 14.6, 90], ["leaves_flat", 133.5, .015, 16.8, 20], ["leaves_flat", 134.7, .015, 13.9, 130], ["leaves_flat", 131.0, .015, 12.6, 240], ["branch_b", 137.1, .01, 12.9, 30], ["bark_a", 130.2, .02, 13.8, 70], ["torch_dead", 129.6, .03, 11.9, 80], ["dry_1", 137.5, 0, 9.6], ["dry_0", 137.2, 0, 9.9, 90]])
 	sc("east_nothing", 129.05, 1.62, 13.2, Vector3.RIGHT, 1.30, .56, Color(.05, .047, .042), .9)
 	beam(Vector3(133.7, 2.3, 18.3), Vector3(133.3, .0, 11.6), Color(.74, .84, 1), 2.0, 27, 11, 1.2)
-	flame_chalk.append(leaf_on_wall(sc("east_verse_flame", 129.05, 1.58, 10.95, Vector3.RIGHT, 2.35, .81, Color(1, .42, .14), .0, .001), .7))
+	flame_chalk.append(leaf_on_wall(sc("east_verse_flame", 129.05, 1.58, 10.95, Vector3.RIGHT, 3.1, 1.07, Color(1, .42, .14), .0, .001), .7))
+	chalk_glow = lamp(129.75, 1.6, 10.95, Color(1, .36, .10), 0.0, 3.2)
 	read(129.2, 1.6, 13.2, "Charcoal, block letters: \"Nothing here. We looked twice, with two lanterns.\"")
 	var fc := read(129.2, 1.6, 10.9, "", "Read: E", 3.2); fc.erase("text"); fc.hint = ""; fc.call = read_flame.bind(fc); set_meta("fc", fc)
 	sound("wind_tunnel_far", 133.5, 1.5, 17.0, -14, 12)
@@ -84,16 +85,17 @@ func rooms_north() -> void:
 	var ch := MeshInstance3D.new(); var cm := CapsuleMesh.new(); cm.radius = .009; cm.height = .075; ch.mesh = cm; ch.position = Vector3(143.55, .028, 1.05); ch.rotation_degrees = Vector3(90, 40, 0); var cs := ShaderMaterial.new(); cs.shader = load("res://shaders/prop.gdshader"); cs.set_shader_parameter("tint", Vector3(.72, .40, .28)); cs.set_shader_parameter("noise_t", World.make_noise()); ch.material_override = cs; add_child(ch)
 	find(143.55, .1, 1.05, "flame_chalk", 1, "A stub of chalk. It leaves no mark that you can see, but it is warm, as if someone had just put it down.", ch)
 	find(142.0, .3, .7, "food", 1, "Hard bread in waxed cloth. The mice gave up on it.")
-	beam(Vector3(147.55, 5.0, 1.75), Vector3(147.0, 0, 2.5), Color(.72, .84, 1), 5.5, 13, 7.5, 3.0); lamp(146.6, 1.2, 2.8, Color(.66, .78, 1), .55, 5.5)
+	beam(Vector3(147.55, 5.0, 1.75), Vector3(147.0, 0, 2.5), Color(.72, .84, 1), 2.6, 13, 7.5, 5.0); lamp(146.6, 1.2, 2.8, Color(.66, .78, 1), .55, 5.5)
 	var sky := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(1.2, 2.4); pm.flip_faces = true; sky.mesh = pm; sky.position = Vector3(147.5, 5.45, 1.8); var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(.55, .68, .85); sm.cull_mode = BaseMaterial3D.CULL_DISABLED; sky.material_override = sm; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sky)
 	# E5: it eats
 	var old := world.get_node_or_null("fire_beetle"); if old: old.visible = false
 	put("east_kid", 122.35, .02, 5.35, 200); beetle = mob("beetle_ember", 122.45, .06, 5.95, 180, true); beetle.model.scale = Vector3.ONE * 1.75
-	for mi: MeshInstance3D in beetle.model.find_children("*", "MeshInstance3D", true, false): for i in mi.mesh.get_surface_count(): var s: ShaderMaterial = mi.get_surface_override_material(i); if s: s.set_shader_parameter("emi_k", .42)
+	for mi: MeshInstance3D in beetle.model.find_children("*", "MeshInstance3D", true, false): for i in mi.mesh.get_surface_count(): var s: ShaderMaterial = mi.get_surface_override_material(i); if s and float(s.get_shader_parameter("emi_k") if s.get_shader_parameter("emi_k") != null else 0.0) > 0: s.set_shader_parameter("emi", ember_tex()); s.set_shader_parameter("emi_k", 2.2) # the glands have no picture of their own and would shine white
 	red = OmniLight3D.new(); red.light_color = Color(1, .12, .045); red.light_energy = 2.3; red.omni_range = 9.5; red.omni_attenuation = 1.55; red.shadow_enabled = true; red.shadow_caster_mask = 1 | 4; red.light_size = .12; red.position = Vector3(0, .62, 0); red.light_volumetric_fog_energy = .8; red.distance_fade_enabled = true; red.distance_fade_begin = 26; red.distance_fade_length = 8; beetle.add_child(red)
-	red_far = [lamp(130.4, .9, 7.7, Color(1, .10, .04), .55, 3.4, true, .1), beam(Vector3(128.2, 1.0, 7.45), Vector3(138, .8, 7.3), Color(1, .10, .04), 1.5, 15, 11, .6)]
+	red_far = [lamp(130.35, .95, 7.9, Color(1, .10, .04), 1.8, 5.0, true, .1), beam(Vector3(128.2, 1.0, 7.45), Vector3(138, .8, 7.3), Color(1, .10, .04), 1.5, 15, 11, .6)]
 	many([["bones_b", 121.0, .02, 9.8, 60, 0, 0, .7], ["bone_b", 124.6, .02, 4.0, 20, 0, 0, .7], ["haunch", 121.6, .10, 6.5, 40, 86, 0, .55]]); sound("beetle_ember_idle", 122.5, .4, 5.8, -16, 13)
 
+func ember_tex() -> Texture2D: var im := Image.create_empty(4, 4, false, Image.FORMAT_RGB8); im.fill(Color(1, .30, .10)); return ImageTexture.create_from_image(im)
 func ooze(m: MeshInstance3D) -> void: for i in m.mesh.get_surface_count(): m.set_surface_override_material(i, slime_mat)
 func read_flame(d: Dictionary) -> void:
 	if chalk > .5: say("Letters of dull fire: \"R. What I owe you sleeps two floors down, past the cells where the novices pray. The wasps in there are not in the price. M.\"", 9); d.hint = "Read: E"; main.flags["flame_message"] = true
@@ -242,8 +244,9 @@ func deer_make() -> void:
 	for q: Array in [[114.5, 51.6, 200.0, 1.0], [116.8, 53.0, 250.0, .94], [112.6, 53.4, 120.0, .86]]:
 		var g := Lib.inst("east_deer", Vector3(q[0], -.03, q[1]), q[2], q[3]); var src := g.mesh.surface_get_material(0) as ShaderMaterial; var s := ShaderMaterial.new(); s.shader = load("res://shaders/east_deer.gdshader"); s.set_shader_parameter("tex", src.get_shader_parameter("tex")); s.set_shader_parameter("nrm", src.get_shader_parameter("nrm")); g.material_override = s; g.visibility_range_end = 95; g.extra_cull_margin = .6; add_child(g); does.append({"n": g, "graze": 1.0, "want": 1.0, "next": randf_range(1, 6), "sp": 0.0, "ph": randf() * 6})
 func deer_tick(dt: float) -> void:
+	does = does.filter(func(q: Dictionary) -> bool: return is_instance_valid(q.n) and not (q.n as Node).is_queued_for_deletion())
 	for d: Dictionary in does:
-		var n: MeshInstance3D = d.n; if not is_instance_valid(n): continue
+		var n: MeshInstance3D = d.n
 		d.next -= dt; var far := 99.0; if player: far = player.global_position.distance_to(n.global_position)
 		if not deer_run and far < 34 and d.want > 0 and randf() < dt * .5: d.want = 0.0; d.next = randf_range(3, 6)
 		elif d.next < 0: d.want = 0.0 if d.want > .5 else 1.0; d.next = randf_range(4, 9) if d.want > .5 else randf_range(1.5, 3)
@@ -270,11 +273,11 @@ func tick(dt: float) -> void:
 		var dark := not lamp_on(); chalk = move_toward(chalk, 1.0 if dark else 0.0, dt * (.5 if dark else 1.6) if player else 1.0)
 		var fc: Dictionary = get_meta("fc"); fc.hint = "Read: E" if chalk > .5 else ""
 		if player and not hinted and not dark and inbox(p, 129, 0, 9, 134, 4, 15): hinted = true; say("Along the edge of your lantern's light the wall seems warm. The lantern is too bright to be sure.", 6)
-	for d in flame_chalk: var fl := .85 + .15 * sin(t * 1.7) * sin(t * 2.9); d.emission_energy = chalk * chalk * 2.6 * fl; d.visible = chalk > .01
+	for d in flame_chalk: var fl := .85 + .15 * sin(t * 1.7) * sin(t * 2.9); d.emission_energy = chalk * chalk * 2.6 * fl; d.visible = chalk > .01; chalk_glow.light_energy = chalk * chalk * .30 * fl
 	# E5
 	if is_instance_valid(beetle):
 		var alive := beetle.state != "dead"; red.light_energy = move_toward(red.light_energy, 2.3 * (.86 + .14 * sin(t * 2.1) * sin(t * 1.3)) if alive else .5, dt * 2)
-		for i in red_far.size(): var q := red_far[i]; var e: float = [.55, 1.5][i] * (1.0 if alive else .15) * (1.0 if beetle.global_position.x < 126.5 else .5); q.light_energy = e * (.86 + .14 * sin(t * 2.1) * sin(t * 1.3))
+		for i in red_far.size(): var q := red_far[i]; var e: float = [1.8, 1.5][i] * (1.0 if alive else .15) * (1.0 if beetle.global_position.x < 126.5 else .5); q.light_energy = e * (.86 + .14 * sin(t * 2.1) * sin(t * 1.3))
 		if alive and beetle.peaceful:
 			beetle.model.position.z = .05 * sin(t * 5.0) * float(fmod(t, 5) < 3.4); beetle.model.rotation.x = .10 * absf(sin(t * 5.0)) * float(fmod(t, 5) < 3.4)
 			if player: var d := p.distance_to(beetle.global_position); if d < 3.1 or (d < 7 and player.noise > 8 and p.x < 127): beetle.peaceful = false; beetle.hostile = true; beetle.last_seen = player.global_position; beetle.voice("alert", 2); beetle.go("chase"); beetle.model.rotation.x = 0

@@ -53,7 +53,7 @@ def battlements(K,m):
         y=low; k=0
         while y<2.1:
             a,e=c-h-k*q.uniform(.22,.46),c+h+k*q.uniform(.22,.46); t=RF+y; G.append({'w':b(x0-1,t,a,x0+.6,RF+3,e),'e':b(x1-.6,t,a,x1+1,RF+3,e),'s':b(a,t,z1-.6,e,RF+3,z1+1),'n':b(a,t,z0-1,e,RF+3,z0+.6)}[side]); y+=q.uniform(.30,.42); k+=1
-    return m+(par-K.U(cr)-K.U(G))
+    return m+(par-K.U(cr))-K.U(G)
 _c={}
 def cut(mat,m,k=None):
     if mat not in('gate','beam','boards'): return m

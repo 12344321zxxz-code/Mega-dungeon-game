@@ -12,7 +12,7 @@ func own_looks() -> void:
 	var own := {}; for q: Array in [["earth", Vector3(.225, .195, .155), Vector3(.235, .20, .155), Vector3(.17, .15, .125)], ["wood", Vector3(.30, .30, .295), Vector3(.28, .265, .245), Vector3(.20, .20, .20)], ["timber", Vector3(.27, .27, .27), Vector3(.26, .25, .235), Vector3(.21, .21, .21)]]:
 		var s := (world.mat_of(q[0]) as ShaderMaterial).duplicate() as ShaderMaterial; own[q[0]] = s
 		for i in 3: s.set_shader_parameter("tone_" + "abc"[i], q[i + 1])
-	(own.earth as ShaderMaterial).set_shader_parameter("damp", .55)
+	(own.earth as ShaderMaterial).set_shader_parameter("damp", .55); own.front = (world.mat_of("front") as ShaderMaterial).duplicate(); (own.front as ShaderMaterial).set_shader_parameter("moss", .62)
 	for n in world.get_children():
 		if n is MeshInstance3D and (str(n.name).begins_with("built_base") or str(n.name).begins_with("built_prison")) and n.get_aabb().position.x < 70: # calmer earth and mortar than elsewhere
 			var k := "base" if str(n.name).begins_with("built_base") else "prison"
@@ -23,7 +23,7 @@ func own_looks() -> void:
 			match str(mi.get_meta("mat")):
 				"gin": mi.material_override = paint()
 				"shrine": mi.material_override = tiles()
-				"earth", "wood", "timber": mi.material_override = own[str(mi.get_meta("mat"))]
+				"earth", "wood", "timber", "front": mi.material_override = own[str(mi.get_meta("mat"))]
 ## rock that was not carved away: the pit of W16 and the way into W10. Does nothing once terrain.py is right
 func unrock() -> void:
 	var bad := func(p: Vector3) -> bool: var a := (p.x - 33.9183 + p.z - 16.6266) * S2; var b := (p.z - 16.6266 - p.x + 33.9183) * S2; return (p.x > 5.5 and p.x < 9.5 and p.z > 20.0 and p.z < 24.0 and p.y > -7.6 and p.y < .1) or (a > 4.2 and a < 9.7 and b > -1.25 and b < 1.75 and p.y > .0 and p.y < 2.85)
@@ -75,7 +75,14 @@ func slab(mat: Material, s: Vector3, p := Vector3.ZERO, to: Node = null) -> Mesh
 ## writing; height follows from the picture
 func mark(id: String, x: float, y: float, z: float, dir: Vector3, w: float, col := CHALK, k := .75, turn := 0.0, glow := 0.0) -> Decal:
 	var t: Texture2D = load("res://assets/decals/west_%s.png" % id); if not t: push_warning("no picture " + id); return null
-	var d := scrawl("west_" + id, x, y, z, dir, w, w * t.get_height() / t.get_width(), col, k, glow, turn); d.distance_fade_begin = 24; return d
+	var d := scrawl("west_" + id, x, y, z, dir, w, w * t.get_height() / t.get_width(), col, k, glow, turn); d.distance_fade_begin = 24
+	d.texture_emission = on_black(id, t); d.emission_energy = glow if glow > 0 else .05 * maxf(0, col.get_luminance() - .08); return d
+static var black_ := {}
+## the picture on black: the light of a decal does not look at its transparent parts
+static func on_black(id: String, t: Texture2D) -> Texture2D:
+	if black_.has(id): return black_[id]
+	var im := t.get_image(); if im.is_compressed(): im.decompress()
+	im.convert(Image.FORMAT_RGBA8); im.clear_mipmaps(); var e := Image.create_empty(im.get_width(), im.get_height(), false, Image.FORMAT_RGBA8); e.fill(Color.BLACK); e.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i.ZERO); e.generate_mipmaps(); black_[id] = ImageTexture.create_from_image(e); return black_[id]
 ## something you bump into, not seen
 func bump(x: float, y: float, z: float, sx: float, sy: float, sz: float, yaw := 0.0, node: Node = null) -> void:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(sx, sy, sz); c.shape = s; b.add_child(c); b.position = Vector3(x, y + sy / 2, z); b.rotation_degrees.y = yaw; (node if node else self).add_child(b)
@@ -114,7 +121,7 @@ func arch() -> void:
 	# the gate of the prison, off its pins since the day the rescuers came
 	var g := put("gate", 29.6, .10, 41.1, 64, -83, 0, 1.0, false, 60); shade(g, Vector3(.75, .55, .45), 0, .3); put("gate", 25.7, .02, 47.55, 176, -9, 0, 1.0, false, 40); bump(25.7, 0, 47.7, 1.4, 2.6, .35)
 	bump(29.0, 0, 49.0, 1.6, .5, 1.6); bump(29.35, 0, 47.75, .7, .25, .5, 34)
-	for q: Array in [["drift_a", 28.35, .02, 43.0, 90], ["leaves_flat", 28.9, .05, 44.3, 20], ["leaves_flat", 25.0, .02, 43.0, 70], ["drift_b", 23.2, .0, 42.06, 0], ["drift_c", 27.95, .02, 47.6, 90]]: put(q[0], q[1], q[2], q[3], q[4], 0, 0, 1, false, 34)
+	for q: Array in [["drift_a", 28.35, .02, 43.0, 90], ["leaves_flat", 28.9, .05, 44.3, 20], ["leaves_flat", 25.0, .02, 43.0, 70], ["drift_b", 23.2, .0, 42.06, 0], ["drift_c", 27.95, .02, 47.6, 90]]: shade(put(q[0], q[1], q[2], q[3], q[4], 0, 0, 1, false, 34), Vector3(.72, .70, .68), .28)
 	# cold air that rolls out low
 	for i in 3: var f := mist(24, .45, 45, 7.5, 1.1, 4.0, .0, Color(.78, .87, .95)); breath.append([f, i / 3.0])
 	mist(24, .5, 45, 11, 1.4, 5.6, .030); mist(31, .25, 45, 8, .8, 7, .025)
@@ -131,7 +138,7 @@ static func arch_hole() -> Texture2D:
 func hall() -> void:
 	var s := beam(Vector3(27.3, 4.0, 45.3), Vector3(14.6, .0, 44.8), Color(.86, .92, 1.0), 4.6, 19, 24, .9); s.light_projector = arch_hole(); s.spot_attenuation = .35
 	# the people who broke the prison open wrote it so large that nobody could miss it
-	mark("free", 6.05, 4.15, 45.0, Vector3.RIGHT, 6.0, WHITE, .72); mark("didnt", 6.05, 2.62, 47.3, Vector3.RIGHT, 1.05, COAL, .9)
+	(mark("free", 6.05, 4.0, 45.0, Vector3.RIGHT, 6.0, WHITE, .85)).emission_energy = .05; mark("didnt", 6.05, 2.62, 47.3, Vector3.RIGHT, 1.05, COAL, .9)
 	read(6.3, 2.2, 45.0, "Whitewash, letters as high as a child: YOU ARE FREE. COME UP.\nUnder it in charcoal, by another hand: they did not.", "Read: E", 3.0)
 	var E := Vector3.RIGHT; var W := Vector3.LEFT; var S := Vector3.BACK; var N := Vector3.FORWARD
 	for q: Array in [["names", 14.1, 3.1, 39.05, S, 1.25, CHALK, .75, 0], ["three", 11.2, 1.28, 39.05, S, 1.5, CHALK, .7, 2], ["two", 12.25, 1.02, 39.05, S, .5, COAL, .9, -4], ["tally", 11.4, 2.42, 39.05, S, 1.7, Color(.40, .38, .34), .7, 0], ["corvin", 9.3, 2.75, 39.05, S, 1.3, Color(.42, .40, .36), .7, 0], ["luck", 9.2, 1.1, 39.05, S, .85, CHALK, .7, 3], ["sleep", 11.9, 3.55, 39.05, S, 1.9, OX, .85, 0],
@@ -182,8 +189,8 @@ func well(x: float, z: float, h: float, to: Vector3, e: float, ang: float, fog :
 func quarters() -> void:
 	# W12: six slept here. A place in the wall for each, with a name; four names are crossed out
 	for i in 6: mark(["n_marla", "n_oswin", "n_bigpell", "n_littlepell", "n_quill", "n_dunmore"][i], 59.92, [2.16, 2.16, 2.16, 2.16, 1.16, 1.16][i], [8.25, 6.7, 5.3, 3.75, 8.25, 6.7][i], Vector3.LEFT, .46, Color(.40, .34, .22) if i > 3 else Color(.46, .33, .12), .95)
-	for q: Array in [["bowl", 60.2, .46, 5.2], ["bedroll_a", 60.2, 1.46, 3.75, 90], ["skull", 60.2, 1.46, 6.7, -90], ["jug_b", 60.2, .46, 8.35, 10], ["trinkets", 59.90, 1.95, 5.62, -90, 0, 0, .6], ["dagger", 60.15, .47, 3.8, 90, 90], ["stool", 56.4, .20, 7.7, 30, 84], ["bowl", 55.5, .02, 7.15], ["jug_a", 56.8, .06, 6.2, 60, 88], ["apple", 60.2, 1.46, 8.2], ["net_web_a", 54.06, 2.74, 3.06, 0, 0, 0, 1.3], ["net_web_b", 60.2, 2.0, 5.3, 180], ["sack_b", 58.9, .0, 3.55, 170], ["rushes", 57.6, .01, 4.4, 20]]: callv("put", q)
-	put("table", 55.9, -.17, 6.75, 8, 0, 14, 1.0, true); hammock(Vector3(55.0, 1.53, 5.0), Vector3(57.3, .20, 6.7))
+	for q: Array in [["bowl", 60.2, .46, 5.2], ["bedroll_a", 60.2, 1.46, 3.75, 90], ["skull", 60.2, 1.46, 6.7, -90], ["jug_b", 60.2, .46, 8.35, 10], ["trinkets", 59.90, 1.95, 5.62, -90, 0, 0, .6], ["dagger", 60.15, .47, 3.8, 90, 90], ["stool", 57.0, .20, 4.9, 30, 84], ["bowl", 57.3, .02, 6.3], ["jug_a", 58.7, .06, 6.6, 60, 88], ["apple", 60.2, 1.46, 8.2], ["net_web_a", 54.06, 2.74, 3.06, 0, 0, 0, 1.3], ["net_web_b", 60.2, 2.0, 5.3, 180], ["sack_b", 58.9, .0, 3.55, 170], ["rushes", 58.9, .01, 8.0, 20]]: callv("put", q)
+	put("table", 58.0, -.17, 5.6, 72, 0, 14, 1.0, true); hammock(Vector3(55.1, 1.60, 3.75), Vector3(57.5, .12, 4.0))
 	read(59.6, 1.5, 7.0, "Six places in the wall and a name over each. Oswin, Big Pell, Little Pell, Dunmore: crossed out, in the same green paint, with the same brush. Marla and Quill are not.", "Look: E", 2.4)
 	well(55.2, 3.8, 3.0, Vector3(56.0, 0, 5.4), 6.5, 15)
 	# W13: rushes, a fallen bed, and the ones who live here now
@@ -195,7 +202,7 @@ func hammock(a: Vector3, b: Vector3) -> void:
 	var src := (Lib.mesh("sack_b").surface_get_material(0) as ShaderMaterial).duplicate() as ShaderMaterial; src.set_shader_parameter("tint", Vector3(1.05, 1.02, .92)); src.set_shader_parameter("gray", .35); src.set_shader_parameter("dust", .3); src.set_shader_parameter("wind", .4)
 	var v := PackedVector3Array(); var u := PackedVector2Array(); var c := PackedColorArray(); var n := PackedVector3Array(); var ix := PackedInt32Array(); var d := b - a; var side := Vector3(-d.z, 0, d.x).normalized(); var nu := 26; var nw := 11; var r := FastNoiseLite.new(); r.frequency = .35; r.seed = 5
 	for i in nu + 1:
-		var t := i / float(nu); var w := .06 + .42 * sin(PI * clampf(t * .94 + .03, 0, 1)) ** .6
+		var t := i / float(nu); var w := .05 + .34 * sin(PI * clampf(t * .94 + .03, 0, 1)) ** .6
 		for j in nw + 1:
 			var s := j / float(nw) * 2 - 1; var edge := 1 + .16 * r.get_noise_2d(i * 1.3, s * 40) * absf(s); var p := a + d * t + side * s * w * edge; p.y += -.42 * sin(PI * t) * (1 - .55 * s * s) + .035 * r.get_noise_2d(i * 2.0, j * 3.0) + .10 * s * s * sin(PI * t); p.y = maxf(p.y, .04 + .02 * absf(r.get_noise_2d(i * 3, j * 3))); v.append(p); u.append(Vector2(.30 + .38 * t, .42 + .20 * s)); c.append(Color(.12 * sin(PI * t), .25, .25))
 	for i in v.size():

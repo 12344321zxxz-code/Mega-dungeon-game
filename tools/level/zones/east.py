@@ -18,6 +18,7 @@ def slit(K):
     return K.U(o)
 def solids(K):
     global KIT; KIT=K
+    K.add.__globals__['SINK']['cut']=.080                                                        # only E2-E5 and E10-E12 are 'cut': the wall behind the stones came through between them as black patches
     K.add('shrine',K.box(105.9,-.2,31.2,107.0,.55,32.0)); K.add('shrine',K.box(107.6,-.2,32.6,108.5,.42,33.9))    # two large pieces of the fallen arch
 def cut(mat,m,k):
     if mat=='cut' and 'inside' in k and k['inside'][2]<20: return m-slit(KIT)-KIT.rotY(KIT.box(147.42,3.2,1.0,147.62,7,2.5),24,147.5,1.8)      # crack; smoke hole over the old camp

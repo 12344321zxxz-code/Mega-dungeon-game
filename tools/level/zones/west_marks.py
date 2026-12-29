@@ -8,6 +8,7 @@ def d(n,f,**k): SZ[n]=g.draw('west_'+n,f,**dict(dict(seed=len(SZ)*7+3),**k))
 F=lambda i,s:ImageFont.truetype(g.fonts()[i],s)
 # the verse over the arch, four lines
 t('verse',['LAY DOWN YOUR NAME AND COME BELOW','THE ROPE IS TURNED TO FACE WITHIN','NO LOCK IS HERE FOR THOSE WHO GO','THE KNOT IS TIED WHERE YOU BEGIN'],style='scratch',font=11,size=72,k=.32,lean=.4,align=.5)
+from PIL import Image,ImageFilter; _f=f'{g.OUT}/west_verse.png'; _i=Image.open(_f); _i.putalpha(_i.split()[3].filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(.7))); _i.save(_f)   # broad chisel
 # a hundred years ago: the ones who broke the prison open
 t('free',['YOU ARE FREE','COME UP'],style='paint',font=2,size=190,k=.62,lean=1,align=.5)
 t('didnt',['they did not'],style='charcoal',font=4,size=70)
@@ -69,4 +70,5 @@ t('home',['nobody goes home before the fifth floor'],style='charcoal',font=9,siz
 def fox(d_,r):
     for _ in range(420): a=r.uniform(0,6.28); q=abs(r.normal(0,1)); x,y=300+q*150*math.cos(a),150+q*52*math.sin(a); s=r.uniform(1,9)/(1+q*.6); d_.ellipse((x-s,y-s*.7,x+s,y+s*.7),fill=int(r.uniform(60,255)))
 d('fox',fox,size=(600,300),style='chalk',k=.5)
+from PIL import Image; _f=f'{g.OUT}/west_fox.png'; _a=Image.open(_f).split()[3]; Image.merge('RGBA',[Image.new('L',_a.size,c) for c in(60,235,185)]+[_a]).save(_f)   # foxfire keeps its own colour
 if __name__=='__main__': import json; json.dump(SZ,open('/home/claude/work/west/sizes.json','w')); print({k:round(v[0]/v[1],2) for k,v in SZ.items()})
