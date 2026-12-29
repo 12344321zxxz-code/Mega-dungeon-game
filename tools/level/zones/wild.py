@@ -10,3 +10,5 @@ def stones(H):
     for (a,on),(b,_) in zip(tops[:-1],tops[1:]):
         if on==1: T.rope('hemp',a,b,float(r.uniform(.10,.26)),.014,step=.16)
         elif on==2: T.rope('hemp',a,a+(b-a)*.22-[0,.86,0],.05,.014)                              # torn: hangs down
+    # the stair in the bend, see trail() in wild.gd
+    for k in range(5): t=(k+.5)/5; T.block('rubble',(40.93+.52*t,20.13+.93*t-.07,71.35+1.65*t),(1.25-.06*k,.34,.46),yaw=17+r.uniform(-7,7),r=.05,rough=.03,chip=2)

@@ -16,7 +16,7 @@ func build() -> void:
 		n.free()
 	P = World.jload(M + "wild_places.json"); A = P.anchors
 	for k: String in P: if k != "anchors": for q: Array in P[k]: put(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9])
-	tidy(); water(); pool_side(); spring(); copse(); ruin(); wolves_den(); spider_cave(); gypsum(); paintings(); old_lair(); trail(); life(); people()
+	tidy(); ground(); water(); pool_side(); spring(); copse(); ruin(); wolves_den(); spider_cave(); gypsum(); paintings(); old_lair(); trail(); life(); people()
 # ---- helpers
 func at(n: String, up := 0.0) -> Vector3: return Vector3(A[n][0], A[n][1] + up, A[n][2])
 func mat(sh: String, par := {}, key := "") -> ShaderMaterial:
@@ -52,16 +52,19 @@ func tidy() -> void:
 	if not d: return
 	for mi in d.get_children():
 		if mi is MultiMeshInstance3D and mi.position.x > 20 and mi.position.x < 100:
-			var id := str(mi.get_meta("id", "")); var oak: bool = id.begins_with("oak") and mi.position.z > 30; if id == "grass" or (mi.position.z > 45 and not oak): continue
+			var id := str(mi.get_meta("id", "")); if mi.position.z > 47 and id.substr(0, 3) in ["oak", "map", "fir", "pin"]: mi.layers = 4 # the south wall keeps the sun away here: no sun shadows, lantern shadows stay
+			var oak: bool = id.begins_with("oak") and mi.position.z > 30; if id == "grass" or (mi.position.z > 45 and not oak): continue
 			var mm: MultiMesh = mi.multimesh; var hard := id.substr(0, 3) in ["roc", "sto", "fir", "pin", "cli", "bou"]
 			for i in mm.instance_count:
 				var t := mm.get_instance_transform(i); var p: Vector3 = t.origin + mi.position
+				if oak and Vector2(p.x - 77.88, p.z - 51.79).length() < .2: t.origin += Vector3(-1.15, 0, -.25)
 				if oak and p.x > 60 and p.x < 90 and p.z > 45: t.origin.y -= .17; mm.set_instance_transform(i, t); continue
 				if hard and on_way(p): t.basis = Basis().scaled(Vector3.ONE * .001); mm.set_instance_transform(i, t); continue
 				for g: Vector4 in gone: if p.distance_to(Vector3(g.x, g.y, g.z)) < g.w: t.basis = Basis().scaled(Vector3.ONE * .001); mm.set_instance_transform(i, t)
 		elif mi is StaticBody3D:
 			for c in mi.get_children():
 				if not c is CollisionShape3D: continue
+				if c.shape is CylinderShape3D and Vector2(c.position.x - 77.88, c.position.z - 51.79).length() < .2: c.position += Vector3(-1.15, 0, -.25); continue
 				var foot: Vector3 = c.position - (Vector3(0, 2, 0) if c.shape is CylinderShape3D else Vector3.ZERO); if foot.x < 100 and on_way(foot): c.disabled = true; continue
 				for g: Vector4 in gone: if c.position.distance_to(Vector3(g.x, g.y, g.z)) < g.w: c.disabled = true
 ## does it stand in the middle of the trail or of the ledge to the spring?
@@ -71,20 +74,48 @@ func on_way(p: Vector3) -> bool:
 	return false
 # ---- W2: water of the pool, the fall, wet rock
 func water() -> void:
-	piece("pool", mat("water", {"dome": at("dome")}, "pool")); piece("fall", mat("fall")); var w := mat("wet"); piece("wet", w, Vector3.ZERO, 44.0); var wf := piece("wet_far", w); wf.visibility_range_begin = 44.0
-	own_loop("wild_fall", Vector3(67.3, 2.5, 21.5), 3.0, 85.0, 7.0); own_loop("wild_fall", Vector3(67.2, 22.0, 14.5), -10.0, 24.0, 3.0)
-	mist(67.4, .5, 22.8, 7.5, 3.4, 5.0, .10, Color(.84, .91, .93)); mist(67.3, 6.0, 21.0, 4.5, 11.0, 3.6, .045, Color(.86, .92, .94)); mist(67.0, .15, 25.5, 24, 1.5, 11, .028, Color(.80, .88, .86))
+	piece("pool", mat("water", {"dome": at("dome"), "fall": Vector3(67.2, 0, A.fall_z)}, "pool")); piece("fall", mat("fall")); var w := mat("wet"); piece("wet", w, Vector3.ZERO, 44.0); var wf := piece("wet_far", w); wf.visibility_range_begin = 44.0
+	own_loop("wild_fall", Vector3(67.3, 2.5, A.fall_z), 3.0, 85.0, 7.0); own_loop("wild_fall", Vector3(67.2, 22.0, 14.5), -10.0, 24.0, 3.0)
+	mist(67.3, .6, A.fall_z + .4, 7.0, 3.6, 5.5, .16, Color(.84, .91, .93)); mist(67.3, 6.0, 21.0, 4.5, 11.0, 3.6, .045, Color(.86, .92, .94)); mist(67.0, .15, 25.5, 24, 1.5, 11, .028, Color(.80, .88, .86))
 	var h := SphereMesh.new(); h.is_hemisphere = true; h.radius = .31; h.height = .31; h.radial_segments = 24; h.rings = 8; lib["dome"] = h; piece("dome", mat("dome", {"brass": 0.0}), at("dome", -.02), 24.0); lamp(A.dome[0], A.dome[1] + .7, A.dome[2], Color(.55, .85, .9), .5, 3.0)
-	spray(Vector3(67.2, -.1, 21.6), 46, 2.4)
+	var foot := Vector3(67.2, -.1, A.fall_z); spray(foot, 60, 3.0); puffs(foot + Vector3(0, .1, 0), 22, 1.5, 1.0); var k := 0
+	for q: Array in A.hits: # where it beats on a ledge: drops and a little white smoke
+		if q[3] < .5 or q[1] > 22 or k > 3 or (k > 0 and q[1] > lib["last_hit"] - 2.2): continue
+		k += 1; lib["last_hit"] = q[1]; spray(Vector3(q[0], q[1] + .05, q[2] + .15), 16, 1.8); puffs(Vector3(q[0], q[1] + .1, q[2] + .2), 6, .7, .55)
 ## drops that jump where the fall hits
 func spray(p: Vector3, n: int, v: float) -> void:
 	var c := CPUParticles3D.new(); c.amount = n; c.lifetime = .9; c.preprocess = 1.0; c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; c.emission_box_extents = Vector3(1.5, .05, .5); c.direction = Vector3(0, 1, .35); c.spread = 42; c.initial_velocity_min = v * .4; c.initial_velocity_max = v; c.gravity = Vector3(0, -6.5, 0); c.scale_amount_min = .5; c.scale_amount_max = 1.6
 	var q := QuadMesh.new(); q.size = Vector2(.05, .05); var m := StandardMaterial3D.new(); m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(.62, .70, .72, .5); m.albedo_texture = Fx.dot(); q.material = m; c.mesh = q; c.position = p; c.visibility_range_end = 40; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(c)
+func puffs(p: Vector3, n: int, size: float, up: float) -> void:
+	var c := CPUParticles3D.new(); c.amount = n; c.lifetime = 2.2; c.preprocess = 2.2; c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; c.emission_box_extents = Vector3(size, .05, .35 * size); c.direction = Vector3(0, 1, .5); c.spread = 40; c.initial_velocity_min = .25 * up; c.initial_velocity_max = .9 * up; c.gravity = Vector3(-.12, .05, .1); c.scale_amount_min = .6; c.scale_amount_max = 1.5
+	var g := Gradient.new(); g.offsets = [0.0, .25, 1.0]; g.colors = [Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]; c.color_ramp = g
+	var q := QuadMesh.new(); q.size = Vector2.ONE * size * .95; var m := StandardMaterial3D.new(); m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(.74, .80, .82, .20); m.albedo_texture = Fx.dot(); q.material = m; c.mesh = q; c.position = p; c.visibility_range_end = 60; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(c)
+# ---- floor of the canyon: darker earth, more grass, litter, bushes in groups, puddles in the hollows of the path
+func ground() -> void:
+	var s := world.slate() as ShaderMaterial; s.set_shader_parameter("g_d", world.tex("forest_ground_04", "diff")); s.set_shader_parameter("g_n", world.tex("forest_ground_04", "nor"))
+	var im := Image.new(); if im.load_png_from_buffer(FileAccess.get_file_as_bytes(M + "wild_leaf.bin")) == OK: s.set_shader_parameter("leaf_mask", ImageTexture.create_from_image(im))
+	piece("puddles", mat("water", {"fall": Vector3(0, 0, -99), "thin": Color(.20, .16, .11), "deep": Color(.07, .06, .045), "murk": 2.0, "calm": 1.0}), Vector3.ZERO, 55.0); var b: Dictionary = World.jload(M + "wild_bushes.json")
+	for id: String in b:
+		var cells := {}
+		for q: Array in b[id]: var k := Vector2i(floori(q[0] / 24), floori(q[2] / 24)); if not cells.has(k): cells[k] = []
+		for q: Array in b[id]: cells[Vector2i(floori(q[0] / 24), floori(q[2] / 24))].append(q)
+		for k: Vector2i in cells:
+			var c := Vector3((k.x + .5) * 24, 0, (k.y + .5) * 24); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Lib.mesh(id); mm.instance_count = cells[k].size()
+			for i in cells[k].size(): var q: Array = cells[k][i]; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, deg_to_rad(q[3])).scaled(Vector3.ONE * float(q[4])), Vector3(q[0], q[1], q[2]) - c))
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = c; mi.visibility_range_end = 75.0 if id.begins_with("bush") else 46.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if id.begins_with("bush") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	var dr: Node = load("res://scripts/dressing.gd").new(); var near_: Mesh = dr.tuft(18, 5, .0100); var far_: Mesh = dr.tuft(6, 6, .027); dr.free(); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/grass.gdshader"); near_.surface_set_material(0, gm); far_.surface_set_material(0, gm)
+	var g := FileAccess.get_file_as_bytes(M + "wild_grass.bin").to_float32_array(); var cs := 13.0; var ce := {}
+	for i in range(0, g.size(), 6): var k := Vector2i(floori(g[i] / cs), floori(g[i + 2] / cs)); if not ce.has(k): ce[k] = PackedInt32Array(); 
+	for i in range(0, g.size(), 6): ce[Vector2i(floori(g[i] / cs), floori(g[i + 2] / cs))].append(i)
+	for k: Vector2i in ce:
+		var ids: PackedInt32Array = ce[k]; var c := Vector3((k.x + .5) * cs, g[ids[0] + 1], (k.y + .5) * cs); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = near_; mm.instance_count = ids.size()
+		for j in ids.size(): var i := ids[j]; mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, g[i + 5]).scaled(Vector3.ONE * (g[i + 3] * 1.15 + .15)), Vector3(g[i], g[i + 1], g[i + 2]) - c)); mm.set_instance_custom_data(j, Color(g[i + 4], 0, 0))
+		for lod in 2: var mi := MultiMeshInstance3D.new(); var m2: MultiMesh = mm if lod == 0 else mm.duplicate(); m2.mesh = near_ if lod == 0 else far_; mi.multimesh = m2; mi.position = c; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_begin = 0.0 if lod == 0 else 13.0; mi.visibility_range_end = 13.0 if lod == 0 else 40.0; add_child(mi)
 func pool_side() -> void:
 	var pl: Dictionary = World.jload(M + "wild_plants.json"); var g := mat("plant", {"sway": .20, "thin": .7, "gloss": .1}, "reed"); var l := {}
 	for q: Array in pl.reed: var k := "reed_" + "ab"[int(q[5])]; if not l.has(k): l[k] = [] as Array[Transform3D]; l[k].append(Transform3D(Basis(Vector3.UP, deg_to_rad(q[3])).scaled(Vector3.ONE * float(q[4])), Vector3(q[0], q[1], q[2])))
 	for q: Array in pl.lily: var k := "lily_" + "abc"[int(q[5])]; if not l.has(k): l[k] = [] as Array[Transform3D]; l[k].append(Transform3D(Basis(Vector3.UP, deg_to_rad(q[3])).scaled(Vector3.ONE * float(q[4])), Vector3(q[0], q[1], q[2])))
-	for k: String in l: var tl: Array[Transform3D] = []; tl.assign(l[k]); crowd(k, tl, g if k.begins_with("reed") else mat("plant", {"thin": .3, "gloss": .30}, "lily"), 60.0, false)
+	for k: String in l: var tl: Array[Transform3D] = []; tl.assign(l[k]); crowd(k, tl, g if k.begins_with("reed") else mat("plant", {"thin": .3, "gloss": .30}, "lily"), 45.0, false)
 	own_loop("wild_frogs", Vector3(60, .2, 28.5), -7.0, 26.0); own_loop("wild_frogs", Vector3(75, .2, 27.5), -11.0, 20.0)
 	for q: Array in [["wild_hoof", "tr1", 12.0], ["wild_hoof", "tr3", -28.0], ["wild_paw", "tr2", -14.0], ["wild_paw", "tr5", 4.0]]: var p := at(q[1]); scrawl(q[0], p.x, p.y + .1, p.z, Vector3.UP, 1.1, 2.2, Color(.055, .043, .032), .85, 0.0, q[2])
 	read(66.2, -.1, 31.6, "Deer, goat, wolf, and one bear as wide as a door. Their tracks lie side by side: at the water nobody fights.", "Look: E", 2.2)
@@ -124,17 +155,18 @@ func ruin() -> void:
 	read(49.95, .3, 52.8, "Three holes, each a little deeper than the last. In the third one the spade is still standing.", "Look: E", 2.0)
 # ---- W4: the wolves defend their den
 func wolves_den() -> void:
-	for q: Array in [["w4a", 170.0, "idle"], ["w4b", 120.0, "eat"], ["w4c", -150.0, "sleep"], ["w4d", 60.0, "sleep"]]: var p := at(q[0], .05); var m := mob("wolf", p.x, p.y, p.z, q[1], true); m.idle_clip = q[2]; wolves.append(m)
+	for q: Array in [["w4a", 170.0, "idle"], ["w4b", 120.0, "eat"], ["w4c", -150.0, "sleep"], ["w4d", 60.0, "sleep"]]: var p := at(q[0], .05); var m := mob("wolf", p.x, p.y, p.z, q[1], true); m.idle_clip = q[2]; wolves.append(m); seen_to(m, 24.0)
 	lamp(61.6, 19.6, 79.6, Color(.72, .84, .95), 1.1, 6.5, false, 0.0, 1.0, .6); mist(60.5, 18.3, 83.0, 8, 1.6, 8, .03); sound("wolf_idle", 59, 18.4, 85, -14, 12)
 	var c := at("w4cub", .5); read(c.x, c.y, c.z - .5, "Behind the stones, where no wolf fits and no arm either, something small breathes very fast. Two of them. Perhaps three.", "Listen: E", 2.4)
 	var b := at("bell", .06); var g := put("trinkets", b.x, b.y, b.z, 30, 0, 0, .5); find(b.x, b.y, b.z, "dog bell", 1, "A brass bell on a chewed strap. It once hung on a hunting dog, and the pups have played with it since.", g)
 	near(61.6, 17.6, 77.6, 2.6, func() -> void: Sfx.at(self, "wolf_alert", at("w4a", .6), 2, .8))
+func seen_to(n: Node, far: float) -> void: for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.visibility_range_end = far
 func wake_wolves() -> void:
 	if wolves_up: return
 	wolves_up = true; for m: Mob in wolves: if is_instance_valid(m) and m.state != "dead": m.idle_clip = "idle"; m.peaceful = false; m.hostile = true; m.target = player; m.last_seen = player.global_position; m.go("chase")
 # ---- W6: it hangs under the roof. Fair warning: in the middle of the cave there is no leaf on the floor, and the bones lie in a ring
 func spider_cave() -> void:
-	data(); var p := at("spider_top"); spider = CreatureLook.load_model("crab_spider"); spider.position = p + Vector3(0, -.02, 0); add_child(spider); spider_ap = spider.find_children("*", "AnimationPlayer", true, false)[0]; spider_ap.play("cling")
+	data(); var p := at("spider_top"); spider = CreatureLook.load_model("crab_spider"); spider.position = p + Vector3(0, -.02, 0); add_child(spider); spider_ap = spider.find_children("*", "AnimationPlayer", true, false)[0]; spider_ap.play("cling"); seen_to(spider, 24.0)
 	var s := CreatureLook.load_model("crab_spider"); s.position = Vector3(33.0, 9.02, 62.0); s.rotation_degrees = Vector3(0, 200, 0); s.scale = Vector3.ONE * .82; add_child(s); var ap: AnimationPlayer = s.find_children("*", "AnimationPlayer", true, false)[0]; ap.play("die"); ap.seek(9.0, true); ap.pause() # the skin it has left
 	for mi: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false): mi.visibility_range_end = 26; mi.material_override = mat("plant", {"thin": .8, "gloss": .15}, "skin"); mi.set_instance_shader_parameter("shade_", .33)
 	read(33.0, 9.3, 62.0, "A skin with eight legs, light as paper, split open along the back. What was inside has grown.", "Look: E", 2.2); read(34.0, 9.4, 66.6, "The lock still holds. The lid was opened from behind, with something like a crowbar. Empty.", "Look: E", 2.0)
@@ -180,6 +212,8 @@ func centipede(p: Vector3, yaw: float) -> Mob:
 	m.model.scale = Vector3.ONE * 1.05; return m
 # ---- the cliff trail and the brigands who use it
 func trail() -> void:
+	# in the first bend of the upper leg the ground is too steep: four stones make a stair, under them a plain ramp
+	var ra := StaticBody3D.new(); var rc := CollisionShape3D.new(); var rb := BoxShape3D.new(); rb.size = Vector3(1.5, .2, 2.3); rc.shape = rb; ra.add_child(rc); var a0 := Vector3(40.9, 20.10, 71.2); var b0 := Vector3(41.5, 21.15, 73.2); ra.set_meta("mat", "stone"); add_child(ra); ra.look_at_from_position((a0 + b0) / 2 - Vector3(0, .1, 0), b0 - Vector3(0, .1, 0))
 	var p := at("peb", .015); var r := RandomNumberGenerator.new(); r.seed = 6
 	for i in 26: # two rows of pebbles: who went in, who came out
 		var a := i < 21; var k := i if a else i - 21; put(["stone_a", "stone_c", "stone_d"][i % 3], p.x - 1.1 + k * .105, p.y + .01, p.z + (0.0 if a else .22) + r.randf_range(-.015, .015), r.randf() * 360, 0, 0, .055 if a else .06, false, 16)
@@ -187,8 +221,8 @@ func trail() -> void:
 	read(39.6, 36.0, 78.0, "The cliff has come down over the path. Behind the stones the trail goes on, and somebody goes on it: there is fresh mud on the top one.", "Look: E", 2.6); near(43.5, 34.5, 78.0, 2.4, func() -> void: say("A bedroll, still warm."))
 	for q: Array in [["wild_paw", 60.2, 16.6, 74.2, 60.0], ["wild_paw", 57.4, 15.1, 72.4, 58.0]]: scrawl(q[0], q[1], q[2], q[3], Vector3.UP, .9, 1.8, Color(.06, .048, .036), .8, 0.0, q[4])
 func people() -> void:
-	for q: Array in [["brigN", 200.0], ["brigT", 20.0]]: var p := at(q[0], .1); watchers.append(mob("brigand", p.x, p.y, p.z, q[1], true))
-	var v := at("brigV", .1); horn = mob("brigand", v.x, v.y, v.z, 170.0, true); horn.idle_clip = "idle2"
+	for q: Array in [["brigN", 200.0], ["brigT", 20.0]]: var p := at(q[0], .1); watchers.append(mob("brigand", p.x, p.y, p.z, q[1], true)); seen_to(watchers[-1], 48.0)
+	var v := at("brigV", .1); horn = mob("brigand", v.x, v.y, v.z, 170.0, true); horn.idle_clip = "idle2"; seen_to(horn, 60.0)
 func ambush() -> void:
 	struck = true; main.flags["wild_ambush"] = true; if is_instance_valid(horn) and horn.state != "dead": Sfx.at(self, "brigand_sig_horn", at("horn", 1.5), 6, 1.0, 140)
 	get_tree().create_timer(2.6).timeout.connect(func() -> void: for m: Mob in watchers: if is_instance_valid(m) and m.state != "dead": m.peaceful = false; m.hostile = true; m.target = player; m.last_seen = player.global_position; m.go("chase"); m.voice("alert"))

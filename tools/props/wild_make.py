@@ -7,7 +7,7 @@ H=os.path.dirname(os.path.abspath(__file__)); G=f'{H}/../../game/assets'; L=f'{G
 V=np.load(os.environ.get('VOX','/home/claude/work/V.npy'),mmap_mode='r'); X0,Y0,Z0,R=-44,-8,-46,.4
 rng=np.random.default_rng(7)
 # ---------------------------------------------------------------- the rock
-_b=[int((v-o)/R) for v,o in ((-7.5,Y0),(-6,Z0),(8,X0))]; SUB=np.array(V[_b[0]:_b[0]+130,_b[1]:_b[1]+240,_b[2]:_b[2]+210]).astype(np.float32)
+_b=[int((v-o)/R) for v,o in ((-7.5,Y0),(-6,Z0),(8,X0))]; SUB=np.array(V[_b[0]:_b[0]+130,_b[1]:_b[1]+240,_b[2]:_b[2]+372]).astype(np.float32)
 def sol(p): p=np.atleast_2d(p).astype(float); return ND.map_coordinates(SUB,[(p[:,1]-Y0)/R-_b[0],(p[:,2]-Z0)/R-_b[1],(p[:,0]-X0)/R-_b[2]],order=1,mode='nearest')
 def floor(x,z,y,md=8.):
     """height of the first rock below y"""
@@ -65,30 +65,30 @@ def pool():
     P=np.stack([X,np.full(X.shape,WL),Z],-1).reshape(-1,3); C=np.stack([np.clip(d/6,0,1),fd,al,np.ones(X.shape)],-1).reshape(-1,4); F=grid(len(xs),len(zs),ok); P,F,C=pack(P,F,C); out['pool']=dict(P=P,F=F,C=C,N=np.tile([0,1.,0],(len(P),1)))
     global DEP; DEP=(xs,zs,d)
 def depth(x,z): xs,zs,d=DEP; return ND.map_coordinates(d,[[(z-zs[0])/.35],[(x-xs[0])/.35]],order=1,mode='nearest')[0]
-# ---------------------------------------------------------------- the fall: follows the rock, leaves it where the rock steps back
-BR=(67.2,23.42) # where it goes over the edge
+# ---------------------------------------------------------------- the fall: leaps, hits a ledge, breaks, leaps again; the last leap goes free into the pool
+HITS=[]
+def leap(x_of,w_of,n,y0,v0,last,seed,layers,z0=None):
+    """one stream. x_of(y), w_of(y): middle and half width; v0: speed over the edge; last: height of the ledge from which it falls free with a strong jump"""
+    ys=np.arange(y0,WL-.03,-.12); us=np.linspace(-1,1,n); cx,wid=x_of(ys),w_of(ys); XX=cx[:,None]+us[None]*wid[:,None]; zz=np.arange(26.5,9,-.06); r=np.random.default_rng(seed); raw=np.zeros_like(XX)
+    for i,y in enumerate(ys): q=sol(np.stack([np.tile(XX[i],len(zz)),np.full(n*len(zz),y),np.repeat(zz,n)],1)).reshape(len(zz),n)<=0; raw[i]=np.where(q.any(0),zz[q.argmax(0)],9)
+    base=ND.gaussian_filter(raw,(1.5,2.)); Z=np.zeros_like(raw); hit=np.zeros_like(raw); air=np.zeros_like(raw); kick=r.uniform(.9,1.9,40); jump=False
+    z=base[0]+.05; vz=np.full(n,v0); vy=np.full(n,.35); nh=np.zeros(n,int); big=np.zeros(n,bool)
+    for i in range(len(ys)):
+        dt=(-vy+np.sqrt(vy*vy+2*9.8*.12))/9.8; vy=vy+9.8*dt; z=z+vz*dt; h=z<base[i]+.045; z=np.where(h,base[i]+.045,z); g=h&(vy>2.2); edge=(ys[i]<last)&~big&(h|(z-base[i]<.35))
+        vz=np.where(g,kick[np.minimum(nh,39)]*(1+.10*us),vz); vy=np.where(g,vy*.22,vy); hit[i]=g; nh=nh+g; slide=h&~g; vy=np.where(slide,np.minimum(vy,2.3),vy); vz=np.where(slide,.35,vz)
+        vz=np.where(edge,2.25+.1*us,vz); vy=np.where(edge,.5,vy); hit[i]=np.maximum(hit[i],edge*.8); big|=edge; Z[i]=z; air[i]=np.clip((z-base[i]-.08)/.5,0,1)
+    k=np.flatnonzero(hit[:,n//2]>.5); HITS.extend([[round(float(cx[a]),2),round(float(ys[a]),2),round(float(Z[a,n//2]),2),round(float(wid[a]),2)] for a in k]); hk=np.clip(ND.gaussian_filter(np.concatenate([hit,np.zeros((8,n))]),(3.2,.8))[:-8]*7+np.exp(-(ys-WL)/.7)[:,None],0,1); Z=ND.gaussian_filter(Z,(.7,1.1)); M=[]
+    for l in range(layers):
+        off,ws,du=((.0,1.,0.),(.10,.80,3.7),(.24,.55,8.1))[l]; X=cx[:,None]+us[None]*(wid*ws)[:,None]; q=np.stack([np.interp(X[i],XX[i],Z[i]) for i in range(len(ys))])+off*(.4+air)+.07*noise(np.stack([X*2.3,np.tile(ys[:,None],n)*.6,X*0+l+seed],-1),1.,l)*(.3+air); v=np.cumsum(np.hypot(np.gradient(q,axis=0),.12),0); P=np.stack([X,np.tile(ys[:,None],n),q],-1).reshape(-1,3)
+        C=np.stack([hk,air,np.full(X.shape,l/2),np.tile(1-np.abs(us)**3,(len(ys),1))*np.clip((y0-ys)/.5,0,1)[:,None]],-1).reshape(-1,4); M.append(dict(P=P,F=grid(n,len(ys)),C=C,UV=np.stack([X+du,v],-1).reshape(-1,2)))
+    return M,np.stack([ys,Z[:,n//2],wid,cx],1)
 def fall():
-    ys=np.arange(23.46,WL-.05,-.2); n=15; us=np.linspace(-1,1,n); zz=np.arange(26.5,9,-.06)
-    cx=np.interp(-ys,[-24,-20,-12,-5,.3],[67.25,67.3,67.1,67.3,67.2]); wid=np.interp(-ys,[-24,-22,-14,-6,.3],[.75,.70,1.0,1.35,1.75]); XX=cx[:,None]+us[None]*wid[:,None]; S=np.zeros_like(XX)
-    for i,y in enumerate(ys):
-        q=sol(np.stack([np.tile(XX[i],len(zz)),np.full(n*len(zz),y),np.repeat(zz,n)],1)).reshape(len(zz),n)<=0; S[i]=np.where(q.any(0),zz[q.argmax(0)],9)
-    raw=S.copy(); S=ND.gaussian_filter(S,(1.0,1.2)); B=S.copy()
-    for i in range(1,len(ys)): B[i]=np.maximum(B[i],B[i-1]+.004)                       # falling water never goes back to the rock
-    B=ND.gaussian_filter(B,(2.2,1.)); B=np.maximum(B,raw+.05); print('fall z',B[::10,n//2].round(2),'steps out of rock',(B-raw).max().round(2))
-    lift=np.clip(B-raw,0,2); d2=np.abs(np.gradient(np.gradient(B,axis=0),axis=0)); hitk=np.clip(ND.gaussian_filter(np.maximum(0,np.gradient(B,axis=0)-.12),(1.5,1))*5,0,1)
-    M=[]
-    for l,(off,ws,du) in enumerate(((.03,1.0,0.),(.13,.82,3.7),(.26,.60,8.1))):
-        X=cx[:,None]+us[None]*wid[:,None]*ws; Z=np.stack([np.interp(X[i],XX[i],B[i]) for i in range(len(ys))])+off*(1+.5*np.sin(ys*.9+l*2))[:,None]+.10*noise(np.stack([X*2,np.tile(ys[:,None],n)*.7,X*0+l],-1),1.,l); 
-        Y=np.tile(ys[:,None],n); 
-        ds=np.hypot(np.gradient(Z,axis=0),.2); v=np.cumsum(ds,0); P=np.stack([X,Y,Z],-1).reshape(-1,3); e=1-np.abs(us)**3; C=np.stack([np.interp(X,XX[0],XX[0])*0+hitk,np.tile(np.linspace(0,1,len(ys))[:,None],n),np.full(X.shape,l/2),np.tile(e,(len(ys),1))],-1).reshape(-1,4)
-        F=grid(n,len(ys),flip=False); UV=np.stack([X+du,v],-1).reshape(-1,2); M.append(dict(P=P,F=F,C=C,UV=UV))
-    # single threads beside it
-    for l,(x,y0,y1,w) in enumerate(((65.7,19.5,3.,.16),(68.9,21.0,8.,.13),(69.5,14.,0.,.18),(64.9,12.,.0,.12))):
-        yy=np.arange(y0,y1,-.2); q=sol(np.stack([np.repeat(np.full(len(yy),x),len(zz)),np.repeat(yy,len(zz)),np.tile(zz,len(yy))],1)).reshape(len(yy),-1)<=0; z=np.where(q.any(1),zz[q.argmax(1)],9); b=np.maximum.accumulate(z)+.05; X=x+np.stack([-np.ones(len(yy)),0*yy,np.ones(len(yy))],1)*w+(.12*np.sin(yy*1.1+l))[:,None]
-        Z=np.tile(b[:,None],3)+np.array([-.06,.03,-.06]); v=np.cumsum(np.hypot(np.gradient(b),.2)); P=np.stack([X,np.tile(yy[:,None],3),Z],-1).reshape(-1,3); C=np.stack([X*0,X*0+.5,X*0+.5,np.tile([0,.7,0],(len(yy),1))*np.clip(np.minimum(np.arange(len(yy)),np.arange(len(yy))[::-1])/4,0,1)[:,None]],-1).reshape(-1,4); M.append(dict(P=P,F=grid(3,len(yy)),C=C,UV=np.stack([X+l*3,np.tile(v[:,None],3)],-1).reshape(-1,2)))
-    m=join(M); f=m['F']; t=nrm(m['P'],f); 
-    if t[:,2].mean()<0: m['F']=f[:,::-1]; m['N']=-m['N']
-    out['fall']=m; np.save('/home/claude/work/wild/fall.npy',np.stack([ys,B[:,n//2],wid,cx],1))
+    y=lambda *a:(lambda t:np.interp(-t,[-q for q in a[::2]],a[1::2]))
+    m,line=leap(y(24,67.25,19,67.35,12,67.05,5,67.2,-.3,67.2),y(24,.72,21,.62,14,.95,9,1.10,-.3,1.55),17,23.5,1.5,10.4,3,3); a,_=leap(y(24,66.7,17,66.1,10,65.6,-.3,65.5),y(24,.10,17,.22,-.3,.34),7,17.5,.9,-9,5,2); b,_=leap(y(24,68,20,68.2,12,69.0,-.3,69.3),y(24,.10,17,.20,-.3,.30),7,20.5,1.2,-9,8,2)
+    for l_ in a+b: l_['C'][:,3]*=.60
+    q=join(m+a+b); 
+    if nrm(q['P'],q['F'])[:,2].mean()<0: q['F']=q['F'][:,::-1]
+    q['N']=nrm(q['P'],q['F']); out['fall']=q; np.save('/home/claude/work/wild/fall.npy',line); global FALL; FALL=np.array([67.2,round(float(line[-1,1]),2)]); print('fall lands at z',FALL[1],'hits',HITS)
 # ---------------------------------------------------------------- hot spring: basins of limestone that the water built itself
 TER=[(69.5,4.9,3.0,24.06),(66.55,8.75,1.02,23.88),(66.75,11.25,.80,23.68)]      # x z radius water height
 def ring_r(a,i): r=TER[i][2]; q=np.stack([np.cos(a)*r,0*a+i*3.1,np.sin(a)*r],-1); return r*(1+.09*noise(q,.75,i))+.07*noise(q,2.6,i+2)+.03*np.abs(np.sin(a*r*4.2+i))
@@ -248,15 +248,49 @@ def centipede():
 # id x z near_height yaw pitch roll scale lift solid far
 PROPS=dict(
  pool=[('rock_c',62.4,30.9,2,30,0,0,.5,-.12,1,60),('rock_a',72.9,30.6,2,110,0,0,.42,-.10,1,60),('stone_b',63.1,31.4,2,10,0,0,1.1,-.05,0,40),('log_a',74.6,28.9,2,-28,4,0,1.25,-.30,0,60)]+[(f'fern_{"ab"[i%2]}',x,z,2,i*77,0,0,sc,-.02,0,40) for i,(x,z,sc) in enumerate([(57.6,24.6,1.9),(57.9,25.4,1.5),(76.9,26.2,1.8),(77.4,25.1,2.1),(76.4,27.4,1.4),(59.0,30.9,1.7),(59.8,31.6,1.3),(71.4,32.1,1.6),(56.9,23.6,2.0),(78.0,24.4,1.7)])],
- w5=[(f'fern_{"ab"[i%2]}',x,z,25.2,i*67,0,0,sc,-.03,0,34) for i,(x,z,sc) in enumerate([(64.6,8.7,1.7),(64.9,9.1,1.4),(64.3,7.6,1.3),(72.2,8.6,1.8),(71.6,9.4,1.4),(73.0,7.9,1.5),(66.0,10.6,1.2),(70.9,11.5,1.3),(68.6,10.3,.9),(71.9,2.4,1.0),(66.6,2.5,1.1)])]+[('moss_a',66.2,8.6,25.2,0,0,0,2.2,-.02,0,20),('moss_a',68.9,9.0,25.2,80,0,0,1.8,-.02,0,20),('stone_c',64.0,6.2,25.2,40,0,0,.9,-.04,0,26),('stone_e',73.6,3.6,25.2,10,0,0,1.1,-.04,0,26),('goblet',72.9,6.5,25.2,20,0,82,1,.05,0,16),('bucket',73.3,6.9,25.2,10,0,78,1,.16,0,26)],
+ w5=[(f'fern_{"ab"[i%2]}',x,z,25.2,i*67,0,0,sc,-.03,0,34) for i,(x,z,sc) in enumerate([(64.6,8.7,1.7),(64.9,9.1,1.4),(72.2,8.6,1.8),(71.6,9.4,1.4),(73.0,7.9,1.5),(66.0,10.6,1.2),(70.9,11.5,1.3),(71.9,2.4,1.0),(66.6,2.5,1.1)])]+[('moss_a',66.2,8.6,25.2,0,0,0,2.2,-.02,0,20),('stone_c',64.0,6.2,25.2,40,0,0,.9,-.04,0,26),('stone_e',73.6,3.6,25.2,10,0,0,1.1,-.04,0,26),('goblet',72.9,6.5,25.2,20,0,82,1,.05,0,16),('bucket',73.3,6.9,25.2,10,0,78,1,.16,0,26)],
  ruin=[('spade',49.95,52.6,1.2,30,-14,6,1.35,.42,0,30),('furniture_stack',54.0,49.9,1.2,70,0,0,1.1,-.05,0,40),('stone_a',49.6,53.1,1.2,0,0,0,.5,-.02,0,26),('stone_d',50.3,53.2,1.2,70,0,0,.42,-.02,0,26),('wreck_3',52.6,54.2,1.2,20,0,0,1,0,0,30),('leaves_flat',51.7,51.5,1.2,10,0,0,1.3,.015,0,26),('leaves_flat',53.6,52.6,1.2,120,0,0,1.2,.015,0,26),('bucket',50.7,52.2,1.2,0,0,84,1,.15,0,26)],
  w6=[('drift_a',28.0,65.9,10.4,128,0,0,1.1,-.02,0,26),('drift_b',33.9,67.6,10.4,215,0,0,1.15,-.02,0,26),('drift_c',34.5,64.6,10.4,250,0,0,1.0,-.02,0,26),('leaves_flat',28.9,65.4,10.4,0,0,0,1.1,.012,0,22),('leaves_flat',33.4,64.9,10.4,90,0,0,1.1,.012,0,22),('leaves_flat',34.6,62.3,10.4,200,0,0,1.0,.012,0,22),('leaves_flat',28.3,62.6,10.4,30,0,0,.9,.012,0,22),('chest',34.0,66.6,10.4,-125,0,0,1,0,1,30),('ribs',28.9,64.6,10.4,40,0,0,.9,0,0,24),('bone_a',29.0,63.0,10.4,70,0,0,.7,.02,0,20),('bone_b',31.7,62.4,10.4,140,0,0,.7,.02,0,20),('skull',32.1,65.0,10.4,200,0,30,.95,0,0,22),('sack_b',33.2,67.5,10.4,30,0,0,1,0,0,24),('rat',30.0,65.4,10.4,80,0,0,1,0,0,18)],
  w7=[('basket',19.2,62.3,11,20,0,0,1.15,.0,0,20),('pick',18.9,62.6,11,65,90,0,1,.05,0,22),('candle_w',19.6,62.0,11,0,0,0,1,0,0,18)],
  w8=[('leaves_flat',15.2,70.2,11,0,0,0,1.2,.012,0,22),('leaves_flat',19.4,75.7,11,60,0,0,1.0,.012,0,22),('branch_a',19.9,76.6,11,30,0,0,1,.02,0,24),('branch_b',13.4,70.4,11,120,0,0,1,.02,0,24),('drift_c',12.6,71.7,11,95,0,0,.8,-.02,0,22),('stone_a',15.7,75.9,11,0,0,0,.30,0,0,20),('stone_b',16.2,76.3,11,50,0,0,.32,0,0,20),('stone_c',16.9,76.3,11,90,0,0,.30,0,0,20),('stone_d',17.4,75.9,11,10,0,0,.33,0,0,20),('bowl',16.55,75.9,11,0,0,0,.8,.01,0,18)],
  w9=[('bed_c',33.3,78.6,11,140,0,0,1.05,.0,0,24),('bed_b',30.3,79.2,11,75,0,0,1.0,.0,0,24),('bed_a',28.7,76.6,11,10,0,0,.95,.0,0,24),('firepit',31.4,76.9,11,20,0,0,.9,0,0,26),('shield_b',35.9,73.9,11,-80,-68,0,1,.30,0,24),('shield_a',35.7,72.7,11,-60,-70,0,1,.30,0,24),('sword',35.6,75.1,11,-90,14,0,1,.0,0,24),('mace',35.3,75.7,11,-90,16,0,1,.0,0,24),('axe_a',35.0,76.3,11,-70,14,0,1,.0,0,24),('sword',33.9,77.2,11,35,90,0,1,.03,0,24),('ribs',29.0,78.6,11,0,0,0,.8,0,0,22),('bones_b',32.4,74.9,11,60,0,0,1,0,0,22),('jug_a',30.4,77.7,11,40,0,80,1,.07,0,18),('stool',32.6,76.5,11,0,0,88,1,.18,0,22)],
  w4=[('carcass',58.0,82.6,19.2,30,0,0,1.1,0,0,30),('deer_skull',62.6,82.0,19.2,-140,0,0,1,0,0,26),('ribs',62.9,85.4,19.2,60,0,0,1,0,0,26),('bone_a',60.9,81.4,19.2,20,0,0,.9,.02,0,22),('bone_b',59.2,85.3,19.2,100,0,0,.9,.02,0,22),('bone_a',63.6,80.2,19.2,80,0,0,.8,.02,0,22),('bone_a',57.4,85.2,19.2,150,0,0,.9,.02,0,22),('rushes',57.8,86.7,19.2,0,0,0,1.1,0,0,26),('rushes',60.6,87.6,19.2,70,0,0,1.0,0,0,26),('boulder_c',57.2,88.4,19.2,20,0,0,.55,-.1,1,34),('rock_b',58.9,88.9,19.2,100,0,0,.5,-.1,1,34)],
- camp=[('bedroll_b',42.6,77.5,36,95,0,0,1,.0,0,30),('firepit',44.3,78.0,35,0,0,0,.75,0,0,30),('sack_a',43.1,78.7,35.5,20,0,0,.8,0,0,30),('arrows',45.1,78.6,34.5,10,0,0,.8,.02,0,24),('bench',44.4,78.9,35,0,0,0,.9,0,0,30),('boulder_b',39.2,78.0,37.5,30,0,0,1.0,-.35,1,60),('boulder_e',38.3,77.2,37.5,140,0,0,.9,-.3,1,60),('rock_d',40.1,78.9,37.0,60,10,0,.9,-.3,1,60),('log_a',39.9,77.5,37,80,14,0,1.1,.35,1,60),('stone_c',41.0,77.3,36,0,0,0,.9,-.05,0,30),('stone_e',40.6,78.2,36,90,0,0,1.0,-.05,0,30)],
+ camp=[('bedroll_b',42.6,77.5,36,95,0,0,1,.0,0,30),('firepit',44.3,78.0,35,0,0,0,.75,0,0,30),('sack_a',43.1,78.7,35.5,20,0,0,.8,0,0,30),('arrows',45.1,78.6,34.5,10,0,0,.8,.02,0,24),('bench',44.4,78.9,35,0,0,0,.9,0,0,30),('boulder_b',38.1,78.0,37.5,30,0,0,1.0,-.35,1,60),('boulder_e',37.3,77.2,37.5,140,0,0,.9,-.3,1,60),('rock_d',38.6,79.5,37.0,60,10,0,.9,-.3,1,60),('log_a',38.7,77.3,37,80,14,0,1.1,.35,1,60),('stone_c',39.9,77.0,36,0,0,0,.9,-.05,0,30),('stone_e',39.6,78.6,36,90,0,0,1.0,-.05,0,30)],
  trail=[('stone_a',49.4,63.7,3,0,0,0,.5,-.04,0,30),('stone_c',45.3,62.3,6,40,0,0,.45,-.04,0,30),('stone_d',41.2,60.7,8,80,0,0,.5,-.04,0,30),('stone_f',43.4,64.0,12.5,20,0,0,.42,-.04,0,30),('stone_b',52.9,69.5,15,20,0,0,.45,-.04,0,30),('weed_1',47.0,67.6,13,0,0,0,2.4,0,0,26),('shrub_a',36.2,61.2,10.5,0,0,0,2.2,0,0,26),('bush_c',54.6,71.9,16,0,0,0,1.6,0,0,30),('rag_c',36.6,57.6,9.9,0,0,0,1,1.3,0,26)])
+# ---------------------------------------------------------------- floor of the canyon: puddles in the real hollows of the path, more grass where it is bald, litter and bushes in groups
+def ground():
+    import cv2
+    gi=json.load(open(f'{L}/gi.json')); gm=cv2.imread(f'{L}/ground_mask.png')[...,::-1]/255.; path=lambda x,z:gm[np.clip(((np.asarray(z)-gi['lo'][2])*4).astype(int),0,gm.shape[0]-1),np.clip(((np.asarray(x)-gi['lo'][0])*4).astype(int),0,gm.shape[1]-1),0]
+    ED=np.fromfile(f'{L}/edge.bin',np.float32).reshape(460,700); ed=lambda x,z:ED[((np.asarray(z)-Z0)/R).astype(int),((np.asarray(x)-X0)/R).astype(int)]
+    BL=((150,22,175,71),(119.7,26.8,135.2,41.8),(119.8,57.2,135.2,72),(98.8,57.5,111.2,67.7),(92.6,23.5,111.3,36.3),(46.5,46,57.8,57)); free=lambda x,z,p=.3:np.all([~((x>a-p)&(x<c+p)&(z>b-p)&(z<d+p)) for a,b,c,d in BL],0)&(((x-67.45)/11.8)**2+((z-22.2)/10.2)**2>1)
+    M=[]
+    for x0,z0 in ((144,47.2),(136.5,48.6),(125.5,46.4),(113,47.0),(101.5,47.6),(90.5,45.8),(80,44.8),(66,43.6),(50.5,45.4),(37.5,45.4),(72.2,39.5)):
+        g=np.arange(-3.4,3.41,.2); X,Z=np.meshgrid(x0+g,z0+g); f=floor(X,Z,1.6,3); f=np.where(np.isnan(f),1.6,f); f=ND.gaussian_filter(f,.6)-.018*noise(np.stack([X,0*X,Z],-1),1.3,5); c=(np.hypot(X-x0,Z-z0)<2.0)&(path(X,Z)>.25)
+        if not c.any(): continue
+        k=np.where(c,f,9).argmin(); a,b=np.unravel_index(k,f.shape); best=None
+        for up in np.arange(.010,.12,.004):
+            lab,_=ND.label((f<f[a,b]+up)&(np.hypot((X-X[a,b])/1.5,Z-Z[a,b])<1.25)); m=lab==lab[a,b]
+            if m.sum()*.04>4.2 and best is not None: break
+            best=(up,m)
+        if best is None: continue
+        up,m=best; y=f[a,b]+up; edge=ND.distance_transform_edt(m)*.2; big=ND.binary_dilation(m,iterations=2); d=np.where(m,np.minimum(y-f+.015,edge*.25),0); C=np.stack([np.clip(d*9/6,0,1),np.ones_like(X),0*X,np.ones_like(X)],-1).reshape(-1,4); P=np.stack([X,np.full(X.shape,y+.012),Z],-1).reshape(-1,3); F=grid(len(g),len(g),m); P,F,C=pack(P,F,C); M.append(dict(P=P,F=F,C=C,N=np.tile([0,1.,0],(len(P),1))))
+    out['puddles']=join(M); print('puddles',len(M))
+    # grass
+    G0=np.fromfile(f'{L}/grass.bin',np.float32).reshape(-1,6); H0,_,_=np.histogram2d(G0[:,0],G0[:,2],bins=[np.arange(20,161,1.),np.arange(10,91,1.)]); H0=ND.gaussian_filter(H0,1.2); n=60000; X,Z=rng.uniform(29,152,n),rng.uniform(20,77,n); cl=np.clip(noise(np.stack([X,0*X,Z],-1),.31,6)*1.3+.62,0,1); have=H0[(X-20).astype(int),(Z-10).astype(int)]; e=ed(X,Z); k=(rng.random(n)<np.clip((13*cl-have)/11,0,1)*np.clip((.42-path(X,Z))*5,0,1)*np.clip((-e-.8)/2,0,1))&free(X,Z)&(np.hypot((X-76)/12.5,(Z-60)/12.5)>1); X,Z,cl=X[k],Z[k],cl[k]; Y=floor(X,Z,1.6,4); k=~np.isnan(Y); X,Z,Y,cl=X[k],Z[k],Y[k],cl[k]
+    np.stack([X,Y-.02,Z,rng.uniform(.45,.75,len(X))+.45*cl,np.clip(rng.normal(.20,.12,len(X))+.15*(1-cl),0,1),rng.uniform(0,6.28,len(X))],1).astype(np.float32).tofile(f'{G}/models/wild_grass.bin'); print('more grass',len(X))
+    # bushes: a few groups with a reason: foot of a wall, a tree, the edge of the wood
+    gr=((146.5,36.5,1),(141,57.5,0),(117.5,54.5,1),(116.5,31.5,0),(113.5,57,0),(95.5,57.5,1),(88.5,34.5,0),(64.5,49.5,1),(57.5,34,0),(44.5,55.5,1),(36.5,37.5,0),(33.5,51.5,1),(136.5,38.5,0),(118,37.8,1)); o={}
+    for x0,z0,big in gr:
+        for ids,k,sp,lo,hi in ((('bush_a','bush_b'),2+big,1.1,.6,1.05),(('fern_a','fern_b'),4,1.7,.8,1.5),(('nettle','shrub_a','weed_1'),4,1.9,1.7,2.9),(('leaves_flat',),2,1.8,.8,1.25)):
+            for _ in range(k):
+                x,z=x0+rng.normal(0,sp*.7),z0+rng.normal(0,sp*.6)
+                if path(x,z)>.3 or ed(x,z)>-.7 or not free(np.array([x]),np.array([z]))[0]: continue
+                y=float(floor(x,z,1.6,4)); math.isnan(y) or o.setdefault(ids[rng.integers(len(ids))],[]).append([round(x,2),round(y-(.03 if ids[0]!='leaves_flat' else -.012),3),round(z,2),int(rng.integers(360)),round(float(rng.uniform(lo,hi)),2)])
+    json.dump(o,open(f'{G}/models/wild_bushes.json','w'),separators=(',',':')); print('bushes',{k:len(v) for k,v in o.items()})
+    # litter: the leaf picture of the ground, with more leaves at walls, bushes and along the path
+    LM=cv2.imdecode(np.fromfile(f'{L}/leaf.bin',np.uint8),0).astype(np.float32)/255; bh,bw=LM.shape; gx,gz=np.meshgrid(-10+(np.arange(bw)+.5)/8,-12+(np.arange(bh)+.5)/8)
+    for x0,z0,r_,k in [(x,z,1.9,.62) for x,z,_ in gr]+[(149,43.6,2.2,.6),(147,50.4,1.8,.5),(131,44.2,2.6,.55),(121,50.2,2.4,.55),(108,45,2.0,.5),(97,50.5,2.6,.6),(86,48.8,2.8,.7),(70,46.6,2.0,.5),(60,42.2,1.7,.5),(43,43.4,1.8,.5),(138,46.8,1.5,.42),(116,48.6,1.6,.45)]: LM=np.maximum(LM,k*np.exp(-(((gx-x0)/1.25)**2+(gz-z0)**2)/(r_*r_)))
+    cv2.imwrite('/tmp/wild_leaf.png',(LM*255).astype(np.uint8)); open(f'{G}/models/wild_leaf.bin','wb').write(open('/tmp/wild_leaf.png','rb').read())
 def anchors():
     A={}; V3=lambda x,z,y:[round(x,2),round(float(floor(x,z,y)),2),round(z,2)]
     for n,x,z,y in (('spider',30.3,64.1,10.5),('w6coins',28.7,65.7,10.4),('w4cub',58.3,88.0,19.2),('w4a',61.2,82.4,19.2),('w4b',58.6,85.6,19.2),('w4c',61.8,86.2,19.2),('w4d',57.4,83.6,19.2),('bell',60.9,87.2,19.2),('cent1',29.6,78.0,11),('cent2',34.6,72.6,11),('brigN',47.4,30.0,2),('brigT',37.4,58.9,10.5),('brigV',42.0,77.75,36),('ruin',50.6,50.4,1.2),('horn',41.9,77.7,36),('carveA',74.0,51.9,2),('carveB',75.75,65.6,2),('dome',67.4,22.9,0),('brass',69.5,4.9,25.4),('gyp1',16.8,62.0,10.5),('gyp2',19.1,59.3,10.5),('gyp3',15.6,58.9,11),('peb',45.6,78.1,34),('tr1',66.2,31.9,2),('tr2',72.0,31.2,2),('tr3',61.3,31.4,2),('tr4',59.6,82.2,19.2),('tr5',61.7,78.6,19.2)): A[n]=V3(x,z,y)
@@ -276,12 +310,13 @@ def places():
         for id_,x,z,y,yaw,pi_,ro,sc,up,so,far in l:
             f=float(floor(x,z,y)); 
             if math.isnan(f) or f<y-4: print('no floor for',k,id_,x,z,f)
+            if k=='w5' and f>24.0: continue
             o[k].append([id_,x,round(f+up,3),z,yaw,pi_,ro,sc,bool(so),far])
-    sys.path.insert(0,f'{H}/../level'); from layout import TRAIL,TRAIL2,RAMPS; o['anchors']=anchors(); o['anchors']['panel']=PANEL; o['anchors']['ways']=[[[round(float(x),2),round(float(h),2),round(float(z),2)] for x,z,h in w] for w in(TRAIL,TRAIL2,RAMPS[2])]; json.dump(o,open(f'{G}/models/wild_places.json','w'),separators=(',',':')); print('anchors',o['anchors'])
+    sys.path.insert(0,f'{H}/../level'); from layout import TRAIL,TRAIL2,RAMPS; o['anchors']=anchors(); o['anchors']['panel']=PANEL; o['anchors']['fall_z']=float(FALL[1]); o['anchors']['hits']=HITS; o['anchors']['ways']=[[[round(float(x),2),round(float(h),2),round(float(z),2)] for x,z,h in w] for w in(TRAIL,TRAIL2,RAMPS[2])]; json.dump(o,open(f'{G}/models/wild_places.json','w'),separators=(',',':')); print('anchors',o['anchors'])
 if __name__=='__main__':
-    pool(); fall(); basins(); skins(); paint_skins(); plants(); small()
+    fall(); pool(); basins(); skins(); paint_skins(); plants(); small(); ground()
     w=lambda *n:{k:out[k] for k in n}
-    glb(f'{G}/models/wild_water.glb',w('pool','fall','hot','stream','wet','wet_far')); glb(f'{G}/models/wild_rock.glb',w('basin','basin_hit','gypsum','crystal',*[k for k in out if k.startswith('paint_')])); glb(f'{G}/models/wild_life.glb',w('reed_a','reed_b','lily_a','lily_b','lily_c','bird','fly','fish','leaf')); centipede()
+    glb(f'{G}/models/wild_water.glb',w('pool','fall','hot','stream','wet','wet_far','puddles')); glb(f'{G}/models/wild_rock.glb',w('basin','basin_hit','gypsum','crystal',*[k for k in out if k.startswith('paint_')])); glb(f'{G}/models/wild_life.glb',w('reed_a','reed_b','lily_a','lily_b','lily_c','bird','fly','fish','leaf')); centipede()
     # places for reeds and lily pads: depth of the water decides
     pl=dict(reed=[],lily=[]); 
     REED=((57.6,25.2,1.5),(59.6,29.0,1.3),(62.6,31.0,.9),(70.6,31.2,.8),(74.0,29.9,1.3),(77.3,26.4,1.3),(78.0,24.4,.9))

@@ -7,7 +7,8 @@ var floor_body: StaticBody3D; var floor_node: Node3D; var floor_t := 0.0; var fl
 var wasps: ShaderMaterial; var angry := 0.0; var sting := 0.0; var birds: Array[Dictionary] = []; var cranks := 0
 
 func build() -> void:
-	boxes(); stone_colours(); face(); passage(); goblins(); mage(); ghosts(); empty_rooms(); common_room(); barracks(); gallery(); wasp_room(); old_camp(); roof(); breaches(); dull_ferns()
+	boxes(); stone_colours(); face(); passage(); goblins(); mage(); ghosts(); empty_rooms(); common_room(); barracks(); gallery(); wasp_room(); old_camp(); roof(); breaches(); land(); dull_ferns(); quiet_rooms(self)
+	for m: Mob in Mob.all: if World.indoors(m.position): for mi in m.meshes: mi.layers = 4; mi.visibility_range_end = 24.0
 
 # ------------------------------------------------ helpers
 ## the gatehouse has its own stone: darker, less moss, dark water streaks. The ring of the gate stays pale
@@ -21,7 +22,8 @@ func stone_colours() -> void:
 	for n in world.get_children():
 		if not str(n.name).begins_with("Stones"): continue
 		for mi: MeshInstance3D in n.get_children():
-			var x := mi.mesh.get_aabb().get_center().x; if x < 146: continue
+			var bc := mi.mesh.get_aabb().get_center(); var x := bc.x; if x < 146: continue
+			if x > 155.5 and x < 169.6 and bc.y < 8.0 and not (bc.z > 42.5 and bc.z < 50.5 and bc.y < 4.0): mi.visibility_range_end = 19.0 # rooms are not drawn from outside
 			match str(mi.get_meta("mat")):
 				"front": mi.material_override = own.front
 				"shrine": mi.material_override = own.ring
@@ -29,6 +31,7 @@ func stone_colours() -> void:
 				"gin": mi.material_override = own.gin
 				"floor": mi.material_override = own.floor
 				"timber": if x > 171.2: mi.material_override = own.door
+				"iron": if x > 155.8 and x < 169.6: mi.layers = 4
 ## the stored light has cells of one metre: beside the outer walls a cell reaches into the open, and floors get a bright edge. Read it a little further inside
 static var inner_shader: Shader
 func keep_light_in(m: ShaderMaterial) -> ShaderMaterial:
@@ -37,7 +40,7 @@ func keep_light_in(m: ShaderMaterial) -> ShaderMaterial:
 	m = m.duplicate(); m.shader = inner_shader; return m
 ## a flat mark on a floor: pictures as decals turn into grey squares when seen from the side
 func flat(tex: String, x: float, y: float, z: float, w: float, col: Color, yaw := 0.0, glow := 0.0) -> void:
-	var t: Texture2D = load("res://assets/decals/gate_%s.png" % tex); var q := PlaneMesh.new(); q.size = Vector2(w, w * t.get_height() / t.get_width()); var m := StandardMaterial3D.new(); m.albedo_texture = t; m.albedo_color = col; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 1.0; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var t: Texture2D = load("res://assets/decals/gate_%s.png" % tex); var q := PlaneMesh.new(); q.size = Vector2(w, w * t.get_height() / t.get_width()); var m := StandardMaterial3D.new(); m.albedo_texture = t; m.albedo_color = col; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = .38; m.roughness = 1.0; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if glow > 0: m.emission_enabled = true; m.emission = col * glow; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = t
 	q.material = m; var mi := MeshInstance3D.new(); mi.mesh = q; mi.position = Vector3(x, y, z); mi.rotation_degrees.y = yaw; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 26; add_child(mi)
 ## simple boxes from gate.py: collision, and shadow where the seen stones throw none
@@ -125,14 +128,15 @@ func goblins() -> void:
 	many([["wreck_2", 167.9, .02, 39.9, 40], ["wreck_5", 167.4, .02, 40.5, 75], ["wreck_6", 168.3, .02, 40.9, 15], ["wreck_3", 157.1, .02, 40.9, 100], ["leaves_flat", 159.0, .02, 36.6, 10], ["drift_c", 156.45, .0, 41.55, 180, 0, 0, .9], ["stool", 163.75, .02, 41.0, 20], ["arrows", 161.7, .02, 41.0, 0], ["bone_a", 164.3, .02, 40.5, 60], ["net_web_a", 156.35, 3.8, 35.95, 0], ["net_web_a", 169.1, 3.8, 41.6, 180]])
 	put("barrel", 161.4, .01, 41.15, 30, 0, 0, 1, true); put("lantern", 161.4, .88, 41.1, 20, 0, 0, .8); lamp(161.4, 1.22, 41.1, Color(1, .68, .36), 1.5, 5.2, true, .3); soft(162.75, 1.5, 42.2, .55, 4.5); soft(167.3, 1.5, 42.2, .35, 3.6); soft(158.2, 1.5, 42.2, .35, 3.6); soft(166.4, 2.2, 38.2, .40, 5.5); ray(Vector3(159.7, F2 - .1, 38.6), Vector3(159.5, 0, 38.6), 5, 24, 5, 1.6)
 	# G3: five beds at the walls, one of them for the watch. Food, and the bowls of the others
-	many([["bed_a", 157.15, .02, 26.9, 8], ["bed_b", 158.95, .02, 26.5, 95], ["bed_c", 156.98, .02, 30.55, -4], ["bed_a", 160.7, .02, 26.75, 30, 0, 0, .95], ["bed_c", 160.75, .02, 32.3, 86, 0, 0, .95]])
+	many([["bed_a", 157.1, .02, 26.9, 8], ["bed_b", 158.75, .02, 26.45, 95], ["bed_c", 156.98, .02, 30.75, -4], ["bed_a", 157.0, .02, 28.85, -6, 0, 0, .95], ["bed_c", 160.75, .02, 32.3, 86, 0, 0, .95]])
 	for i in range(get_child_count() - 5, get_child_count()): shade(get_child(i), Vector3(2.3, 2.1, 1.9))
 	var h := put("haunch", 156.95, 2.63, 31.95, 30); shade(h, Vector3(.62, .55, .52), .25); var c := put("carcass", 157.25, .02, 32.55, 12, 0, 0, .9); shade(c, Vector3(.7, .62, .58), .2)
-	many([["brass_b", 159.32, .02, 28.45, 50], ["stew", 159.32, .10, 28.45, 0], ["bowl", 158.2, .02, 29.75, 0], ["bowl", 158.0, .02, 28.1, 70], ["bowl", 159.45, .02, 29.65, 20], ["bowl", 157.55, .02, 31.45, 50], ["bowl", 160.15, .02, 31.75, 10], ["bones_b", 158.3, .02, 30.45, 20], ["furniture_stack", 161.15, .02, 28.4, 90, 0, 0, .95], ["axe_b", 160.72, .06, 29.0, 30, 90], ["dagger", 160.15, .03, 32.05, 40, 90], ["sack_b", 159.3, .02, 32.6, 5], ["basket", 158.4, .02, 32.7, 30], ["bone_a", 157.6, .03, 32.2, 80], ["rushes", 158.9, .012, 31.2, 20], ["deer_skull", 156.6, 1.42, 29.3, 90, -8]])
+	many([["brass_b", 159.32, .02, 28.45, 50], ["stew", 159.32, .10, 28.45, 0], ["bowl", 158.2, .02, 29.75, 0], ["bowl", 158.0, .02, 28.1, 70], ["bowl", 159.45, .02, 29.65, 20], ["bowl", 157.55, .02, 31.45, 50], ["bowl", 160.15, .02, 31.75, 10], ["bones_b", 158.3, .02, 30.45, 20], ["furniture_stack", 158.6, .02, 32.5, 5, 0, 0, .95], ["axe_b", 159.3, .06, 31.95, 30, 90], ["dagger", 160.15, .03, 32.05, 40, 90], ["sack_b", 159.75, .02, 32.65, 5], ["basket", 157.75, .02, 31.95, 30], ["bone_a", 157.6, .03, 32.2, 80], ["rushes", 158.9, .012, 31.2, 20], ["deer_skull", 156.6, 1.42, 29.3, 90, -8]])
 	for i in 7: put("bowl", 159.72 + .005 * sin(i * 3.0), .02 + .036 * i, 28.02 + .006 * cos(i * 5.0), i * 50)
 	for i in 6: put("bowl", 160.02 + .006 * cos(i * 3.0), .02 + .036 * i, 28.2 + .005 * sin(i * 4.0), 20 + i * 70)
 	for i in 5: put("bowl", 159.86 + .005 * sin(i * 2.0), .02 + .036 * i, 27.74 + .005 * cos(i * 3.0), 40 + i * 33)
-	flames(158.8, .10, 28.9, .24, .30, 4); lamp(158.8, .62, 28.9, Color(1, .60, .30), 1.5, 6.5, false, .5, 1.1)
+	flames(158.8, .10, 28.9, .24, .30, 4); lamp(158.8, .62, 28.9, Color(1, .75, .50), .95, 5.6, false, .5, 1.2)
+	ray(Vector3(160.2, F2 - .15, 27.35), Vector3(156.35, 1.80, 29.7), 12, 18, 11, 2.2, true); ray(Vector3(160.25, F2 - .1, 27.3), Vector3(160.5, 0, 26.9), 7, 34, 6, 1.0); soft(160.0, 3.0, 27.6, .55, 6.0); soft(157.2, 1.9, 30.2, .40, 4.0); many([["leaves_flat", 160.2, .03, 28.2, 40], ["moss_a", 160.7, .03, 27.9, 0, 0, 0, 1.4], ["fern_a", 161.2, .02, 26.2, 20]])
 	read(159.86, .22, 28.0, "Eighteen wooden bowls, stacked, washed. Five more are in use. Nobody eats from the clean ones.", "Look: E"); read(156.95, 1.6, 31.95, "Venison. It has hung here for a while, and it was not fresh when it came.", "Look: E")
 	sound("fire_crackle", 158.8, .4, 28.9, -8, 11)
 	mob("goblin_b", 158.0, .05, 31.35, 165, true, "gate_cook"); mob("goblin", 160.7, .05, 31.55, 160, true, "gate_young"); mob("goblin_b", 157.95, .05, 27.45, 40, true, "gate_old")
@@ -177,7 +181,8 @@ func make_parasol() -> Node3D:
 func ghosts() -> void:
 	var h := Haunt.new(); if player: h.hud = main.hud
 	add_child(h)
-	ray(Vector3(158.9, RF - .4, 55.9), Vector3(160.4, 0, 54.2), 15, 13, 9.5, 2.2, true); soft(159.6, 2.6, 54.8, .55, 5.0); soft(162.9, 1.6, 57.2, .35, 4.0); soft(166.8, 2.4, 53.6, .40, 5.0)
+	for c in h.get_children(): if c is MeshInstance3D and c.material_override is ShaderMaterial and c.material_override.get_shader_parameter("col") != null: var k: Color = c.material_override.get_shader_parameter("col"); c.material_override.set_shader_parameter("col", Color(.34, .29, .23).lerp(Color(k.r * 2, k.g * 2, k.b * 2), .35))
+	ray(Vector3(158.9, RF - .4, 55.9), Vector3(160.4, 0, 54.2), 15, 13, 9.5, 2.2, true); ray(Vector3(159.35, F2 - .2, 54.5), Vector3(160.75, 1.75, 51.35), 10, 21, 9, 2.0, true, Color(.82, .93, 1)); soft(159.6, 2.6, 54.8, .8, 6.0); soft(162.9, 1.8, 57.0, .55, 5.0); soft(166.8, 2.4, 54.0, .65, 6.0)
 	many([["fern_b", 159.3, .02, 55.4, 0, 0, 0, .9], ["fern_a", 160.0, .02, 53.9, 90], ["moss_a", 159.7, .02, 54.6, 0, 0, 0, 1.6], ["moss_a", 160.2, .02, 55.2, 70, 0, 0, 1.3], ["leaves_flat", 159.4, .02, 54.6, 40], ["wreck_5", 158.8, .02, 54.2, 50], ["wreck_7", 159.7, .02, 55.9, 110], ["bones_a", 168.2, .02, 57.0, 200], ["bones_b", 164.9, .02, 52.0, 70], ["skull", 166.6, .02, 53.2, 130], ["bone_b", 161.5, .02, 52.7, 20], ["ribs", 166.9, .02, 56.2, 60], ["spikes", 168.4, .02, 52.4, 30], ["pick", 168.9, .36, 53.6, 90, 0, 18], ["sack_b", 168.6, .02, 55.0, 160], ["net_web_a", 169.1, 3.8, 57.4, 180], ["net_web_a", 156.4, 3.8, 51.4, 0], ["drift_c", 156.5, .0, 57.4, 180]])
 	find(168.4, .1, 52.4, "spikes", 3, "Three iron spikes and a coil of rope. The rope breaks in your hands. The iron is good.", null); sound("drip_cave", 159.8, .3, 54.9, -10, 12)
 	read(166.6, .3, 53.2, "A human skull. The bite marks are not from an animal that hunts.", "Look: E")
@@ -222,6 +227,7 @@ func bird(p: Vector3, col: Color, sc: float, way: Array, hang := false) -> void:
 		for i in 3:
 			for f in 2: for k: int in ([0, i + 1, i + 2] if f == 0 else [0, i + 2, i + 1]): st.set_normal(Vector3.UP if f == 0 else Vector3.DOWN); st.set_uv(Vector2.ZERO); st.add_vertex(P[k])
 		var me := st.commit(); me.surface_set_material(0, m); var mi := MeshInstance3D.new(); mi.mesh = me; mi.position = Vector3(s * .03, .02 if not hang else -.03, 0); mi.scale = Vector3(.42, 1, 1); mi.rotation_degrees = Vector3(20 if not hang else 85, 0, s * (-68 if not hang else -80)); n.add_child(mi); w.append(mi)
+	for g: GeometryInstance3D in n.get_children(): g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.visibility_range_end = 40.0
 	birds.append({"n": n, "w": w, "way": way, "fly": false, "t": randf() * 5, "i": 0})
 func scare(a: int, n: int) -> void:
 	for i in range(a, mini(a + n, birds.size())):
@@ -273,7 +279,11 @@ func gallery() -> void:
 # ------------------------------------------------ G11
 func wasp_room() -> void:
 	put("barrel", 156.8, F2 + .01, 40.42, 20, 0, 0, 1, true); var bag_ := put("sack_b", 156.82, F2 + .88, 40.42, 80, 0, 0, .52); shade(bag_, Vector3(.55, .36, .24), .1); put("saw", 156.98, F2 + .92, 40.2, 70, 0, 80, .6); soft(156.9, F2 + 1.5, 40.0, .7, 3.6, Color(1, .93, .78))
-	many([["barrel", 168.4, F2 + .01, 38.9, 30], ["wreck_0", 167.6, F2 + .01, 41.1, 100], ["crate", 168.6, F2 + .02, 37.4, 80], ["crate", 167.7, F2 + .02, 38.2, 20], ["wreck_4", 166.9, F2 + .02, 39.6, 50], ["wreck_5", 166.3, F2 + .02, 40.4, 10], ["drift_a", 163.0, F2, 41.62, 180], ["leaves_flat", 158.6, F2 + .01, 37.0, 0], ["leaves_flat", 162.8, F2 + .01, 38.6, 60], ["net_web_a", 169.1, RF - .4, 41.6, 180], ["wreck_3", 159.4, F2 + .02, 41.2, 30], ["rushes", 160.3, F2 + .01, 39.4, 20]])
+	# the room where the watch ate and drank: table, casks on their rack, light through a slit that fell out of the wall
+	ray(Vector3(170.7, 6.30, 37.05), Vector3(159.6, 5.75, 34.55), 34, 8.5, 24, 2.4, true, SUNC); soft(168.4, F2 + 1.7, 37.0, .8, 5.5, SUNC); soft(161.5, F2 + 2.4, 38.4, .6, 7.0); lamp(160.6, F2 + 1.5, 35.4, SUNC, .5, 4.5, false, 0, 1.0, .2)
+	put("table", 166.65, F2 + .01, 38.75, 12, 0, 0, 1.0, true, 24); many([["bench", 166.50, F2 + .01, 39.55, 9], ["stool", 165.50, F2 + .01, 38.35, 0], ["stool", 167.65, F2 + .22, 37.75, 60, 0, 90], ["goblet", 166.30, F2 + .77, 38.65, 0], ["goblet", 166.90, F2 + .83, 38.6, 40, 90], ["bowl", 166.55, F2 + .77, 38.95, 0], ["jug_a", 167.05, F2 + .77, 38.85, 30], ["candle_b", 166.70, F2 + .77, 38.55, 70, 0, 0, .7], ["bone_a", 166.15, F2 + .77, 38.9, 20, 0, 0, .5]])
+	many([["barrel", 168.95, F2 + .55, 38.9, 0, 0, 90], ["barrel", 168.95, F2 + .55, 40.2, 0, 0, 90], ["wreck_0", 167.4, F2 + .01, 41.1, 100], ["crate", 168.6, F2 + .02, 41.2, 95], ["bucket", 167.7, F2 + .02, 40.5, 30], ["wreck_4", 166.9, F2 + .02, 40.6, 50], ["wreck_5", 168.0, F2 + .02, 36.6, 10], ["stone_c", 168.4, F2 + .0, 36.9, 30, 0, 0, .3], ["stone_a", 167.8, F2 + .0, 37.3, 80, 0, 0, .2], ["drift_a", 163.0, F2, 41.62, 180], ["leaves_flat", 167.4, F2 + .01, 37.4, 0], ["leaves_flat", 158.6, F2 + .01, 37.0, 0], ["net_web_a", 169.1, RF - .4, 41.6, 180]])
+	read(166.65, F2 + .85, 38.75, "Four cups, and a fifth turned over. The jug is dry. On the wood somebody has cut a line for every quiet night.", "Look: E")
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(1, 1); mm.mesh = q; mm.instance_count = 46; var r := RandomNumberGenerator.new(); r.seed = 4
 	for i in 46: mm.set_instance_transform(i, Transform3D()); mm.set_instance_custom_data(i, Color(r.randf(), r.randf(), r.randf(), r.randf()))
 	wasps = ShaderMaterial.new(); wasps.shader = load("res://shaders/gate_wasps.gdshader"); wasps.set_shader_parameter("nest", Vector3(156.35, F2 + 1.95, 40.45)); wasps.set_shader_parameter("prey", Vector3(156.35, F2 + 1.95, 40.45)); q.material = wasps
@@ -287,7 +297,7 @@ func wasp_room() -> void:
 func old_camp() -> void:
 	many([["furniture_stack", 157.3, F2 + .02, 33.2, 20], ["furniture_stack", 157.9, F2 + .02, 32.3, 100, 0, 0, .9], ["furniture_stack", 167.9, F2 + .02, 33.3, 200], ["axe_a", 160.9, F2 + .40, 32.6, 10, 145], ["stump", 160.95, F2 + .0, 32.7, 0, 0, 0, .55], ["wreck_7", 161.6, F2 + .02, 32.3, 60], ["wreck_5", 160.3, F2 + .02, 33.1, 130], ["bones_b", 160.9, F2 + .02, 29.6, 40], ["leaves_flat", 166.6, F2 + .01, 28.4, 0], ["drift_c", 169.0, F2, 26.0, 180], ["drift_a", 158.6, F2, 25.88, 0], ["net_web_a", 156.4, RF - .4, 25.9, 0], ["net_web_a", 169.1, RF - .4, 34.1, 180]])
 	for q: Array in [[161.4, 31.4, 20], [163.6, 32.4, -30], [162.6, 28.9, 80], [165.2, 33.3, -20]]: flat("feet", q[0], F2 + .025, q[1], 1.5, Color(.42, .40, .36, .8), q[2], .03)
-	soft(168.2, F2 + 1.6, 30.0, .75, 5.5, SUNC); soft(157.4, F2 + 1.6, 30.0, .6, 5.5); soft(161.2, F2 + 2.5, 30.4, .5, 6.0); read(159.9, F2 + .1, 30.4, "Their first fire. Too near the roof, too easy to see from the road. They learned, and moved down.", "Look: E"); read(160.9, F2 + .4, 32.6, "Tables, chairs, a cradle. All cut to the same length.", "Look: E")
+	ray(Vector3(160.9, RF - .5, 27.9), Vector3(156.4, F2 + 1.75, 30.1), 16, 19, 11, 1.8, true); ray(Vector3(160.9, RF - .4, 27.9), Vector3(160.4, F2, 27.6), 8, 30, 7, 1.0); soft(168.2, F2 + 1.6, 30.0, .75, 5.5, SUNC); soft(157.4, F2 + 1.6, 30.0, .6, 5.5); soft(161.2, F2 + 2.5, 30.4, .5, 6.0); read(159.9, F2 + .1, 30.4, "Their first fire. Too near the roof, too easy to see from the road. They learned, and moved down.", "Look: E"); read(160.9, F2 + .4, 32.6, "Tables, chairs, a cradle. All cut to the same length.", "Look: E")
 
 # ------------------------------------------------ E1
 func roof() -> void:
@@ -299,6 +309,34 @@ func roof() -> void:
 		bird(Vector3(q[0], q[1], q[2]), Color(.050, .056, .070), 1.0, [Vector3(q[0] - 6, 13.5, q[2] + 3), Vector3(140, 20, q[2] - 6), Vector3(118, 34, 20)]); birds[-1].n.rotation_degrees.y = q[3]
 	near(159.5, RF + .1, 44.0, 6.5, func() -> void: scare(4, 5)); near(168, RF + .1, 57.0, 5.0, func() -> void: scare(4, 6)); sound("wind_forest", 163, RF + 3, 46, -12, 26)
 
+# ------------------------------------------------ the land in front: low rises, trees, the road that goes home
+func road_z(x: float) -> float: return 47.0 + 11.0 * sin((x - 205.0) / 42.0) * clampf((x - 205.0) / 40.0, 0, 1)
+func rise(x: float, z: float) -> float:
+	var out := smoothstep(208.0, 300.0, x); var d := absf(z - road_z(x)); var side := smoothstep(5.0, 48.0, d); var r := 2.2 * sin(x * .045 + z * .021) + 1.6 * sin(z * .062 - x * .018)
+	return -.14 + .17 * smoothstep(226.0, 236.0, x) + out * side * (9.0 + r) + smoothstep(300.0, 350.0, x) * 9.0
+func land() -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var nx := 44; var nz := 64
+	var X := func(i: int) -> float: return 206.0 + 200.0 * pow(float(i) / nx, 1.35)
+	var Z := func(j: int) -> float: return 47.0 + 210.0 * signf(j - nz / 2.0) * pow(absf(j - nz / 2.0) / (nz / 2.0), 1.6)
+	for i in nx + 1:
+		for j in nz + 1: var x: float = X.call(i); var z: float = Z.call(j); st.set_color(Color(1.0 - smoothstep(1.3, 3.4, absf(z - road_z(x))), 0, 0)); st.add_vertex(Vector3(x, rise(x, z), z))
+	for i in nx: for j in nz: var a := i * (nz + 1) + j; for k: int in [a, a + nz + 1, a + 1, a + 1, a + nz + 1, a + nz + 2]: st.add_index(k)
+	st.generate_normals(); var me := st.commit(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/gate_land.gdshader"); m.set_shader_parameter("noise_t", World.make_noise()); m.set_shader_parameter("m_d", world.tex("forrest_ground_01", "diff")); m.set_shader_parameter("g_d", world.tex("rocky_trail", "diff")); me.surface_set_material(0, m)
+	var mi := MeshInstance3D.new(); mi.mesh = me; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = me.create_trimesh_shape(); b.add_child(c); b.set_meta("mat", "rock"); mi.add_child(b)
+	var r := RandomNumberGenerator.new(); r.seed = 12
+	for q: Array in [["fir_a_far", 26, 9.0], ["pine_a_far", 18, 10.0], ["oak_a_far", 22, 8.0], ["maple_a_far", 18, 7.0], ["bush_a", 34, 5.0], ["bush_b", 26, 5.0]]:
+		if not has(q[0]): continue
+		var l: Array[Transform3D] = []; var small := str(q[0]).begins_with("bush")
+		for t in 900:
+			if l.size() >= int(q[1]): break
+			var x := r.randf_range(214, 262) if small else r.randf_range(232, 345); var z := 47.0 + r.randf_range(-95, 100); var d := absf(z - road_z(x)); if d < float(q[2]) or (not small and sin(x * .07) + sin(z * .09 + 1.3) < .15): continue
+			l.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * (r.randf_range(.8, 1.25) if not small else r.randf_range(.9, 1.7))), Vector3(x, rise(x, z) - .15, z)))
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Lib.mesh(q[0]); mm.instance_count = l.size()
+		for i in l.size(): mm.set_instance_transform(i, l[i])
+		var mn := MultiMeshInstance3D.new(); mn.multimesh = mm; mn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mn)
+	# an end
+	for q: Array in [[Vector3(258, 10, 47), Vector3(1, 40, 260)], [Vector3(222, 10, -34), Vector3(74, 40, 1)], [Vector3(222, 10, 128), Vector3(74, 40, 1)]]: var w := solid_box(q[0], q[1]); w.collision_layer = 1
+
 # ------------------------------------------------ the two breaches
 func breaches() -> void:
 	many([["fern_b", 172.6, 0, 16.8, 0], ["moss_a", 171.0, .72, 17.75, 0, 0, 0, 1.6], ["fern_a", 169.8, .0, 19.2, 30], ["weed_1", 171.6, 0, 79.6, 0], ["fern_a", 169.3, 0, 79.3, 0]])
@@ -307,10 +345,20 @@ func breaches() -> void:
 ## ferns in the dark are not bright green
 func dull_ferns() -> void:
 	for c in get_children():
-		if c is MeshInstance3D and (str(c.name).contains("fern") or str(c.name).contains("weed") or str(c.name).contains("moss")) and World.indoors(c.position): shade(c, Vector3(.50, .55, .38) if not str(c.name).contains("moss") else Vector3(.7, .75, .6))
+		if not c is MeshInstance3D or not World.indoors(c.position): continue
+		for id: String in ["fern_a", "fern_b", "weed_1", "moss_a"]: if c.mesh == Lib.mesh(id): shade(c, Vector3(.42, .47, .30) if id != "moss_a" else Vector3(.7, .75, .6))
+## things inside the rooms throw shadows for lamps (layer 4), not for the sun (layers 1, 2): it cannot reach them, but it was drawing them four times
+func quiet_rooms(n: Node) -> void:
+	for c in n.get_children():
+		if c is GeometryInstance3D and c.layers == 1:
+			var p: Vector3 = c.global_position if c.is_inside_tree() else c.position
+			if World.indoors(p) or (p.x > 155.5 and p.x < 169.6 and p.z > 43 and p.z < 50 and p.y < 8): c.layers = 4; if c.visibility_range_end == 0 or c.visibility_range_end > 26: c.visibility_range_end = 26.0
+		if c.get_child_count() > 0: quiet_rooms(c)
 
 # ------------------------------------------------ every frame
+var home_t := 0.0
 func tick(dt: float) -> void:
+	home_t -= dt; if player and home_t < 0 and player.global_position.x > 254: home_t = 12; say("The road goes home. You came too far for that.")
 	floor_tick(dt)
 	for q in birds:
 		if not is_instance_valid(q.n): continue

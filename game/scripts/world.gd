@@ -170,7 +170,7 @@ func candle(p: Vector3, h: float, seed_: float) -> void:
 	var pool := SphereMesh.new(); pool.radius = .05; pool.height = .022; var p2 := MeshInstance3D.new(); p2.mesh = pool; p2.position = p + Vector3(.006, .004, 0); p2.material_override = m; add_child(p2); flame(p + Vector3(0, h - .006, 0), .046, .098, seed_, .10, 4.0)
 
 ## rooms with a roof: the sun's shadows need to reach only a few metres there
-const INSIDE := [AABB(Vector3(156.5, -1, 25.5), Vector3(13, 9, 16.4)), AABB(Vector3(156.5, -1, 51.1), Vector3(13, 9, 16.4)), AABB(Vector3(0, -9, 0), Vector3(25.5, 12, 60)), AABB(Vector3(122, -2, 0), Vector3(40, 8, 16.5)), AABB(Vector3(122, -2, 79.2), Vector3(40, 8, 14))]
+const INSIDE := [AABB(Vector3(156.5, -1, 25.5), Vector3(13, 9, 16.4)), AABB(Vector3(156.5, -1, 51.1), Vector3(13, 9, 16.4)), AABB(Vector3(0, -9, 0), Vector3(25.5, 12, 60)), AABB(Vector3(122, -2, 0), Vector3(40, 8, 16.5)), AABB(Vector3(122, -2, 79.2), Vector3(40, 8, 14)), AABB(Vector3(25.5, -1, 2.5), Vector3(35, 4.3, 19))]
 static func indoors(p: Vector3) -> bool:
 	for b: AABB in INSIDE: if b.has_point(p): return true
 	return false

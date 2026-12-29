@@ -2,9 +2,12 @@ extends Zone
 ## The arch, the hall with the hole (W18), and the hidden base of the Third Share (W10-W17): 40 years old, a company of treasure hunters that wanted to own the dungeon.
 const S2 := .70711
 const DUST := Color(.60, .58, .52); const CHALK := Color(.66, .64, .58); const COAL := Color(.035, .032, .03); const KOB := Color(.42, .24, .10); const WHITE := Color(.60, .58, .51); const OX := Color(.24, .055, .035)
-var breath: Array = []; var bugs: MultiMeshInstance3D; var bug := []; var sack: Node3D; var sack_t := -1.0; var door: Node3D; var secret: Node3D; var strip: MeshInstance3D; var ring_: MeshInstance3D; var falls := 0; var passed := false; var eclipse: Array = []
+var breath: Array = []; var bugs: MultiMeshInstance3D; var bug := []; var sack: Node3D; var sack_t := -1.0; var door: Node3D; var secret: Node3D; var strip: MeshInstance3D; var ring_: MeshInstance3D; var falls := 0; var lean := 0.0; var open_secret := Callable(); var passed := false; var eclipse: Array = []
 static func l10(a: float, b: float) -> Vector2: return Vector2(33.9183 + (a - b) * S2, 16.6266 + (a + b) * S2)
 func build() -> void:
+	for f: Dictionary in world.lights.fires: # "_x" is stored light only
+		var l: OmniLight3D = world.get_node_or_null("fire_" + str(f.id)); if not l or l.position.x > 64 or not (str(f.id).begins_with("w1") or str(f.id).begins_with("hall") or str(f.id) == "below"): continue
+		l.visible = not str(f.id).ends_with("_x"); l.distance_fade_begin = 22; l.distance_fade_shadow = 11; l.shadow_enabled = str(f.id) in ["hall_fire", "below", "w12_lamp", "w15_lamp", "w16_candles", "w14_lamp", "w17_candle"]; l.light_volumetric_fog_energy = .35
 	own_looks(); unrock(); hide_behind_walls(); clear_plants(); arch(); hall(); below(); w10(); w11(); quarters(); w14(); w15(); w16(); w17()
 
 # ------------------------------------------------------------------ tools of this zone
@@ -136,9 +139,14 @@ static func arch_hole() -> Texture2D:
 		var x := (i % 256 - 128) / 128.0; var y := (128 - i / 256) / 128.0; var e := absf(x) - .46 if y < .15 else sqrt(x * x + (y - .15) * (y - .15) * 1.3) - .46; e = maxf(e, -.86 - y); var k := 1.0 - smoothstep(-.10, .13, e); im.set_pixel(i % 256, i / 256, Color(k, k, k))
 	arch_ = ImageTexture.create_from_image(im); return arch_
 func hall() -> void:
-	var s := beam(Vector3(27.3, 4.0, 45.3), Vector3(14.6, .0, 44.8), Color(.86, .92, 1.0), 4.6, 19, 24, .9); s.light_projector = arch_hole(); s.spot_attenuation = .35
+	var s := beam(Vector3(27.3, 4.0, 45.3), Vector3(14.6, .0, 44.8), Color(.86, .92, 1.0), 3.0, 19, 24, .7); s.light_projector = arch_hole(); s.spot_attenuation = .35
+	# the well of light: an air shaft the builders left in the top of the vault. It falls through the whole height of the hall into the hole
+	bright(12, 9.5, 45, 1.2, 1.2, Color(1.9, 2.1, 2.3)); var o := beam(Vector3(12.0, 9.05, 45.0), Vector3(12.35, 0, 45.1), Color(.86, .93, 1.0), 17.0, 14.5, 17, 1.0); o.spot_attenuation = .25; o.distance_fade_begin = 45; mist(12, 4.4, 45, 5.4, 9, 5.4, .016)
+	flames(14.75, 1.02, 48.2, .34, .50, 4); bump(14.75, 0, 48.2, .8, 1.1, .8); sound("fire_crackle", 14.75, 1.1, 48.2, -9, 13); bump(15.8, 0, 49.2, .8, .3, .5)
+	for i in 9: candle(6.45 + .16 * absf(sin(i * 2.3)), .02, 43.3 + i * .43 + .10 * sin(i * 1.7), .05 + .035 * (i * 5 % 4), 0)
+	read(6.7, .5, 45, "Candle ends along the foot of the wall, a few of them lit. The small ones who sweep here light one for each strip of cloth that nobody came back for.", "Look: E", 2.2)
 	# the people who broke the prison open wrote it so large that nobody could miss it
-	(mark("free", 6.05, 4.0, 45.0, Vector3.RIGHT, 6.0, WHITE, .85)).emission_energy = .05; mark("didnt", 6.05, 2.62, 47.3, Vector3.RIGHT, 1.05, COAL, .9)
+	(mark("free", 6.05, 4.0, 45.0, Vector3.RIGHT, 6.0, WHITE, .85)).emission_energy = .035; mark("didnt", 6.05, 2.62, 47.3, Vector3.RIGHT, 1.05, COAL, .9)
 	read(6.3, 2.2, 45.0, "Whitewash, letters as high as a child: YOU ARE FREE. COME UP.\nUnder it in charcoal, by another hand: they did not.", "Read: E", 3.0)
 	var E := Vector3.RIGHT; var W := Vector3.LEFT; var S := Vector3.BACK; var N := Vector3.FORWARD
 	for q: Array in [["names", 14.1, 3.1, 39.05, S, 1.25, CHALK, .75, 0], ["three", 11.2, 1.28, 39.05, S, 1.5, CHALK, .7, 2], ["two", 12.25, 1.02, 39.05, S, .5, COAL, .9, -4], ["tally", 11.4, 2.42, 39.05, S, 1.7, Color(.40, .38, .34), .7, 0], ["corvin", 9.3, 2.75, 39.05, S, 1.3, Color(.42, .40, .36), .7, 0], ["luck", 9.2, 1.1, 39.05, S, .85, CHALK, .7, 3], ["sleep", 11.9, 3.55, 39.05, S, 1.9, OX, .85, 0],
@@ -170,8 +178,8 @@ func pass_by() -> void:
 # ------------------------------------------------------------------ the hidden base
 func w10() -> void:
 	beam(Vector3(41.6, 2.45, 24.4), Vector3(34.4, .0, 17.2), Color(.93, .93, .74), 7.0, 20, 17, 1.6)
-	for q: Array in [[-.6, 2.35, -45], [1.6, .4, 48], [-2.6, .2, 40]]: var p := l10(q[0], q[1]); put("bench", p.x, .0, p.y, q[2], 0, 0, 1, true)
-	var a := l10(2.1, 1.3); put("arrows", a.x, .02, a.y, 20); quiver(l10(2.05, .15), 25)
+	for q: Array in [[-.6, 2.35, -45], [1.7, 2.3, 10], [-2.6, .2, 40]]: var p := l10(q[0], q[1]); put("bench", p.x, .0, p.y, q[2], 0, 0, 1, true)
+	var a := l10(2.4, 3.2); put("arrows", a.x, .02, a.y, 20); quiver(l10(2.75, 2.6), 25)
 	for q: Array in [["drift_a", 4.15, 3.2, 45 + 180], ["leaves_flat", 5.6, .3, 10], ["leaves_flat", 3.0, -.4, 80], ["leaves_flat", 1.2, 1.9, 150], ["leaves_flat", 7.6, .5, 40], ["drift_b", 4.1, -2.6, 225], ["drift_c", -3.4, 4.9, 135]]: var p := l10(q[1], q[2]); put(q[0], p.x, .015, p.y, q[3], 0, 0, 1, false, 30)
 	var w := l10(-4.24, .62); mark("rules", w.x, 1.49, w.y, Vector3(S2, 0, S2), 1.98, Color(.46, .33, .12), .85); read(w.x + .2, 1.5, w.y + .2, "A painted board, green under the dirt:\nTHE THIRD SHARE\n1. What comes up is split.   2. What stays down is not talked about.\n3. No knives at table.   4. Ask Pell before you open it.", "Read: E", 2.6)
 	var k := l10(-3.6, -4.4); put("crate", k.x, .0, k.y, 60); put("jug_a", k.x + .05, .34, k.y, 10); var h := l10(-3.9, 3.0); put("robe", h.x - .02, 1.95, h.y, 45); find(a.x, .15, a.y, "warped arrows", 5, "Arrows, bent like old men, rust on the heads. They would miss a barn.", null)
@@ -180,7 +188,11 @@ func corner_web(a: float, b: float) -> void: var p := l10(a, b); put("net_web_a"
 func quiver(p: Vector2, yaw: float) -> void:
 	var n := Node3D.new(); n.position = Vector3(p.x, .075, p.y); n.rotation_degrees = Vector3(90, yaw, 0); add_child(n); var m := StandardMaterial3D.new(); m.albedo_color = Color(.085, .052, .030); m.roughness = .9; var c := CylinderMesh.new(); c.top_radius = .068; c.bottom_radius = .050; c.height = .58; c.radial_segments = 14; c.cap_top = false; var q := MeshInstance3D.new(); q.mesh = c; m.cull_mode = BaseMaterial3D.CULL_DISABLED; q.material_override = m; n.add_child(q)
 	for i in 6: var s := slab(world.mat_of("wood"), Vector3(.009, .74, .009), Vector3(.022 * sin(i * 2.2), .10 + .02 * (i % 3), .022 * cos(i * 2.2)), n); s.rotation_degrees = Vector3(2.5 * sin(i * 1.7), 0, 3 * cos(i * 2.9)); slab(world.mat_of("plaster"), Vector3(.030, .085, .003), Vector3(.022 * sin(i * 2.2), .42 + .02 * (i % 3), .022 * cos(i * 2.2)), n)
+## a lamp the kobold crew left burning. The light itself comes from FIRES in west.py
+func lamp_on(x: float, y: float, z: float, yaw := 0.0) -> void:
+	put("lantern", x, y, z, yaw, 0, 0, .8); world.flame(Vector3(x, y + .13, z), .045, .10, x, .10, 3.0)
 func w11() -> void:
+	lamp_on(47.6, 1.36, 6.42, 20); slab(world.mat_of("wood"), Vector3(.06, .05, .42), Vector3(47.6, 1.33, 6.30))
 	well(43.3, 10.4, 3.0, Vector3(43.0, 0, 10.3), 7.5, 15); (load("res://scripts/west_raccoon.gd") as GDScript).make(self, Vector3(43.0, .0, 10.25), 205)
 	for q: Array in [["torch_dead", 40.3, .03, 7.0, 70], ["torch_dead", 40.7, .03, 7.3, 20], ["torch_dead", 40.1, .03, 7.5, 140], ["spikes", 39.7, .02, 9.1, 40], ["bone_b", 42.2, .02, 11.4, 10], ["bowl", 44.4, .02, 7.0], ["torch_dead", 36.0, .03, 3.7, 15], ["leaves_flat", 40.6, .02, 10.7, 30], ["sack_b", 44.4, .0, 11.4, 200], ["torch_dead", 49.6, .03, 8.6, 5], ["net_web_a", 39.06, 2.70, 6.08, 0, 0, 0, 1.2], ["net_web_a", 45.06, 2.62, 6.08, 0, 0, 0, 1.2]]: callv("put", q)
 	mark("arrow", 41.0, 1.45, 3.05, Vector3.BACK, .95, CHALK, .75); sound("rat_scratch_far", 43, .3, 10.3, -16, 7)
@@ -193,6 +205,8 @@ func quarters() -> void:
 	put("table", 58.0, -.17, 5.6, 72, 0, 14, 1.0, true); hammock(Vector3(55.1, 1.60, 3.75), Vector3(57.5, .12, 4.0))
 	read(59.6, 1.5, 7.0, "Six places in the wall and a name over each. Oswin, Big Pell, Little Pell, Dunmore: crossed out, in the same green paint, with the same brush. Marla and Quill are not.", "Look: E", 2.4)
 	well(55.2, 3.8, 3.0, Vector3(56.0, 0, 5.4), 6.5, 15)
+	put("crate", 58.75, .0, 7.95, 12, 0, 0, 1, true); lamp_on(58.75, .345, 7.9, 40); put("brass_b", 58.1, .02, 7.6, 60); put("bowl", 57.9, .02, 8.15); put("bedroll_b", 56.9, .01, 8.3, 88, 0, 0, .72); put("mallet", 58.45, .365, 7.98, 160)
+	read(58.5, .5, 7.8, "A lamp, trimmed today. A blanket for somebody small. The crew sleeps here when the wall is far from home.", "Look: E", 2.2)
 	# W13: rushes, a fallen bed, and the ones who live here now
 	well(58.1, 13.4, 3.0, Vector3(57.3, 0, 14.2), 7.0, 17)
 	for q: Array in [["rushes", 56.4, .012, 14.6, 10, 0, 0, 1.1], ["rushes", 57.8, .016, 15.4, 130, 0, 0, 1.0], ["rushes", 55.6, .014, 13.4, 70, 0, 0, .9], ["pot_a", 60.2, 1.16, 14.4, 30], ["bone_b", 60.2, 1.17, 12.75, 90], ["sack_b", 56.9, .28, 16.9, 20, 8], ["jug_b", 60.2, 1.16, 17.3, 80], ["net_web_a", 54.06, 2.74, 12.06, 0, 0, 0, 1.3], ["bucket", 55.0, .16, 17.5, 40, 90], ["bowl", 58.6, .03, 14.2]]: callv("put", q)
@@ -251,7 +265,7 @@ func w14() -> void:
 	for s: float in [-1.0, 1.0]: for y: float in [.7, 1.7]: slab(wd, Vector3(.05, .10, .10), Vector3(51.34, y, 16.5 + s * .70)) # pegs in the new frame
 	# the sack waits under the ceiling
 	sack = Node3D.new(); sack.position = Vector3(49.62, 2.60, 16.5); add_child(sack); var sm := Lib.inst("sack_a", Vector3(0, -1.72, 0), 20, .74); sack.add_child(sm); var rp := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = .012; cy.bottom_radius = .012; cy.height = 1.30; cy.radial_segments = 6; rp.mesh = cy; rp.position.y = -.65; rp.material_override = world.mat_of("hemp"); sack.add_child(rp); sack.rotation_degrees.z = -82
-	mark("face", 45.05, 1.45, 17.9, Vector3.RIGHT, 1.7, CHALK, .85); read(45.3, 1.5, 17.9, "A laughing face with ears. HA HA. ONLY SAND. BIG BABY.", "Read: E", 2.8)
+	lamp_on(53.35, .02, 17.45, 10); candle(45.72, .0, 18.0, .09); candle(45.62, .0, 18.22, .05); mark("face", 45.05, 1.45, 17.9, Vector3.RIGHT, 1.7, CHALK, .85); read(45.3, 1.5, 17.9, "A laughing face with ears. HA HA. ONLY SAND. BIG BABY.", "Read: E", 2.8)
 	for q: Array in [["mallet", 45.7, .02, 20.2, 30], ["saw", 46.0, .09, 20.5, 60, 0, 90], ["apple", 46.2, .02, 19.9]]: callv("put", q)
 	var u := {}; u = use(50.9, 1.2, 16.6, "Open: E", func() -> void: spots.erase(u); open_door(), 2.3)
 func open_door() -> void:
@@ -269,12 +283,13 @@ func swing_sack(dt: float) -> void:
 func w15() -> void:
 	for q: Array in [[24.35, 8.5, 1.05, .10, 24], [24.6, 8.75, .5, .07, -40], [24.0, 8.3, .4, .06, 70]]: bright(q[0], 2.985, q[1], q[2], q[3], Color(1.5, 1.75, 2.0), q[4])
 	beam(Vector3(24.35, 2.9, 8.5), Vector3(24.6, 0, 9.7), Color(.74, .86, 1.0), 9.0, 19, 9, 2.6); mist(24.4, 1.4, 9.0, 4, 2.6, 4, .05)
+	lamp_on(27.2, 1.50, 5.2, 15); slab(world.mat_of("hemp"), Vector3(.012, .80, .012), Vector3(27.2, 2.28, 5.2))
 	bump(24.6, 0, 10.1, 1.7, .55, 1.0); bump(19.2, 0, 4.4, 1.1, .4, .8); bump(28.9, 0, 10.9, .9, .3, .7); for q: Array in [[22.4, 5.55], [22.45, 10.95], [26.6, 5.25], [26.65, 10.75]]: bump(q[0], 0, q[1], .2, 2.3, .2)
 	mark("roof", 29.94, 1.75, 6.9, Vector3.LEFT, 1.45, Color(.46, .33, .12), .85); read(29.8, 1.7, 6.9, "Painted, with care: walk soft. the roof is listening.", "Read: E", 2.4)
 	for q: Array in [["net_web_a", 18.06, 2.6, 3.06, 0, 0, 0, 1.2], ["spade", 28.2, .10, 10.3, 60, 0, 86], ["bone_b", 20.6, .02, 10.9, 50]]: callv("put", q)
 	read(20.4, .2, 5.3, "A snake's skin, dry as paper, in one piece. Whoever left it has grown.", "Look: E", 2.0); near(20.2, 0, 5.2, 1.9, func() -> void: Sfx.at(self, "crab_spider_sig_hiss", Vector3(18.9, .2, 4.2), -3, 1.5, 12))
 	near(24.4, .5, 7.6, 3.0, fall, false); sound("root_creak", 24.4, 3, 8, -14, 9)
-	mark("wait", 19.6, 1.54, 21.13, Vector3.BACK, .92, Color(.46, .33, .12), .9); put("bench", 19.6, 0, 21.42, 0, 0, 0, 1, true); put("bench", 17.4, 0, 21.40, 2, 0, 0, 1, true); put("skull", 17.1, .41, 21.40, 10); read(19.6, 1.4, 21.3, "WAIT HERE UNTIL CALLED. The bench is worn in four places. Somebody is still waiting.", "Read: E", 2.4)
+	mark("wait", 18.6, 1.54, 23.87, Vector3.FORWARD, .92, Color(.46, .33, .12), .9); put("bench", 18.9, 0, 23.58, 0, 0, 0, 1, true); put("bench", 17.1, 0, 23.60, 2, 0, 0, 1, true); put("skull", 16.8, .41, 23.60, 170); read(18.6, 1.4, 23.7, "WAIT HERE UNTIL CALLED. The bench is worn in four places. Somebody is still waiting.", "Read: E", 2.4)
 	put("torch_dead", 22.0, .03, 16.4, 80); put("rushes", 22.6, .01, 20.6, 0, 0, 0, .7)
 func fall() -> void:
 	if randf() < .35: return
@@ -288,7 +303,8 @@ func w16() -> void:
 	mark("judge", 3.99, 1.52, 22.5, Vector3.RIGHT, 1.15, CHALK, .85); mark("turn", 4.98, .72, 22.62, Vector3.RIGHT, .55, CHALK, .8, -6); mark("bored", 4.3, .96, 22.45, Vector3.UP, .74, Color(.42, .40, .36), .8, 90); mark("button", 4.35, 1.03, 23.22, Vector3.BACK, .62, COAL, .9); mark("king", 4.35, .60, 23.20, Vector3.BACK, .62, CHALK, .8); mark("who", 3.98, 1.80, 22.45, Vector3.RIGHT, .95, Color(.10, .09, .08), .8); mark("corvin", 4.35, .60, 21.81, Vector3.FORWARD, .8, CHALK, .7)
 	read(5.0, 1.3, 22.5, "A chair of prison stone, dragged up here for a small king. Forty years of wits have written on it.\nThere is a button under the left hand. It does nothing now. The floor is already open.", "Look: E", 2.6)
 	mark("score", 14.87, 1.98, 25.15, Vector3.LEFT, 1.32, Color(.05, .07, .05), .9); read(14.7, 1.9, 25.15, "Two rows of strokes. TAKEN ON: six. TURNED AWAY: thirty-eight.", "Read: E", 2.6)
-	for q: Array in [["net_web_a", 3.62, 2.86, 21.86, 62, 0, 0, .9], ["net_web_a", 4.1, 2.32, 21.80, 0, 0, 0, .8], ["net_web_a", 3.08, 3.1, 18.08, 0, 0, 0, 1.5], ["net_web_a", 14.9, 3.1, 18.08, -90, 0, 0, 1.5], ["net_web_b", 5.0, 1.24, 23.0, 90, 0, 0, .7], ["bones_a", 7.9, -5.98, 21.4, 30], ["ribs", 6.9, -5.7, 22.6, 80], ["skull", 8.3, -5.96, 22.9, 200], ["clothes_a", 7.3, -5.95, 21.9, 30], ["stool", 11.9, .0, 25.9, 40], ["stool", 12.6, .19, 26.2, 110, 90], ["candle_c", 3.4, .02, 24.3, 10], ["rushes", 12.8, .03, 19.4, 0, 0, 0, .8], ["bone_a", 10.2, .04, 24.5, 70]]: callv("put", q)
+	for q: Array in [["net_web_a", 3.62, 2.86, 21.86, 62, 0, 0, .9], ["net_web_a", 4.1, 2.32, 21.80, 0, 0, 0, .8], ["net_web_a", 3.08, 3.1, 18.08, 0, 0, 0, 1.5], ["net_web_a", 14.9, 3.1, 18.08, -90, 0, 0, 1.5], ["net_web_b", 5.0, 1.24, 23.0, 90, 0, 0, .7], ["bones_a", 7.9, -5.98, 21.4, 30], ["ribs", 6.9, -5.7, 22.6, 80], ["skull", 8.3, -5.96, 22.9, 200], ["clothes_a", 7.3, -5.95, 21.9, 30], ["stool", 11.9, .0, 25.9, 40], ["stool", 12.6, .19, 26.2, 110, 90], ["candle_c", 4.95, .02, 24.25, 10], ["rushes", 12.8, .03, 19.4, 0, 0, 0, .8], ["bone_a", 10.2, .04, 24.5, 70]]: callv("put", q)
+	for q: Array in [[4.98, .34, 23.32, .10], [4.90, .34, 21.72, .06], [5.02, .34, 21.85, .12], [4.78, 1.27, 21.95, .07]]: candle(q[0], q[1], q[2], q[3])
 	shade(put("shield_a", 14.72, .05, 18.9, -90, -12), Vector3(.8, .8, .75), .3)
 	climb(Vector3(6.45, -5.95, 23.0), Vector3(5.2, .05, 23.95), "Climb the rope: E"); bump(4.32, 0, 22.5, 1.5, .95, 1.4); find(8.2, -5.7, 21.6, "silver", 7, "Seven silver pieces, in the hand of one who was turned away.", null)
 	# a piece of wall that is a door, and hates it
@@ -298,16 +314,19 @@ func w16() -> void:
 		while x < .98: var w := minf(r.randf_range(.18, .42), 1.05 - x); var s := slab(world.mat_of("rubble"), Vector3(w - .03, h - .03, .09), Vector3(x + w / 2, y + h / 2, .03 + r.randf_range(-.015, .03)), secret); s.rotation_degrees = Vector3(r.randf_range(-4, 4), r.randf_range(-4, 4), r.randf_range(-3, 3)); x += w
 		y += h
 	var c := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(1.05, 2.04, .18); c.shape = bx; c.position = Vector3(.545, 1.02, 0); secret.add_child(c); secret.rotation_degrees.y = 3.5
-	var u := {}; u = use(7.5, 1.2, 18.25, "Push the wall: E", func() -> void:
+	var u := {}; open_secret = func() -> void:
+		if not spots.has(u): return
 		spots.erase(u); Sfx.at(self, "door_secret_fall", Vector3(7.5, 1, 18), 0); say("Stones glued to a plank. The wall opens like a cupboard."); for i in 3: Fx.burst(self, Vector3(7 + i * .4, 1.9, 18.2), Vector3.DOWN, "dust")
-		var tw := create_tween(); tw.tween_property(secret, "rotation_degrees:y", 96.0, 1.5).set_trans(Tween.TRANS_QUAD), 1.9)
+		var tw := create_tween(); tw.tween_property(secret, "rotation_degrees:y", 96.0, 1.1).set_trans(Tween.TRANS_QUAD)
+	u.merge(use(7.5, 1.2, 18.25, "Push the wall: E", open_secret, 1.9)); spots[spots.size() - 1] = u
 	sound("wind_tunnel_far", 7.4, -4, 22, -16, 9)
 # ------------------------------------------------------------------ W17: the store of the company
 func w17() -> void:
 	mark("plan", 7.6, 1.66, 6.14, Vector3.BACK, 1.62, COAL, .92); read(7.6, 1.6, 6.3, "Their plan of the whole place, five floors deep. OURS. OURS. Half ours. A question mark.\nThe last floor is crossed out so hard that the board has split.", "Look: E", 2.8)
 	for q: Array in [["fox", 11.60, .52, 7.3, Vector3.LEFT, .9, 0], ["fox", 11.62, 1.06, 7.2, Vector3.LEFT, .7, 8], ["fox", 11.1, .12, 9.6, Vector3.UP, .9, 30], ["fox", 11.6, .5, 8.8, Vector3.LEFT, .7, -8]]: mark(q[0], q[1], q[2], q[3], q[4], q[5], Color(.20, .85, .68), .25, q[6], .55)
 	lamp(11.2, .8, 8.0, Color(.25, .9, .72), .22, 3.6, false, .1, 1.3, 0); lamp(10.9, .3, 9.7, Color(.25, .9, .72), .10, 2.2, false, 0, 1.3, 0); read(11.4, .8, 8.0, "Wet wood gone rotten. It shines by itself, a little. Best with the lantern off.", "Look: E", 2.2)
-	for q: Array in [["pot_a", 11.7, .47, 6.95, 30], ["vase_a", 11.0, .11, 10.6, 60, 88], ["jug_a", 10.6, .05, 8.6, 20, 90], ["bowl", 10.9, .03, 11.2], ["basket", 4.0, .01, 7.1, 40], ["chest", 3.75, .0, 9.0, 90], ["wreck_2", 4.1, .02, 10.7, 20], ["candle_w", 6.1, 1.005, 8.4, 0], ["bowl", 7.0, 1.005, 9.9], ["goblet", 7.35, 1.07, 9.7, 40, 84], ["net_web_a", 3.06, 2.72, 6.08, 0, 0, 0, 1.4], ["net_web_a", 11.94, 2.72, 6.08, -90, 0, 0, 1.3], ["stool", 5.2, .0, 11.2, 15]]: callv("put", q)
+	for q: Array in [["pot_a", 11.7, .47, 6.95, 30], ["vase_a", 11.0, .11, 10.6, 60, 88], ["jug_a", 10.6, .05, 8.6, 20, 90], ["bowl", 10.9, .03, 11.2], ["basket", 4.0, .01, 7.1, 40], ["chest", 3.75, .0, 9.0, 90], ["wreck_2", 4.1, .02, 10.7, 20], ["bowl", 6.1, 1.005, 8.2, 0], ["bowl", 7.0, 1.005, 9.9], ["goblet", 7.35, 1.07, 9.7, 40, 84], ["net_web_a", 3.06, 2.72, 6.08, 0, 0, 0, 1.4], ["net_web_a", 11.94, 2.72, 6.08, -90, 0, 0, 1.3], ["stool", 5.2, .0, 11.2, 15]]: callv("put", q)
+	candle(6.3, 1.0, 8.6, .13); candle(6.45, 1.0, 8.72, .06)
 	bump(11.75, 0, 8.6, .4, 1.8, 4.6); read(3.9, .5, 9.0, "The chest was opened with an axe, by somebody who had the key.", "Look: E", 2.0)
 	# the hollow foot of the table
 	var plate := slab(world.mat_of("stone"), Vector3(.30, .27, .05), Vector3(9.12, .36, 10.325)); plate.rotation_degrees.z = 1.5
@@ -329,4 +348,5 @@ func tick(dt: float) -> void:
 	if ring_: (ring_.material_override as StandardMaterial3D).albedo_color = Color.from_hsv(fposmod(tm * .15, 1), .7, .8); (ring_.material_override as StandardMaterial3D).emission = Color.from_hsv(fposmod(tm * .15, 1), .8, .25)
 	if not player: return
 	if sack_t >= 0 and sack_t < 25: swing_sack(dt)
-	run_bugs(dt)
+	run_bugs(dt); var pp := player.global_position; lean = lean + dt if absf(pp.x - 7.5) < .55 and pp.z > 18.2 and pp.z < 18.95 and player.is_on_wall() else 0.0
+	if lean > .7: lean = -99; open_secret.call()

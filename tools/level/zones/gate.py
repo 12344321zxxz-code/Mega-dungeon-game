@@ -6,19 +6,22 @@ import math,json,os
 import numpy as np
 from shapely.geometry import Polygon,box as sbox
 from shapely.ops import unary_union
-FIRES=[dict(id='goblin_coals',p=[158.8, 0.45, 28.9],c=[1.0, 0.52, 0.22],e=2.2,r=6.0,flicker=0.5)]
+FIRES=[dict(id='goblin_coals',p=[158.8, 0.45, 28.9],c=[1.0, 0.68, 0.40],e=1.5,r=6.0,flicker=0.5)]
 F2,RF=4.2,8.2
 # ---------------------------------------------------------------- room for hand-laid stones
 def ring(c,w,h,r,wid,n=30): return Polygon([(c+(w/2+wid)*math.cos(t),h+(r+wid)*math.sin(t)) for t in np.linspace(0,math.pi,n)])
 GATE_E=unary_union([ring(46.5,4.5,2.7,.95,.86),sbox(46.5-2.25-.82,-.3,46.5+2.25+.82,2.72)]); GATE_W=unary_union([ring(46.5,4.5,2.7,.95,.50),sbox(46.5-2.25-.66,-.3,46.5+2.25+.66,2.72)])
 DOORW=lambda c:unary_union([ring(c,1.7,2.1,.6,.32),sbox(c-.85-.42,-.3,c+.85+.42,2.12)])
 PATCH=[Polygon([(57.0,1.35),(59.3,1.35),(59.6,2.2),(59.0,3.3),(57.6,3.0),(56.8,2.1)]),Polygon([(30.6,1.4),(33.0,1.4),(33.3,2.5),(32.2,3.1),(30.9,2.7)]),Polygon([(37.5,5.9),(39.6,5.9),(39.8,6.8),(38.8,7.3),(37.4,6.9)])]
-SKIP=[('wall','x',171.0,.3,GATE_E),('wall','x',154.5,.3,GATE_W),('wall','x',154.5,.3,DOORW(34.4)),('wall','x',154.5,.3,DOORW(58.9))]+[('wall','x',171.0,.10,q) for q in PATCH]+[('wall','x',171.0,.10,sbox(42.93,4.90,50.07,5.50))]
+PX=171.80                                                 # the gate stands in an own porch of stone, upright, in front of the battered foot
+SKIP=[('wall','x',PX,.06,GATE_E),('wall','x',171.0,.3,sbox(43.4,-.5,49.6,4.5)),('wall','x',154.5,.3,GATE_W),('wall','x',154.5,.3,DOORW(34.4)),('wall','x',154.5,.3,DOORW(58.9))]+[('wall','x',171.0,.10,q) for q in PATCH]+[('wall','x',171.0,.10,sbox(42.93,4.90,50.07,5.50))]
 BANDS=[]
-STYLE={'gate':dict(mix=.16,step=.27),'gin':dict(step=.27)}
+STYLE={'gate':dict(mix=.13,step=.36),'gin':dict(step=.30)}
 # ---------------------------------------------------------------- solids
 SUNHOLE=((169.2,2.55,27.5),(171.0,3.50,28.46))          # morning sun falls through it on the secret shelf of G4
-ROOFG10=[(163.9,47.0,1.05),(164.6,46.1,.75)]
+ROOFG10=[(163.9,47.0,1.05),(164.6,46.1,.75),(160.9,27.9,.95),(160.2,27.2,.6)]
+HOLEG3=(160.2,27.3,.85)                                 # rain came through roof and floor: daylight for the goblins
+SLIT=(5.02,6.85,36.05,37.75)                            # arrow slit of G11 that fell out: y0,y1,z0,z1
 WEAK=(160.35,53.85,161.75,55.45)                        # the rotten boards of G9: x0,z0,x1,z1
 def solids(K):
     g=K.box.__globals__; M=K.M; box=K.box
@@ -35,12 +38,13 @@ def solids(K):
     # hatch lids: the old openings lay beyond the top step, so the head hit the roof. Opening moved over the stair, rest closed with boards
     K.add('boards',box(159.9,RF-.07,34.6,161.33,RF-.0,36.3)); K.add('boards',box(163.88,RF-.07,56.5,165.3,RF-.0,58.2))
     # what the engine may skip must know the new holes too
-    c=holes(K); g['rotten'].append(box(WEAK[0]-.05,3.6,WEAK[1]-.05,WEAK[2]+.05,4.6,WEAK[3]+.05)); g['GH']=battlements(K,g['GH'])-c-K.U(g['rotten'])-K.box(161.6+.3,F2-.5,26.0,163.9,F2+.1,27.2)
+    c=holes(K); g['rotten'].append(K.rubble_cut(HOLEG3[0],F2-.1,HOLEG3[1],HOLEG3[2],950)); g['rotten'].append(box(WEAK[0]-.05,3.6,WEAK[1]-.05,WEAK[2]+.05,4.6,WEAK[3]+.05)); g['GH']=battlements(K,g['GH'])-c-K.U(g['rotten'])-K.box(161.6+.3,F2-.5,26.0,163.9,F2+.1,27.2)
 def holes(K):
     a,b=np.array(SUNHOLE[0]),np.array(SUNHOLE[1]); d=(b-a)/np.linalg.norm(b-a); a=a-d*.35; b=b+d*.5
     sun=K.M.hull_points([(p[0],p[1]+y,p[2]+z) for p in(a,b) for y,z in((-.20,-.17),(-.22,.15),(.17,-.20),(.21,.13),(.03,.23))])
     r=[K.rubble_cut(x,RF-.1,z,q,910+i) for i,(x,z,q) in enumerate(ROOFG10)]
-    return K.U([sun]+r+[K.box(161.33,RF-1,34.72,164.15,RF+1,36.2),K.box(160.95,RF-1,56.6,163.88,RF+1,58.12),K.box(164.1,RF-.8,34.72,164.95,RF-.355,36.2),K.box(160.2,RF-.8,56.6,161.0,RF-.355,58.12)]
+    slit=K.box(168.9,SLIT[0]+.3,SLIT[2]+.25,171.6,SLIT[1]-.25,SLIT[3]-.2)+K.box(168.9,SLIT[0],SLIT[2]+.55,171.6,SLIT[1],SLIT[3]-.6)+K.box(170.3,SLIT[0]+.62,SLIT[2],171.6,SLIT[1]-.6,SLIT[3])
+    return K.U([sun,slit]+r+[K.box(161.33,RF-1,34.72,164.15,RF+1,36.2),K.box(160.95,RF-1,56.6,163.88,RF+1,58.12),K.box(164.1,RF-.8,34.72,164.95,RF-.355,36.2),K.box(160.2,RF-.8,56.6,161.0,RF-.355,58.12)]
         # scars of two hundred winters
         +[K.rubble_cut(x,y,z,q,930+i) for i,(x,y,z,q) in enumerate(((171.25,6.35,57.3,1.0),(171.3,5.75,33.4,.95),(171.2,5.2,24.0,1.7),(171.3,2.6,69.0,1.5),(171.35,6.6,64.6,.8),(171.2,8.0,40.4,.75),(171.2,8.3,24.2,1.6)))])
 # whole stones are missing from the battlements, in steps. One wide gap in the west opens the view over the canyon
@@ -53,7 +57,9 @@ def battlements(K,m):
         y=low; k=0
         while y<2.1:
             a,e=c-h-k*q.uniform(.22,.46),c+h+k*q.uniform(.22,.46); t=RF+y; G.append({'w':b(x0-1,t,a,x0+.6,RF+3,e),'e':b(x1-.6,t,a,x1+1,RF+3,e),'s':b(a,t,z1-.6,e,RF+3,z1+1),'n':b(a,t,z0-1,e,RF+3,z0+.6)}[side]); y+=q.uniform(.30,.42); k+=1
-    return m+(par-K.U(cr))-K.U(G)
+    # the porch, and the two rough bites in the jambs filled again: one body with the wall, so that no stone is laid twice
+    porch=K.M.hull_points([(x,y,z) for z in(43.36,49.64) for x,y in((170.9,-1.),(PX,-1.),(PX,4.56),(170.9,4.56),(171.02,4.84),(170.9,4.84))])+b(169.7,-1.,43.6,171.1,4.2,49.4)-K.vault(44.25,48.75,0,2.7,.95,'x',169,173)
+    return m+(par-K.U(cr))-K.U(G)+porch
 _c={}
 def cut(mat,m,k=None):
     if mat not in('gate','beam','boards'): return m
@@ -62,12 +68,12 @@ def cut(mat,m,k=None):
     import sys; B=sys.modules.get('build') if 'build' in sys.modules and hasattr(sys.modules['build'],'Kit') else sys.modules['__main__']; K=B.Kit
     if mat=='boards':                                                                          # stairs keep their steps: only the floor is opened
         if b[1]>F2-.2 and b[4]>F2+.5 or b[1]>RF-.5: return m
-        return m-K.box(WEAK[0],F2-.5,WEAK[1],WEAK[2],F2+.1,WEAK[3])-K.box(164.2,F2-.2,63.42,167.6,F2+.1,63.63)-K.box(158.3,F2-.2,38.52,161.2,F2+.1,38.70)-K.box(165.0,F2-.2,30.1,167.3,F2+.1,30.27)
+        return m-K.rubble_cut(HOLEG3[0],F2-.1,HOLEG3[1],HOLEG3[2],950)-K.box(WEAK[0],F2-.5,WEAK[1],WEAK[2],F2+.1,WEAK[3])-K.box(164.2,F2-.2,63.42,167.6,F2+.1,63.63)-K.box(158.3,F2-.2,38.52,161.2,F2+.1,38.70)-K.box(165.0,F2-.2,30.1,167.3,F2+.1,30.27)
     if 'h' not in _c: _c['h']=holes(K)
     if mat=='gate' and b[4]>RF+1: m=battlements(K,m)
     m=m-_c['h']
     if mat=='gate': m=m-K.U([K.box(156.3,F2-.01,z0,169.2,F2+.0005,z1) for z0,z1 in((25.8,34.2),(34.5,41.7),(51.3,58.3),(58.6,67.2))])   # a film one millimetre thick lay over all boards: it carried stone slabs and closed the holes
-    return m-K.box(WEAK[0],F2-.5,WEAK[1],WEAK[2],F2+.1,WEAK[3]) if mat=='beam' else m
+    return m-K.box(WEAK[0],F2-.5,WEAK[1],WEAK[2],F2+.1,WEAK[3])-K.rubble_cut(HOLEG3[0]+.1,F2-.15,HOLEG3[1],HOLEG3[2]*.8,951) if mat=='beam' else m
 # ---------------------------------------------------------------- stones
 COL=[]
 def col(c,s,yaw=0.,pitch=0.,roll=0.,mat='stone',shadow=0): COL.append(dict(p=[round(float(v),3) for v in c],s=[round(float(v),3) for v in s],r=[pitch,yaw,roll],mat=mat,shadow=shadow))
@@ -83,7 +89,7 @@ def stones(H):
         n=round(h/course)
         for s in(-1,1):
             for i in range(n): ww=w*(1.32 if (i+(s>0))%2 else 1.); a=c+s*half; T.stone(mat,sbox(min(a,a+s*ww),h*i/n,max(a,a+s*ww),h*(i+1)/n),f,depth=depth,out=out,r=.034,step=.11,chip=1.4)
-    jamb(46.5,2.25,2.7,.62,LF,.10,'shrine'); T.arch('shrine',46.5,2.7,2.25,.95,.60,FX,n=15,out=.13,depth=.45,key=.16,r=.034,step=.11,chip=1.3); T.arch('front',46.5,2.7,2.86,1.56,.24,FX,n=19,out=.22,depth=.4,key=.02,r=.03,step=.12,chip=1.2)
+    PF=H.face('x',PX,1); jamb(46.5,2.25,2.7,.62,PF,.07,'shrine'); T.arch('shrine',46.5,2.7,2.25,.95,.60,PF,n=15,out=.09,depth=.45,key=.16,r=.034,step=.11,chip=1.3); T.arch('front',46.5,2.7,2.86,1.56,.20,PF,n=19,out=.17,depth=.4,key=.02,r=.03,step=.12,chip=1.2)
     jamb(46.5,2.25,2.7,.50,WX,.07,'front',depth=.3); T.arch('front',46.5,2.7,2.25,.95,.48,WX,n=13,out=.09,depth=.35,key=.10,r=.03,step=.12)
     for c in(34.4,58.9): jamb(c,.85,2.1,.32,WX,.06,'front',.42,.25); T.arch('front',c,2.1,.85,.6,.30,WX,n=9,out=.07,depth=.3,key=.07,r=.026,step=.12)
     # kobold repairs: small stones, too much lime, already loose
@@ -106,7 +112,7 @@ def stones(H):
         T.stone=some
         try: T.slabs('front',poly,lambda a,b,z:np.stack(np.broadcast_arrays(a,.03+np.asarray(z)-.035*np.exp(-((np.abs(np.asarray(b)-46.5)-.75)/.22)**2),b),1),lo=.55,hi=1.35,depth=.14,out=.012,joint=.035,r=.03,chip=1.6,step=.14,flat=1.)
         finally: T.stone=T_
-    road(Polygon([(171.9,44.35),(174.6,44.2),(178.2,44.7),(181.5,45.4),(184.5,45.8),(184.3,47.4),(180.6,48.0),(176.5,48.7),(171.9,48.7)]),lambda x,z:1-.75*max(0,(x-174)/10)); road(Polygon([(153.6,44.4),(150.4,44.6),(146.5,45.6),(146.5,47.5),(150.4,48.2),(153.6,48.5)]),lambda x,z:1-.7*max(0,(153.6-x)/7))
+    road(Polygon([(172.0,44.35),(174.6,44.2),(178.2,44.7),(181.5,45.4),(184.5,45.8),(184.3,47.4),(180.6,48.0),(176.5,48.7),(171.9,48.7)]),lambda x,z:1-.75*max(0,(x-174)/10)); road(Polygon([(153.6,44.4),(150.4,44.6),(146.5,45.6),(146.5,47.5),(150.4,48.2),(153.6,48.5)]),lambda x,z:1-.7*max(0,(153.6-x)/7))
     # the cage: an iron arm on the south buttress, and somebody who has been in it for a long time
     X,Z=173.35,51.2; T.beam('timber',(171.6,6.35,Z),(173.75,6.42,Z),.19,.21,r=.02,rough=.015,n=4); T.beam('timber',(171.98,5.35,Z),(173.0,6.30,Z),.13,.15,r=.02,rough=.012,n=3); T.block('iron',(172.0,6.36,Z),(.07,.30,.27),n=2,r=.01,chip=0); T.chain('iron',(X,6.31,Z),(X+.02,5.55,Z),0.)
     pr=lambda y:.30*(1-((y-4.35)/1.02)**4)**.5 if abs(y-4.35)<1.0 else .10
@@ -165,6 +171,21 @@ def stones(H):
     for i in range(13): a=i/13*2*math.pi+r.normal(0,.10); s=r.uniform(.10,.19); O.drop('charstone',X+.46*math.cos(a),Z+.43*math.sin(a),(s*1.35,s*.85,s),n=3,rough=.03,chip=2)
     for i in range(8): a=r.uniform(0,6.28); T.beam('char',(X+.36*math.cos(a),.05,Z+.36*math.sin(a)),(X-.12*math.cos(a),.15,Z-.12*math.sin(a)),.07,.07,r=.02,rough=.012,n=3)
     for _ in range(260): a=r.uniform(0,6.28); d=abs(r.normal(0,.17)); s=r.uniform(.016,.050); T.block('ember',(X+d*math.cos(a),.045+s*.3+.05*math.exp(-(d/.15)**2),Z+d*math.sin(a)),(s*1.3,s*.8,s),yaw=r.uniform(0,360),n=2,chip=0,r=.006)
+    # under the hole: the beam that came down, boards, stones. The rest of the old lime on two walls
+    def fallen(a,b,w=.24,h=.27): T.beam('timber',a,b,w,h,r=.03,rough=.02,n=5); d=np.subtract(b,a); L=np.linalg.norm(d); d=d/L; col(np.add(a,b)/2,(w*.8,h*.8,L*.96),math.degrees(math.atan2(d[0],d[2])),-math.degrees(math.asin(d[1])),0,'wood',1)
+    fallen((161.30,.14,29.35),(159.85,3.95,26.55)); P=T.Pile(159,25.8,161.6,29.6)
+    for _ in range(34): s=.05+.27*r.random()**1.7; P.drop('gin',160.75+r.normal(0,.36),26.75+r.normal(0,.42),(s*1.4,s*.7,s),n=2,rough=.03,chip=2)
+    for a,b in(((159.8,.05,26.4),(161.2,.34,27.3)),((160.2,.26,26.2),(161.3,.06,28.1))): T.beam('wood',a,b,.21,.04,r=.007,rough=.005,n=2)
+    IW=H.face('x',156.3,1); IN=H.face('z',25.8,1)
+    for fm,c,q,sd,reg in((IW,(29.3,2.05),(1.55,1.05),3,sbox(25.9,.35,32.9,3.7)),(IW,(26.6,3.0),(.6,.6),5,sbox(25.9,.35,32.9,3.7)),(IN,(158.3,2.55),(1.25,.85),8,sbox(156.4,.35,161.5,3.7))): T.plaster('plaster',c,q,reg,fm,seed=sd)
+    # G5: plaster on the north and west wall, a beam from the broken floor
+    N5=H.face('z',51.3,1); S5=H.face('z',57.5,-1)
+    for fm,c,q,sd,reg in((N5,(160.45,2.0),(1.25,1.10),4,sbox(159.0,.4,162.0,3.7)),(N5,(165.4,2.6),(1.2,.8),7,sbox(163.6,.4,166.7,3.7)),(IW,(54.2,2.2),(1.3,1.0),9,sbox(51.5,.4,57.3,3.7)),(S5,(166.6,2.2),(1.6,.9),12,sbox(164.4,.4,169.0,3.7))): T.plaster('plaster',c,q,reg,fm,seed=sd)
+    fallen((157.95,.14,55.0),(159.05,3.95,51.85))
+    # G11: the room where the watch ate and drank. G12, G9: a little lime
+    N11=H.face('z',34.5,1); S11=H.face('z',41.7,-1)
+    for fm,c,q,sd,reg in((N11,(159.2,6.1),(1.7,1.1),6,sbox(156.4,4.7,163.6,7.7)),(IW,(38.6,6.1),(1.0,.9),10,sbox(37.6,4.6,39.6,7.7)),(S11,(167.2,6.2),(1.3,.9),13,sbox(165.2,4.7,169.0,7.7)),(IN,(166.3,6.3),(1.6,1.0),15,sbox(164.0,4.7,169.0,7.7)),(IW,(30.0,6.2),(1.1,.9),17,sbox(28.6,4.6,31.3,7.7))): T.plaster('plaster',c,q,reg,fm,seed=sd)
+    for z in(38.9,40.2): T.beam('timber',(168.85,F2+.10,z-.42),(168.85,F2+.10,z+.42),.12,.14,r=.016,n=3); T.beam('timber',(168.15,F2+.10,z-.42),(168.15,F2+.10,z+.42),.12,.14,r=.016,n=3)
     T.rope('hemp',(156.95,F2-.30,31.95),(156.95,2.62,31.95),0,.009)
     # ==== north shaft: iron ladder
     for s in(-1,1): T.beam('iron',(162.9+s*.23,.0,26.02),(162.9+s*.23,F2+.95,25.98),.05,.032,r=.008,n=2,rough=.003,chip=0)
@@ -259,4 +280,10 @@ def stones(H):
     T.beam('timber',(170.2,RF,46.5),(170.28,RF+2.6,46.62),.16,.16,r=.03,rough=.012,n=5); T.block('front',(169.7,RF+.36,33.1),(.62,.12,.60),yaw=12,n=5,r=.02,chip=2); T.block('front',(169.7,RF+.15,33.1),(.42,.32,.40),yaw=30,n=4); T.block('front',(169.0,RF+.17,33.5),(.42,.34,.38),yaw=50,n=4,r=.03); T.block('front',(169.75,RF+.16,32.2),(.44,.32,.36),yaw=5,n=4,r=.03); col((169.7,RF+.2,33.1),(.6,.42,.6))
     for l in T.G.values():
         for it in l: n=it[1]; bad=np.linalg.norm(n,axis=1)<.5; n[bad]=(0,1,0)
+    # sides of the stones: the picture ran along one line there and came out as stripes. Push the back edge outward in the picture by the depth of the stone
+    for l in T.G.values():
+        for k,it in enumerate(l):
+            V,N_,C,F,UV=it; g=C[:,1]; n=int(np.argmax(g>.01))
+            if n<8 or len(g)<4*n or abs(g[n]-.38)>.02 or abs(g[2*n]-.72)>.35: continue
+            d=UV[n:2*n]-UV[3*n:4*n]; d=d/(np.linalg.norm(d,axis=1,keepdims=True)+1e-6); q=UV.copy(); q[:n]=UV[n:2*n]+d*np.linalg.norm(V[:n]-V[n:2*n],axis=1)[:,None]; l[k]=(V,N_,C,F,q.astype(np.float32))
     json.dump(COL,open(os.path.join(H.frame.__func__.__globals__['OUT'],'gate_col.json'),'w'))

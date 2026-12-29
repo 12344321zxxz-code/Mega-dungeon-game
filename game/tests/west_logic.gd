@@ -6,8 +6,8 @@ const WAYS := {"arch to hole": [[31, 45], [26, 45], [20, 45], [15, 45]], "around
 func ok(t: String, b: bool) -> void: print(("ok    " if b else "FAIL  ") + t)
 func wait(s: float) -> void: await get_tree().create_timer(s).timeout
 func _ready() -> void:
-	m = load("res://main.tscn").instantiate(); add_child(m)
-	while not m.player: await get_tree().process_frame
+	Fx.no_stop = true; m = Main.new(); add_child(m)
+	while not m.player or m.amb.is_empty(): await get_tree().process_frame
 	z = m.get_node("Zone_west"); await wait(1.0); var p := m.player; p.god = true; p.frozen = true;
 	ok("bugs", z.bugs.multimesh.instance_count == 42); var sp := p.get_world_3d().direct_space_state; var c := CapsuleShape3D.new(); c.radius = .30; c.height = 1.25
 	for k: String in WAYS:

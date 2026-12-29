@@ -13,7 +13,7 @@ var slime: MeshInstance3D; var slime_mat: ShaderMaterial; var lid: Node3D; var s
 func build() -> void:
 	if Mob.DATA.is_empty(): Mob.DATA = World.jload("res://data/creatures.json"); Mob.IDX = World.jload("res://assets/creatures/index.json")
 	if not Mob.DATA.has("beetle_ember"): Mob.DATA["beetle_ember"] = {"hp": 24, "dmg": 12, "reach": 1.35, "walk": .7, "run": 2.5, "weight": 1.2, "block": 0.0, "morale": 0.0, "see": 8, "blood": "bone", "pause": [.8, 1.8], "foe": "beetle", "poise": 1}
-	dark_boxes(); rooms_north(); ruins(); shrine(); cold_rooms(); den_of_coal(); lion_caves(); first_life(); spare()
+	clear_way(); dark_boxes(); rooms_north(); ruins(); shrine(); cold_rooms(); den_of_coal(); lion_caves(); first_life(); spare()
 
 func put(id: String, x: float, y: float, z: float, yaw := 0.0, pitch := 0.0, roll := 0.0, sc_ := 1.0, solid := false, far := 30.0) -> MeshInstance3D: var m := super.put(id, x, y, z, yaw, pitch, roll, sc_, solid, far); m.set_meta("id", id); return m
 ## small and flat things throw no shadow, and are not drawn far away
@@ -21,9 +21,23 @@ const FLAT := ["leaves", "drift", "moss", "fl_", "fern", "nettle", "grass", "eas
 func spare() -> void:
 	for m in get_children():
 		if m is MeshInstance3D: for k: String in FLAT: if str(m.get_meta("id", "")).begins_with(k): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; if m.visibility_range_end > 24 and m.visibility_range_end < 40: m.visibility_range_end = 24
+## the scatter puts single rocks on two narrow ways: take them out, picture and collision
+func clear_way() -> void:
+	var away: Array[Vector3] = [Vector3(105.29, 5.71, 20.21), Vector3(104.29, 15.41, 14.51), Vector3(104.66, 15.49, 14.77), Vector3(126.81, .12, 74.74)]
+	for n in main.get_parent().get_children() + main.get_children():
+		if not n.get_script() or not str(n.get_script().resource_path).ends_with("dressing.gd"): continue
+		for c in n.find_children("*", "", true, false):
+			if c is MultiMeshInstance3D and (str(c.get_meta("id", "")).begins_with("rock") or str(c.get_meta("id", "")).begins_with("stone")):
+				for i in c.multimesh.instance_count: var tr: Transform3D = c.multimesh.get_instance_transform(i); for v in away: if (tr.origin + c.position).distance_to(v) < .25: c.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * .001), tr.origin - UP * 3))
+			elif c is CollisionShape3D: for v in away: if c.position.distance_to(v) < .25: c.disabled = true
+## daylight that comes through a door has soft edges and no bar in it
+static var soft_: Texture2D
+func door_light(from: Vector3, to: Vector3, col: Color, e: float, angle: float, reach: float, fog := .5) -> SpotLight3D:
+	if not soft_: var g := GradientTexture2D.new(); g.width = 128; g.height = 128; g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(.5, .5); g.fill_to = Vector2(.5, .02); g.gradient = Gradient.new(); g.gradient.offsets = [0, .55, 1]; g.gradient.colors = [Color.WHITE, Color(.72, .72, .72), Color.BLACK]; soft_ = g
+	var s := beam(from, to, col, e, angle, reach, fog); s.light_projector = soft_; return s
 # ---------------------------------------------------------------- helpers
 ## solid without a picture
-func wall(x: float, y: float, z: float, sx: float, sy: float, sz: float, yaw := 0.0) -> void: var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(sx, sy, sz); c.shape = s; b.add_child(c); b.position = Vector3(x, y, z); b.rotation_degrees.y = yaw; add_child(b)
+func wall(x: float, y: float, z: float, sx: float, sy: float, sz: float, yaw := 0.0, pitch := 0.0) -> void: var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(sx, sy, sz); c.shape = s; b.add_child(c); b.position = Vector3(x, y, z); b.rotation_degrees = Vector3(pitch, yaw, 0); add_child(b)
 ## throws shadow, is never seen: keeps the sun out of rooms under the rock
 func shade_box(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float) -> void:
 	var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(x1 - x0, y1 - y0, z1 - z0); m.mesh = b; m.position = Vector3(x0 + x1, y0 + y1, z0 + z1) / 2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.layers = 2; add_child(m)
@@ -56,10 +70,11 @@ func puff(p: Vector3, dir: Vector3, n := 7, life := 1.7, size := .16, a := .10) 
 
 # ---------------------------------------------------------------- E2 - E5: rooms in the rock, north
 func rooms_north() -> void:
+	for q: Array in [[118, 0, 151, 18.4], [122, 79, 154, 91]]: wall((q[0] + q[2]) / 2.0, -.06, (q[1] + q[3]) / 2.0, q[2] - q[0], .12, q[3] - q[1]) # the floor you stand on is the top of the flags, not the bed under them
 	# E2: earth and leaves that the wind brings in, and two notes on the same wall. One needs the dark
 	many([["drift_b", 137.6, .0, 14.5, -120], ["drift_a", 131.2, .0, 9.35, 0], ["drift_c", 129.4, .0, 14.6, 90], ["leaves_flat", 133.5, .015, 16.8, 20], ["leaves_flat", 134.7, .015, 13.9, 130], ["leaves_flat", 131.0, .015, 12.6, 240], ["branch_b", 137.1, .01, 12.9, 30], ["bark_a", 130.2, .02, 13.8, 70], ["torch_dead", 129.6, .03, 11.9, 80], ["dry_1", 137.5, 0, 9.6], ["dry_0", 137.2, 0, 9.9, 90]])
 	sc("east_nothing", 129.05, 1.62, 13.2, Vector3.RIGHT, 1.30, .56, Color(.05, .047, .042), .9)
-	beam(Vector3(133.7, 2.3, 18.3), Vector3(133.3, .0, 11.6), Color(.74, .84, 1), 2.0, 27, 11, 1.2)
+	door_light(Vector3(133.7, 2.3, 18.3), Vector3(133.6, .6, 10.2), Color(.78, .87, 1), 5.5, 30, 13, .7); lamp(135.2, 2.3, 11.6, Color(.70, .80, 1), .55, 7.0)
 	flame_chalk.append(leaf_on_wall(sc("east_verse_flame", 129.05, 1.58, 10.95, Vector3.RIGHT, 3.1, 1.07, Color(1, .42, .14), .0, .001), .7))
 	chalk_glow = lamp(129.75, 1.6, 10.95, Color(1, .36, .10), 0.0, 3.2)
 	read(129.2, 1.6, 13.2, "Charcoal, block letters: \"Nothing here. We looked twice, with two lanterns.\"")
@@ -71,7 +86,7 @@ func rooms_north() -> void:
 	var damp := func(m: MeshInstance3D) -> void: shade(m, Vector3(.60, .66, .48), .35, .0)
 	for q: Array in [["wreck_0", 137.0, .02, 4.6, 30], ["wreck_1", 134.9, .0, 4.35, 200, 78], ["barrel", 137.35, .0, 8.45, 40], ["barrel", 136.55, .0, 8.55, 150], ["wreck_3", 136.0, .02, 4.7, 60], ["wreck_5", 135.2, .03, 5.2, 80], ["wreck_6", 136.7, .03, 5.4, 20], ["sack_b", 134.6, .0, 3.95, 160], ["sack_a", 137.35, .0, 7.55, 80, 0, 0, .9], ["sack_b", 135.4, .66, 3.42, 8, 0, 0, .75], ["crate", 136.95, .64, 3.42, 4, 0, 0, .8], ["bucket", 132.45, .0, 3.6, 0, 0, 82], ["pot_a", 134.6, 1.25, 3.42, 30]]: damp.call(callv("put", q))
 	# the crate with the lid you should not touch
-	damp.call(put("crate_b", 134.35, .0, 6.0, 78, 0, 0, 1.0, true)); lid = Node3D.new(); lid.position = Vector3(134.41, .475, 5.74); lid.rotation_degrees = Vector3(0, 78, 0); add_child(lid); slime_mat = ShaderMaterial.new(); slime_mat.shader = load("res://shaders/east_slime.gdshader"); slime_mat.set_shader_parameter("noise_t", World.make_noise())
+	damp.call(put("crate_b", 134.35, .0, 6.0, 78, 0, 0, 1.0, true)); lid = Node3D.new(); lid.position = Vector3(134.29, .47, 6.26); lid.rotation_degrees = Vector3(0, 78, 0); add_child(lid); slime_mat = ShaderMaterial.new(); slime_mat.shader = load("res://shaders/east_slime.gdshader"); slime_mat.set_shader_parameter("noise_t", World.make_noise())
 	for i in 3: var bd := Lib.inst("wreck_4", Vector3(-.0, .01, 0), 0, .01); bd.free()
 	var b2 := Lib.inst("board_a", Vector3(.27, .02, 0), 0, 1.0, -90, 0); b2.scale = Vector3(.62, 2.3, 1.0); b2.rotation_degrees = Vector3(-90, 0, 0); lid.add_child(b2); damp.call(b2)
 	slime = Lib.inst("east_slime", Vector3(.30, -.005, .0), 90, .92); lid.add_child(slime); ooze(slime)
@@ -85,14 +100,14 @@ func rooms_north() -> void:
 	var ch := MeshInstance3D.new(); var cm := CapsuleMesh.new(); cm.radius = .009; cm.height = .075; ch.mesh = cm; ch.position = Vector3(143.55, .028, 1.05); ch.rotation_degrees = Vector3(90, 40, 0); var cs := ShaderMaterial.new(); cs.shader = load("res://shaders/prop.gdshader"); cs.set_shader_parameter("tint", Vector3(.72, .40, .28)); cs.set_shader_parameter("noise_t", World.make_noise()); ch.material_override = cs; add_child(ch)
 	find(143.55, .1, 1.05, "flame_chalk", 1, "A stub of chalk. It leaves no mark that you can see, but it is warm, as if someone had just put it down.", ch)
 	find(142.0, .3, .7, "food", 1, "Hard bread in waxed cloth. The mice gave up on it.")
-	beam(Vector3(147.55, 5.0, 1.75), Vector3(147.0, 0, 2.5), Color(.72, .84, 1), 2.6, 13, 7.5, 5.0); lamp(146.6, 1.2, 2.8, Color(.66, .78, 1), .55, 5.5)
+	door_light(Vector3(147.55, 5.0, 1.9), Vector3(145.6, .7, .35), Color(.80, .89, 1), 8.0, 17, 8.5, 3.0); lamp(145.6, 1.7, 1.5, Color(.72, .82, 1), 1.1, 6.5)
 	var sky := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(1.2, 2.4); pm.flip_faces = true; sky.mesh = pm; sky.position = Vector3(147.5, 5.45, 1.8); var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(.55, .68, .85); sm.cull_mode = BaseMaterial3D.CULL_DISABLED; sky.material_override = sm; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sky)
 	# E5: it eats
 	var old := world.get_node_or_null("fire_beetle"); if old: old.visible = false
 	put("east_kid", 122.35, .02, 5.35, 200); beetle = mob("beetle_ember", 122.45, .06, 5.95, 180, true); beetle.model.scale = Vector3.ONE * 1.75
 	for mi: MeshInstance3D in beetle.model.find_children("*", "MeshInstance3D", true, false): for i in mi.mesh.get_surface_count(): var s: ShaderMaterial = mi.get_surface_override_material(i); if s and float(s.get_shader_parameter("emi_k") if s.get_shader_parameter("emi_k") != null else 0.0) > 0: s.set_shader_parameter("emi", ember_tex()); s.set_shader_parameter("emi_k", 2.2) # the glands have no picture of their own and would shine white
 	red = OmniLight3D.new(); red.light_color = Color(1, .12, .045); red.light_energy = 2.3; red.omni_range = 9.5; red.omni_attenuation = 1.55; red.shadow_enabled = true; red.shadow_caster_mask = 1 | 4; red.light_size = .12; red.position = Vector3(0, .62, 0); red.light_volumetric_fog_energy = .8; red.distance_fade_enabled = true; red.distance_fade_begin = 26; red.distance_fade_length = 8; beetle.add_child(red)
-	red_far = [lamp(130.35, .95, 7.9, Color(1, .10, .04), 1.8, 5.0, true, .1), beam(Vector3(128.2, 1.0, 7.45), Vector3(138, .8, 7.3), Color(1, .10, .04), 1.5, 15, 11, .6)]
+	red_far = [lamp(130.35, .95, 7.9, Color(1, .10, .04), 1.8, 5.0, true, .1), door_light(Vector3(128.2, 1.0, 7.45), Vector3(138, .8, 7.3), Color(1, .10, .04), 4.0, 15, 11, .8)]
 	many([["bones_b", 121.0, .02, 9.8, 60, 0, 0, .7], ["bone_b", 124.6, .02, 4.0, 20, 0, 0, .7], ["haunch", 121.6, .10, 6.5, 40, 86, 0, .55]]); sound("beetle_ember_idle", 122.5, .4, 5.8, -16, 13)
 
 func ember_tex() -> Texture2D: var im := Image.create_empty(4, 4, false, Image.FORMAT_RGB8); im.fill(Color(1, .30, .10)); return ImageTexture.create_from_image(im)
@@ -163,16 +178,17 @@ func cold_rooms() -> void:
 	# E10: bare. The wind carries leaves in as far as one line, and no leaf lies behind it
 	many([["leaves_flat", 136.6, .015, 81.6, 10], ["leaves_flat", 135.4, .015, 83.0, 100], ["leaves_flat", 137.9, .015, 82.9, 220], ["drift_c", 140.7, .0, 81.3, -90, 0, 0, .9], ["leaves_flat", 136.4, .015, 79.4, 60], ["branch_b", 138.9, .01, 82.6, 15]])
 	read(136.5, .2, 85.0, "The dead leaves end here in a line, as if swept. There is no wind, and nobody sweeps.", "Look: E", 2.4)
-	mist(136.5, .35, 86.5, 9, .9, 7, .030, Color(.62, .70, .80)); mist(126, .4, 85.5, 6, 1.2, 9, .045, Color(.52, .58, .72)); mist(148.6, .3, 87, 9, .8, 6, .028, Color(.60, .68, .82)); sound("wind_tunnel_far", 128, 1.5, 85.5, -9, 16); lamp(138.2, 1.8, 88.4, Color(.66, .76, .92), .16, 6.0)
+	mist(136.5, .35, 86.5, 9, .9, 7, .030, Color(.62, .70, .80)); mist(126, .4, 85.5, 6, 1.2, 9, .045, Color(.52, .58, .72)); mist(148.6, .3, 87, 9, .8, 6, .028, Color(.60, .68, .82)); sound("wind_tunnel_far", 128, 1.5, 85.5, -9, 16); door_light(Vector3(136.5, 2.5, 78.0), Vector3(136.2, .4, 88.0), Color(.70, .80, 1), 7.0, 27, 14, 1.6); lamp(136.5, 2.2, 86.0, Color(.62, .72, .95), .50, 7.5); lamp(127.6, 2.4, 85.4, Color(.50, .60, .95), .55, 6.5)
 	# E11: six shadows on the wall that nobody throws, and six who lie under them
 	leaf_on_wall(sc("east_shadows", 123.05, 1.02, 85.5, Vector3.RIGHT, 5.6, 2.3, Color(.012, .012, .016), .93), .6); many([["shield_b", 123.35, .05, 82.0, 80, -78], ["mace", 125.2, .04, 88.9, 70, 90]]); lay_six()
 	read(123.3, 1.4, 85.5, "Six people stood here once, close to the wall, when something very bright and very cold happened behind you.", "Look: E", 2.4)
 	# E12: the stone
 	var y := 1.0
 	for i in 6: # writing on the dome, all the way round
-		var a := i * TAU / 6 + .2; var d := Vector3(cos(a), .55, sin(a)).normalized(); var s := sc("east_verse_signs", 148.6 + cos(a) * 1.0, 1.05, 87.0 + sin(a) * 1.0, d, 1.30, .56, Color(.42, .60, 1), .35, .5); s.size.y = .9; s.normal_fade = .15; signs.append(s); signs_e.append(.5)
+		var a := i * TAU / 6 + .2; var d := Vector3(cos(a), .55, sin(a)).normalized(); var s := sc("east_verse_signs", 148.6 + cos(a) * 1.0, 1.05, 87.0 + sin(a) * 1.0, d, 1.30, .56, Color(.42, .60, 1), .35, .34); s.size.y = .9; s.normal_fade = .15; signs.append(s); signs_e.append(.34)
+	for i in 2: var s := sc("east_verse_signs", 148.6, 1.5, 87.0, UP, 1.5, .52, Color(.42, .60, 1), .35, .3, i * 90.0 + 20); s.size.y = .5; signs.append(s); signs_e.append(.3)
 	for i in 8: var a := deg_to_rad(22.5 + 45 * i); if absf(angle_difference(a, deg_to_rad(67.5))) > .3: var s := sc("east_verse_signs", 148.6 + cos(a) * 1.21, .38, 87.0 + sin(a) * 1.21, Vector3(cos(a), 0, sin(a)), .92, .30, Color(.42, .60, 1), .30, .35); signs.append(s); signs_e.append(.35)
-	ceno = lamp(148.6, 2.2, 87.0, Color(.30, .45, 1), .55, 5.5, false, .06); sound("heartbeat_loop", 148.6, 1.0, 87.0, -20, 9)
+	ceno = lamp(146.7, 1.25, 86.3, Color(.36, .50, 1), .9, 6.0, false, .06); lamp(150.6, 1.25, 87.8, Color(.36, .50, 1), .8, 5.0, false, .06); sound("heartbeat_loop", 148.6, 1.0, 87.0, -20, 9)
 	read(148.6 - 1.0, 1.25, 86.4, "The stone is colder than the room. The signs are not cut; the stone has grown around them. You cannot read them, but you keep starting to dream of a far coast, and of something on it that is asleep.", "Touch: E", 2.3)
 	use(148.6 + .383 * 1.5, .5, 87.0 + .924 * 1.5, "Reach inside: E", reach_in, 2.2); read(147.6, 1.5, 84.2, "People in hoods, all walking the same way. Someone has taken a hammer to every face.", "Look: E", 2.0); read(152.8, 1.5, 87.0, "Under the hills an eye, closed. The hammer has not touched this one.", "Look: E", 2.2)
 func lay_six() -> void:
@@ -191,7 +207,8 @@ func reach_in() -> void:
 
 # ---------------------------------------------------------------- E13 - E15: Coal
 func den_of_coal() -> void:
-	many([["rushes", 105.3, 5.74, 84.3, 0, 0, 0, 1.25], ["rushes", 104.0, 5.80, 83.3, 70, 0, 0, 1.15], ["rushes", 106.4, 5.70, 85.3, 140, 0, 0, 1.2], ["rushes", 106.4, 5.78, 83.0, 210, 0, 0, 1.0], ["rushes", 103.6, 5.86, 85.0, 300], ["drift_b", 103.2, 5.82, 82.1, 40], ["leaves_flat", 107.0, 5.72, 80.6, 0], ["leaves_flat", 106.8, 5.62, 78.6, 80], ["branch_a", 103.0, 5.84, 84.1, 50], ["branch_b", 107.6, 5.76, 85.6, 120], ["branch_a", 105.8, 5.74, 86.1, 100, 0, 0, .8], ["bark_a", 104.6, 5.80, 82.0, 30], ["deer_skull", 102.6, 5.84, 85.4, 60, -12, 20], ["bone_a", 103.1, 5.85, 85.9, 30], ["bone_b", 104.5, 5.80, 86.3, 200], ["carcass", 102.3, 5.86, 84.4, 100, 0, 0, .8], ["bone_a", 107.0, 5.74, 84.4, 80, 0, 0, .8]])
+	wall(107.2, 5.42, 79.7, 2.2, .5, 3.2, 0, -6.4) # earth and flat stones over the gap in the threshold (zones/east.py)
+	many([["rushes", 105.3, 5.74, 84.3, 0, 0, 0, 1.25], ["rushes", 104.0, 5.80, 83.3, 70, 0, 0, 1.15], ["rushes", 106.4, 5.70, 85.3, 140, 0, 0, 1.2], ["rushes", 106.4, 5.78, 83.0, 210, 0, 0, 1.0], ["rushes", 103.6, 5.86, 85.0, 300], ["leaves_flat", 103.2, 5.86, 82.3, 40], ["leaves_flat", 107.0, 5.72, 80.6, 0], ["leaves_flat", 106.8, 5.62, 78.6, 80], ["branch_a", 103.0, 5.84, 84.1, 50], ["branch_b", 107.6, 5.76, 85.6, 120], ["branch_a", 105.8, 5.74, 86.1, 100, 0, 0, .8], ["bark_a", 104.6, 5.80, 82.0, 30], ["deer_skull", 102.6, 5.84, 85.4, 60, -12, 20], ["bone_a", 103.1, 5.85, 85.9, 30], ["bone_b", 104.5, 5.80, 86.3, 200], ["carcass", 102.3, 5.86, 84.4, 100, 0, 0, .8], ["bone_a", 107.0, 5.74, 84.4, 80, 0, 0, .8]])
 	# the gifts, beside the way in, where he will see them first
 	many([["east_wineskin", 108.35, 5.90, 82.1, 30], ["east_wineskin", 108.05, 5.86, 82.45, 150], ["east_wineskin", 108.55, 5.92, 82.55, -60, 0, 0, .9], ["brass_a", 108.5, 5.90, 81.45, 40], ["brass_b", 108.0, 5.86, 81.75, 10, -30], ["goblet", 107.85, 5.92, 82.9, 0, 80, 40], ["east_cloak", 108.42, 5.92, 83.15, 105], ["east_helmet", 108.0, 5.85, 83.6, 40, 10], ["shield_b", 108.95, 5.98, 83.9, -100, -12], ["east_coins", 107.7, 5.86, 82.2, 0], ["basket", 107.65, 5.84, 83.35, 60], ["mace", 108.55, 5.92, 84.2, 30, 88], ["trinkets", 108.93, 6.75, 81.3, 0], ["sack_b", 107.9, 5.82, 84.6, 200, 0, 0, .7]])
 	sc("east_paws", 105.45, 6.95, 79.4, Vector3.RIGHT, 1.7, 1.0, Color(.34, .13, .065), .88).size.y = 1.4; sc("east_guest", 108.35, 7.15, 79.3, Vector3.LEFT, 1.3, .59, Color(.75, .73, .68), .8).size.y = 1.4
@@ -200,12 +217,14 @@ func den_of_coal() -> void:
 	if main.flags.has("coal_friend"): coal_fed = 1
 	coal_spot = use(105.2, 6.5, 84.5, "", give_food, 3.4)
 	near(106.8, 6, 79.5, 2.6, func() -> void: if coal.state != "dead" and not coal.hostile: say("The smell of an old wet dog, and something very large breathing in its sleep." if not main.flags.has("coal_friend") else "One eye opens, sees that it is you, and shuts again.", 5))
-	lamp(106.8, 7.4, 81.2, Color(.74, .82, .92), .32, 5.5)
+	door_light(Vector3(106.9, 8.1, 77.2), Vector3(105.6, 5.9, 84.4), Color(.88, .92, 1), 7.0, 29, 12, .25); lamp(105.6, 7.9, 82.6, Color(.86, .88, .90), 1.9, 6.5)
 	# E14: what he did not like
 	put("skull", 96.0, 6.42, 82.55, 25).scale = Vector3(1.28, 1.02, 1.12); put("stone_e", 95.95, 6.1, 82.4, 30, 0, 0, .42)
 	many([["bone_a", 96.6, 6.06, 84.3, 50], ["spikes", 95.6, 6.09, 84.0, 0], ["wreck_4", 96.9, 6.05, 83.3, 30, 0, 0, .8], ["wreck_5", 97.3, 6.06, 84.5, 100], ["clothes_a", 95.4, 6.08, 83.1, 80, 0, 0, .55], ["bone_b", 97.6, 6.08, 84.6, 200], ["sack_b", 96.2, 6.05, 85.1, 200, 0, 0, .7], ["drift_c", 95.3, 6.06, 84.8, 100, 0, 0, .8]])
 	for q: Array in [[96.3, 6.05, 83.1, 34], [97.2, 6.06, 84.0, 18], [95.9, 6.08, 84.6, 12]]: var c := put("east_coins", q[0], q[1], q[2], q[3] * 7, 0, 0, .6 + q[3] * .014); find(q[0], q[1] + .1, q[2], "copper", q[3], "%d copper coins, a little chewed." % q[3], c)
+	lamp(97.0, 7.9, 83.8, Color(.78, .82, .90), .55, 4.5)
 	read(96.0, 6.5, 82.6, "A dwarf, by the width of the brow. The lower jaw is gone. The coins he can still keep an eye on.", "Look: E")
+	lamp(98.9, 7.9, 88.2, Color(.74, .80, .92), .45, 4.0)
 	# E15: bare. Four strokes in the rock, higher than Coal could ever reach
 	many([["leaves_flat", 98.8, 6.21, 88.3, 40, 0, 0, .8], ["branch_b", 97.6, 6.22, 88.9, 70]]); sc("east_claws", 99.6, 7.65, 89.7, Vector3.FORWARD, .95, 1.15, Color(.30, .28, .24), .85).size.y = 1.6; read(99.6, 7.5, 89.4, "Claw marks. You hold up your hand, then your sword, and still do not reach the top of them. They are old. Coal does not sleep in this one.", "Look: E", 2.6)
 func coal_play(c: String) -> void: if coal_clip != c: coal_clip = c; coal.play(c, .6)
@@ -217,16 +236,18 @@ func give_food() -> void:
 
 # ---------------------------------------------------------------- E16, E17: the lion and the hermit
 func lion_caves() -> void:
-	many([["carcass", 110.7, 17.60, 4.3, 30, 0, 0, 1.25], ["deer_skull", 111.4, 17.56, 3.6, 220, 0, 24], ["haunch", 109.8, 17.66, 4.9, 70, 86, 0, .85], ["bone_a", 108.6, 17.62, 3.4, 30], ["bone_b", 107.2, 17.70, 2.6, 100], ["bones_b", 106.0, 17.84, 2.2, 40, 0, 0, .8], ["drift_c", 112.6, 17.56, 7.4, -90], ["leaves_flat", 109.4, 17.62, 8.2, 0], ["leaves_flat", 108.9, 17.62, 6.4, 90], ["branch_a", 111.8, 17.56, 6.2, 40], ["dry_1", 112.4, 17.56, 5.4], ["drift_b", 108.0, 17.62, 1.8, 20], ["leaves_flat", 102.6, 17.90, 7.2, 40]])
-	var bl := sc("east_shadows", 110.4, 17.6, 4.8, UP, 2.4, 1.3, Color(.10, .018, .012), .55, 0.0, 70); bl.size.y = .5
+	many([["carcass", 108.8, 17.62, 6.2, 30, 0, 0, 1.35], ["deer_skull", 109.7, 17.62, 6.0, 20, 0, 24], ["haunch", 108.2, 17.70, 6.9, 70, 86, 0, .85], ["bone_a", 108.6, 17.62, 3.4, 30], ["bone_b", 107.2, 17.70, 2.6, 100], ["bones_b", 106.0, 17.84, 2.2, 40, 0, 0, .8], ["leaves_flat", 109.4, 17.62, 8.2, 0], ["leaves_flat", 108.9, 17.62, 6.4, 90], ["branch_a", 111.8, 17.56, 6.2, 40], ["dry_1", 112.4, 17.56, 5.4], ["drift_b", 108.0, 17.62, 1.8, 20], ["leaves_flat", 102.6, 17.90, 7.2, 40]])
+	var bl := sc("east_shadows", 108.8, 17.62, 6.4, UP, 2.4, 1.3, Color(.10, .018, .012), .55, 0.0, 70); bl.size.y = .5
 	for q: Array in [[108.9, 17.62, 7.6, 20.0], [105.4, 17.85, 6.8, 82.0]]: sc("east_tracks", q[0], q[1], q[2], UP, .52, 2.8, Color(.045, .035, .028), .75, 0.0, q[3]).size.y = .7
-	read(108.9, 17.7, 7.4, "Tracks as wide as your hand, without claws. The dust in them is still soft.", "Look: E", 2.4); sound("wind_forest", 109, 19, 9.5, -20, 10); lamp(109.3, 19.6, 8.2, Color(.80, .86, .94), .30, 6.0)
+	read(108.9, 17.7, 7.4, "Tracks as wide as your hand, without claws. The dust in them is still soft.", "Look: E", 2.4); sound("wind_forest", 109, 19, 9.5, -20, 10); beam(Vector3(110.6, 20.9, 12.6), Vector3(107.8, 17.6, 5.6), Color(1, .90, .74), 9.0, 22, 12, 1.4); lamp(109.0, 19.4, 6.4, Color(.86, .88, .92), 1.0, 6.5)
 	if randi() % 4 == 0 and player: lion = mob("lion", 107.4, 17.80, 3.0, 60); near(109.2, 17.5, 10.6, 3.0, func() -> void: if lion.state != "dead": Sfx.at(self, "lion_idle", lion.global_position + UP, 0))
 	# the hermit went away, or did not
 	many([["rushes", 101.2, 17.93, 6.7, 0, 0, 0, 1.2], ["rushes", 100.0, 17.95, 7.2, 100], ["rushes", 102.4, 17.95, 5.8, 220, 0, 0, .9], ["robe", 99.05, 19.55, 5.2, 72], ["candle_w", 101.55, 18.72, 4.62, 0], ["bowl", 99.3, 17.98, 7.75, 0], ["bedroll_a", 100.75, 18.22, 8.7, 6, 0, -9], ["jug_b", 98.9, 18.0, 6.0, 0, 86, 30]]); wall(101.15, 18.3, 4.75, 1.5, .85, .74, 4)
 	sc("east_hermit", 101.4, 19.75, 4.0, Vector3.BACK, 1.75, .48, Color(.55, .52, .46), .85).size.y = 1.6; read(101.3, 19.6, 4.3, "Scratched with a nail, very evenly: \"I came here for the quiet. It is not quiet. It hums. Under the stone it hums.\"", "Read: E", 2.6)
 	read(99.1, 18.9, 5.3, "A brown robe on its peg. He did not take it with him, and it is cold up here.", "Look: E", 1.9)
 	body("brigand", "die_fwd", .98, Vector3(103.0, 17.90, 6.9), 250); many([["shield_a", 103.9, 17.96, 6.2, 30, -84], ["sword", 102.2, 17.95, 8.0, 118, 88], ["sack_a", 103.55, 17.93, 7.25, 20, 80, 0, .32]])
+	put("lantern", 102.25, 17.94, 6.05, 40, 0, 0, .55); lamp(102.25, 18.32, 6.05, Color(1, .76, .46), 1.7, 6.5, true, .3); flames(102.25, 18.03, 6.05, .05, .09, 1)
+	read(102.3, 18.1, 6.0, "His lantern is still burning, low. He has not been here long.", "Look: E", 1.7)
 	find(103.5, 18.0, 7.2, "wine", 1, "From the dead man's belt: a full flask of wine, a soiled scarf, a worn deck of cards. The queen of cups is missing."); find(102.75, 18.0, 6.7, "gold", 3, "Three gold coins in his glove. He had a sword, mail and a shield. The lion had patience.")
 	# two stores: empty shelves. Rings where jars stood
 	for q: Array in [[94.72, 19.11, 4.5, 90.0], [97.7, 19.11, 10.9, 0.0]]: sc("east_rings", q[0], q[1], q[2], UP, 1.45, .35, Color(.10, .09, .075), .7, 0.0, q[3]).size.y = .16
@@ -277,7 +298,7 @@ func tick(dt: float) -> void:
 	# E5
 	if is_instance_valid(beetle):
 		var alive := beetle.state != "dead"; red.light_energy = move_toward(red.light_energy, 2.3 * (.86 + .14 * sin(t * 2.1) * sin(t * 1.3)) if alive else .5, dt * 2)
-		for i in red_far.size(): var q := red_far[i]; var e: float = [1.8, 1.5][i] * (1.0 if alive else .15) * (1.0 if beetle.global_position.x < 126.5 else .5); q.light_energy = e * (.86 + .14 * sin(t * 2.1) * sin(t * 1.3))
+		for i in red_far.size(): var q := red_far[i]; var e: float = [1.8, 4.0][i] * (1.0 if alive else .15) * (1.0 if beetle.global_position.x < 126.5 else .5); q.light_energy = e * (.86 + .14 * sin(t * 2.1) * sin(t * 1.3))
 		if alive and beetle.peaceful:
 			beetle.model.position.z = .05 * sin(t * 5.0) * float(fmod(t, 5) < 3.4); beetle.model.rotation.x = .10 * absf(sin(t * 5.0)) * float(fmod(t, 5) < 3.4)
 			if player: var d := p.distance_to(beetle.global_position); if d < 3.1 or (d < 7 and player.noise > 8 and p.x < 127): beetle.peaceful = false; beetle.hostile = true; beetle.last_seen = player.global_position; beetle.voice("alert", 2); beetle.go("chase"); beetle.model.rotation.x = 0

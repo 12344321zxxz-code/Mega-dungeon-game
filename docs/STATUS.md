@@ -1,5 +1,10 @@
 # Status (update this at every milestone, so a new session can go on)
 
+## PAUSED (29 Dec 2026, 21:45): Ariel said "stop for this week. Gotta conserve some tokens"
+- Do NOT go on, start builders or set timers until he says so.
+- The four builders were cut in the middle of their last round by the usage limit. Their changes are committed as they were: NOT reviewed, not joined, not in the demo. First step next time: `tools/check.sh`, look at the tree, then finish the zones one after the other (cheaper than four at once).
+- The demo that is out (version 2026-12-29_2038) does not have these changes.
+
 ## NOW (29 Dec 2026, 20:50): step 9, last round of the builders
 - Steps 1-8 done. Ariel gave permission to go on without another stop: "Continue until finished with ground level". Only the ground level for now.
 - **Public is fine** (his words, 29 Dec 19:53): pushing to branch `plan` is allowed. Never push to `main` without his word. No PDF, map pictures or copied book text in the repo.

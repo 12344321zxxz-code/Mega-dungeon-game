@@ -6,18 +6,40 @@ from shapely.ops import unary_union
 TAU=2*math.pi; S2=math.sqrt(.5); CX,CZ=33.9183,16.6266
 L10=lambda a,b:(CX+(a-b)*S2,CZ+(a+b)*S2)              # W10 stands at 45 degrees: a along its short side (to the way in), b along its long side
 # ------------------------------------------------------------------ light
-FIRES=[dict(id='below',p=[12.62,-7.25,45.72],c=[1.0,.60,.31],e=2.8,r=9.0,flicker=.6),
- dict(id='hall_day',p=[21.6,2.4,45.0],c=[.74,.85,1.0],e=.75,r=14.,flicker=0.),
- dict(id='w10_day',p=[37.6,2.0,20.4],c=[.86,.90,.82],e=1.6,r=9.,flicker=0.),
- dict(id='w11_air',p=[43.3,2.75,10.4],c=[.72,.82,.95],e=1.3,r=7.,flicker=0.),
- dict(id='w12_air',p=[55.2,2.75,3.8],c=[.72,.82,.95],e=.9,r=6.,flicker=0.),
- dict(id='w13_air',p=[58.1,2.75,13.4],c=[.72,.82,.95],e=1.2,r=7.,flicker=0.),
- dict(id='w15_crack',p=[24.3,2.0,8.6],c=[.72,.82,.95],e=1.4,r=8.,flicker=0.),
- dict(id='w16_air',p=[7.2,3.0,22.0],c=[.76,.85,.94],e=1.7,r=10.,flicker=0.)]
+# ids that end in _x are stored light only: west.gd hides the lamp itself, its beam or the sky does the rest
+FIRES=[dict(id='below',p=[12.62,-7.25,45.72],c=[1.0,.60,.31],e=3.2,r=9.0,flicker=.5),
+ dict(id='hall_fire',p=[14.75,1.45,48.2],c=[1.0,.68,.40],e=5.6,r=13.,flicker=.35),
+ dict(id='hall_candles',p=[6.95,.55,45.0],c=[1.0,.68,.38],e=2.4,r=7.,flicker=.25),
+ dict(id='hall_top_x',p=[12.0,7.6,45.0],c=[.72,.84,1.0],e=7.5,r=15.,flicker=0.),
+ dict(id='hall_day_x',p=[21.6,2.4,45.0],c=[.74,.85,1.0],e=2.4,r=14.,flicker=0.),
+ dict(id='w10_day_x',p=[37.6,2.0,20.4],c=[.86,.90,.82],e=2.4,r=9.,flicker=0.),
+ dict(id='w11_air_x',p=[43.3,2.75,10.4],c=[.72,.82,.95],e=2.6,r=8.,flicker=0.),
+ dict(id='w11_lamp',p=[47.6,1.62,6.42],c=[1.0,.66,.36],e=2.2,r=6.,flicker=.15),
+ dict(id='w12_lamp',p=[58.75,.72,7.9],c=[1.0,.66,.36],e=3.4,r=7.5,flicker=.15),
+ dict(id='w12_air_x',p=[55.2,2.75,3.8],c=[.72,.82,.95],e=1.8,r=7.,flicker=0.),
+ dict(id='w13_air_x',p=[58.1,2.75,13.4],c=[.72,.82,.95],e=2.6,r=8.,flicker=0.),
+ dict(id='w14_lamp',p=[53.35,.42,17.45],c=[1.0,.66,.36],e=2.4,r=6.,flicker=.15),
+ dict(id='w14_joke',p=[45.75,.30,18.0],c=[1.0,.68,.38],e=1.8,r=5.5,flicker=.25),
+ dict(id='w15_crack_x',p=[24.3,2.0,8.6],c=[.72,.82,.95],e=2.6,r=8.,flicker=0.),
+ dict(id='w15_lamp',p=[27.2,1.75,5.2],c=[1.0,.66,.36],e=3.0,r=7.5,flicker=.15),
+ dict(id='w16_air_x',p=[7.2,3.0,22.0],c=[.76,.85,.94],e=3.6,r=10.,flicker=0.),
+ dict(id='w16_candles',p=[4.95,.85,24.15],c=[1.0,.68,.38],e=3.2,r=7.,flicker=.25),
+ dict(id='w17_candle',p=[6.3,1.30,8.6],c=[1.0,.68,.38],e=2.0,r=6.5,flicker=.25)]
+OCULUS=(11.4,44.4,12.6,45.6)                                                               # an air shaft in the top of the vault, over the hole
 WELLS=[(55.0,3.6,55.4,4.0,3.0),(43.0,10.1,43.6,10.7,3.0),(57.8,13.1,58.4,13.7,3.0),(6.9,21.7,7.6,22.4,3.4)]       # air shafts to the top of the hill
-BANDS=[(lambda p,n:p[0]<27.45 and 38<p[2]<52 and abs(n[1])<.05 and -.1<p[1]<7,1.62,2.06,.0,.10)]
+STYLE={'prison':{'step':.175}}
+def coarse():
+    """the long rope around hall and passage is seen from metres away: a wider grid saves 300,000 triangles"""
+    import stones as T
+    if getattr(T.band,'coarse',0): return True
+    b=T.band
+    def band(*a,**k):
+        if k.get('cell')==.016: k['cell']=.027
+        return b(*a,**k)
+    band.coarse=1; T.band=band; return True
+BANDS=[(lambda p,n:coarse() and p[0]<27.45 and 38<p[2]<52 and abs(n[1])<.05 and -.1<p[1]<7,1.62,2.06,.0,.10)]
 ROOMS_=[(39,6,45,12,3.0),(54,3,60,9,3.0),(54,12,60,18,3.0),(45,15,51,21,2.8),(18,3,30,12,3.0),(3,18,15,27,3.4),(3,6,12,12,3.0)]
-SKIP=[('wall','x',27.5,.1,sbox(40,-1,50,9)),('box',27.66,.2,40.5,28.8,7.4,49.5),('box',9.95,.14,42.95,14.05,.6,47.05),('box',3.4,.15,21.5,5.2,3.2,23.5),('box',4.8,.1,7.4,9.8,1.1,10.8),('box',27,3.001,9.5,41,3.1,24)]+[('box',a,h+.001,b,c,h+.1,d) for a,b,c,d,h in ROOMS_]
+SKIP=[('wall','x',27.5,.1,sbox(40,-1,50,9)),('box',27.66,.2,40.5,28.8,7.4,49.5),('box',9.95,.14,42.95,14.05,.6,47.05),('box',3.4,.15,21.5,5.2,3.2,23.5),('box',4.8,.1,7.4,9.8,1.1,10.8),('box',11.3,8.3,44.3,12.7,9.3,45.7),('box',27,3.001,9.5,41,3.1,24)]+[('box',a,h+.001,b,c,h+.1,d) for a,b,c,d,h in ROOMS_]
 NICHE12=[(z,y) for y in(.45,1.45) for z in(3.75,5.3,6.7,8.25)]; NICHE13=[(z,1.15) for z in(12.75,14.4,15.6,17.3)]
 SP=dict(n=35,s=7.38/35,per=-.36,a0=.35)
 def sector(j,r0=.2,r1=1.6,k=1.18,n=5): return [(r*math.cos(t),r*math.sin(t)) for r,ts in((r0,np.linspace(0,1,2)),(r1,np.linspace(1,0,n))) for t in(SP['a0']+(j+k*q)*SP['per'] for q in ts)]
@@ -35,7 +57,7 @@ def cut(mat,m,k=None):
     if b is None: return m
     from build import box,cyl,U
     if mat=='prison' and abs(b[0]-25.4)<.05 and b[4]>6.5: return m-box(27.5,.05,40,29,9,50)                       # the smooth front goes, stones by hand come
-    if mat=='prison' and k and 'inside' in k: return m-cyl(12,45,1.62,-9.5,-7.0,36)
+    if mat=='prison' and k and 'inside' in k: return m-cyl(12,45,1.62,-9.5,-7.0,36)-box(OCULUS[0],8.3,OCULUS[1],OCULUS[2],9.8,OCULUS[3])
     if mat=='base' and k and 'inside' in k: return m-U([box(a,h-.2,c,b_,h+.5,d) for a,c,b_,d,h in WELLS]+[box(59.8,y,z-.4,60.45,y+.6,z+.4) for z,y in NICHE12]+[box(59.8,y,z-.42,60.45,y+.55,z+.42) for z,y in NICHE13])
     return m
 # ------------------------------------------------------------------ helpers
@@ -132,9 +154,25 @@ def shaft(H):
     R2=1.95; T.band('stone',.56*R2,(TAU-.56)*R2,.145,.40,cy(R2,-1),relief=.045,cell=.013,depth=.012,off=.0,crack=.10,cut=(6.2,))
     n=15; a0,a1=.60,TAU-.60
     for i in range(n): a,b=a0+(a1-a0)*i/n,a0+(a1-a0)*(i+1)/n; T.stone('floor',Polygon([(12+q*math.cos(t),45+q*math.sin(t)) for q,ts in((1.57,np.linspace(a,b,5)),(2.01,np.linspace(b,a,5))) for t in ts]),H.floor(.425),depth=.06,out=.010,joint=.014,r=.022,chip=1.3,step=.10)
+    for s in(-1,1):                                                                                  # two short posts: here is the way in
+        x,z=12+1.785*math.cos(.655),45+s*1.785*math.sin(.655); T.block('stone',(x,.30,z),(.46,.64,.40),yaw=-s*37,r=.03,n=6,chip=3,rough=.018); T.block('stone',(x,.66,z),(.54,.13,.48),yaw=-s*37,r=.03,n=5,chip=3)
+    for i in range(14):                                                                              # a border of fitted slabs around the ring
+        a,b=.60+(TAU-1.2)*i/14,.60+(TAU-1.2)*(i+1)/14; T.stone('floor',Polygon([(12+q*math.cos(t),45+q*math.sin(t)) for q,ts in((1.97,np.linspace(a,b,5)),(2.72+.10*math.sin(i*2.3),np.linspace(b,a,5))) for t in ts]),H.floor(.030),depth=.07,out=.008,joint=.016,r=.022,chip=1.2,step=.14)
+    T.stone('floor',Polygon([(12+1.60*math.cos(t),45+1.60*math.sin(t)) for t in np.linspace(-.56,.56,7)]+[(14.62,46.35),(14.62,43.65)]),H.floor(.026),depth=.07,out=.004,joint=.012,r=.03,chip=2,step=.14)
+    # the air shaft: a dressed rim and four bars
+    a,b,c,d=OCULUS
+    for x,z,sx,sz in((12,b-.17,1.9,.34),(12,d+.17,1.9,.34),(a-.17,45,.34,1.2),(c+.17,45,.34,1.2)): T.block('stone',(x,8.93,z),(sx,.34,sz),r=.03,n=5,chip=2)
+    for x in(11.7,12.0,12.3): T.beam('iron',(x,9.10,b),(x,9.10,d),.035,.035,r=.006,n=2,rough=.002,chip=0)
+    # an iron fire basket: the crew dries its lime here
+    x,z=14.75,48.2; T.lathe('iron',(x,.78,z),[(.05,0),(.22,.05),(.33,.20),(.37,.32),(.345,.32),(.30,.21),(.19,.09),(0,.07)],n=22)
+    for q in(.4,2.5,4.6): T.beam('iron',(x+.40*math.cos(q),0,z+.40*math.sin(q)),(x+.20*math.cos(q),1.0,z+.20*math.sin(q)),.045,.045,r=.01,n=2,rough=.003,chip=0)
+    r=T.rng
+    for i in range(7): q=i*.9; T.beam('char',(x+.27*math.cos(q),1.08,z+.27*math.sin(q)),(x-.10*math.cos(q),1.00,z-.10*math.sin(q)),.06,.06,r=.02,rough=.01,n=3)
+    for _ in range(90): q=r.uniform(0,TAU); l=abs(r.normal(0,.11)); w=r.uniform(.016,.045); T.block('ember',(x+l*math.cos(q),.96+w*.4,z+l*math.sin(q)),(w*1.3,w*.8,w),yaw=r.uniform(0,360),n=2,chip=0,r=.006)
+    P=T.Pile(12,46,18,51); scree(T,P,'rubble',34,lambda:15.7+r.normal(0,.30),lambda:49.0+r.normal(0,.22),.08,.26)
     for j in range(-26,35):
         y=-7.4+(j+1)*SP['s']; T.stone('floor',Polygon([(12+a,45+b) for a,b in sector(j,.23,1.60,1.0)]).buffer(0),H.floor(y),depth=.19,out=.006,joint=.012,r=.03,chip=1.0,step=.15)
-    T.lathe('stone',(12,-7.6,45),[(.235,0),(.235,7.75),(.20,7.80),(0,7.80)],n=16)
+    T.lathe('stone',(12,-7.6,45),[(.235,0),(.235,7.54),(.20,7.58),(0,7.58)],n=16)
     # the grille: bars let into the wall, a hatch in it, chained
     y=-6.0
     for q in np.arange(-1.52,1.53,.17): l=math.sqrt(1.63**2-q*q); T.beam('iron',(12-l,y,45+q),(12+l,y,45+q),.030,.030,r=.008,n=2,rough=.002,chip=0)
@@ -185,6 +223,7 @@ def quarters(H):
         pboard(T,(x-.01,y+h+.06,z),(.045,.11,w+.24),col); pboard(T,(x-.02,y-.045,z),(.10,.05,w+.26),col)
     for i,(z,y) in enumerate(NICHE12): niche(z,y,.60,.80,GREEN if y>1 else MUST)
     for z,y in NICHE13: niche(z,y,.55,.84,MUST)
+    for f,c,rr,sd,reg in((H.face('z',3.0,1),(58.6,2.1),(1.2,.62),3,sbox(54.1,1.2,59.9,2.95)),(H.face('x',54.0,1),(4.6,2.2),(1.2,.55),5,sbox(3.1,1.2,6.6,2.95)),(H.face('z',9.0,-1),(57.4,2.15),(1.6,.6),8,sbox(54.1,1.2,59.9,2.95)),(H.face('z',18.0,-1),(56.2,2.1),(1.5,.6),9,sbox(54.1,1.2,59.9,2.95)),(H.face('z',12.0,1),(55.6,2.1),(1.1,.6),12,sbox(54.1,1.2,57.9,2.95))): T.plaster('plaster',c,rr,reg,f,z=.050,seed=sd)
     # W12: the hammock still hangs by one end from the post, its other rope on the floor
     T.rope('hemp',(54.35,2.35,4.45),(55.1,1.62,3.75),.04,.011); T.rope('hemp',(57.5,.03,4.0),(58.6,.03,4.3),0,.011); T.rope('hemp',(59.65,2.3,4.5),(59.62,1.7,4.46),0,.011)
     # W13: what was a bed: two sides, slats, all fallen in on itself
@@ -255,7 +294,8 @@ def w16(H):
     for x in(4.4,9.6,12.6): T.beam('timber',(x,3.24,18.02),(x,3.22,26.98),.24,.24,r=.04,rough=.02,n=5)
     wains(T,'x',15.0,-1,18.1,21.7,h=1.25,gone=((19.6,20.3),)); wains(T,'x',15.0,-1,23.3,26.9,h=1.25); wains(T,'z',27.0,-1,3.1,14.9,h=1.25,gone=((6.2,7.4),(11.6,12.3))); wains(T,'z',18.0,1,8.4,14.9,h=1.25,gone=((12.7,13.5),)); wains(T,'x',3.0,1,18.1,21.4,h=1.25); wains(T,'x',3.0,1,23.6,26.9,h=1.25)
     for i,dy in enumerate((0,.24,.48)): pboard(T,(14.90,1.62+dy,25.15+r.normal(0,.02)),(.035,.232,1.5+r.normal(0,.04)),MUST)
-    for i,dy in enumerate((0,.24)): pboard(T,(19.6+r.normal(0,.02),1.42+dy,21.10),(1.15+r.normal(0,.04),.232,.035),GREEN)
+    for i,dy in enumerate((0,.24)): pboard(T,(18.6+r.normal(0,.02),1.42+dy,23.90),(1.15+r.normal(0,.04),.232,.035),GREEN)
+    for f,c,rr,sd,reg in((H.face('z',18.0,1),(11.0,2.3),(1.9,.75),21,sbox(8.6,1.3,14.9,3.35)),(H.face('z',27.0,-1),(9.5,2.3),(2.2,.75),23,sbox(3.1,1.3,14.9,3.35)),(H.face('x',3.0,1),(25.2,2.4),(1.2,.7),24,sbox(23.7,1.3,26.9,3.35)),(H.face('x',3.0,1),(19.6,2.3),(1.1,.75),27,sbox(18.1,1.3,21.3,3.35))): T.plaster('plaster',c,rr,reg,f,z=.050,seed=sd)
     # bars under the light shaft, and roots
     for x in(7.02,7.18,7.34,7.50): T.beam('iron',(x,3.47,21.62),(x+.01,3.47,22.48),.022,.022,r=.005,n=2,chip=0,rough=.002)
     for x,z,l in((6.98,21.8,.9),(7.44,22.2,.6),(7.2,21.76,.4)):
