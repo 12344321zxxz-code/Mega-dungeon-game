@@ -6,4 +6,16 @@
  "ghosts":{"say":"Five. They sit and they talk, and the fire is cold. Do not go close. When they stop talking... be somewhere else.","opt":[["What killed them?","killed"],["Goodbye.","end"]]},
  "killed":{"say":"They looked at each other. Nobody looked at the door.","opt":[["I will remember that.","peace"],["Goodbye.","end"]]},
  "peace":{"say":"Good. Then you walk, and we did not see you. Leave our room alone and it stays true.","opt":[["Agreed.","end"]],"set":"goblin_peace"}
-}}
+},
+"kobold_mason":{"name":"Kobold mason",
+ "start":{"say":"Boots! Big boots. Very good boots. Please, great one, not on the wet part.","opt":[["What are you doing?","work"],["What is down the stair?","below"],["Whose are the strips of cloth?","strips"],["(Step around the wet part.)","end"]]},
+ "work":{"say":"Mending. Wall falls down, we put wall up. Then wall falls down. It is steady work.","opt":[["Who pays you for it?","pays"],["What is down the stair?","below"],["Carry on.","end"]]},
+ "pays":{"say":"Pays? Grandfather mended this corner. His grandfather mended this corner. Nobody came to say stop.","opt":[["Do you know a secret about this place?","trade"],["Carry on.","end"]]},
+ "below":{"say":"Stair, stair, stair, then warm. Crew shut the grille for mending. Not my crew. My crew would leave a bell.","opt":[["Why is it warm?","warm"],["Whose are the strips of cloth?","strips"],["Goodbye.","end"]]},
+ "warm":{"say":"Great one asks clever questions. Skrit is only a small mason. Skrit does not ask why it is warm. Skrit asks why it is warmer.","opt":[["Do you know a secret about this place?","trade"],["Goodbye.","end"]]},
+ "strips":{"say":"Tall ones tie one, then go down. Come up, take it off. We sweep the floor, we wash the wall. The strips we do not touch. We tried counting, once.","opt":[["Do you know a secret about this place?","trade"],["Goodbye.","end"]]},
+ "trade":{"say":"Secret! Yes! But great one promises: takes the own rubbish home. Torches also. Promise?","opt":[["I promise.","hint"],["No.","no"]]},
+ "no":{"say":"Honest! Most tall ones say yes and then drop an apple.","opt":[["Goodbye.","end"]]},
+ "hint":{"say":"Behind the pines, the old robbers' house. In the room with the big chair one piece of wall is a door. A bad door! Not ours. And the big table has a hollow foot. We dust it. We never look. You did not hear it from Skrit.","opt":[["Thank you, Skrit.","end"]],"set":"west_hint"}
+}
+}
