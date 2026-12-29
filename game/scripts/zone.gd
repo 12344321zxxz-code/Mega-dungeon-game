@@ -3,6 +3,7 @@ class_name Zone
 ## One part of the level, dressed by hand. scripts/zones/<name>.gd extends this and fills build().
 ## Everything here can be used from build(); see tools/level/zones/README.md
 static var spots: Array[Dictionary] = []      # things you can read or use: {p, r, hint, text | call, node}
+static var taken := {}                        # finds that are gone, by place (kept in the save file)
 static var bag := {}                          # what the player carries: "copper": 12, "potion": 1 …
 var main: Node; var world: World; var player: Player; var flicker: Array = []; var watch: Array = []
 func build() -> void: pass
@@ -58,10 +59,17 @@ func read(x: float, y: float, z: float, text: String, hint := "Read: E", r := 2.
 func use(x: float, y: float, z: float, hint: String, call: Callable, r := 2.0) -> Dictionary: var d := {"p": Vector3(x, y, z), "r": r, "hint": hint, "call": call}; spots.append(d); return d
 ## something to take. node (optional) disappears
 func find(x: float, y: float, z: float, what: String, n: int, text: String, node: Node3D = null, hint := "Take: E") -> void:
+	var key := "%d_%d_%d" % [roundi(x * 4), roundi(y * 4), roundi(z * 4)]
+	if taken.has(key):
+		if node: node.queue_free()
+		return
 	var d := {"p": Vector3(x, y, z), "r": 1.9, "hint": hint}; d.call = func() -> void:
-		spots.erase(d); give(what, n); main.hud.tell(text, 4.5); Sfx.ui(main, "coins_spill" if what == "copper" or what == "silver" else "pickup", -8); if node: node.queue_free()
+		spots.erase(d); taken[key] = 1; give(what, n); main.hud.tell(text, 4.5); Sfx.ui(main, "coins_spill" if what == "copper" or what == "silver" else "pickup", -8); if node: node.queue_free()
 	spots.append(d)
-func give(what: String, n := 1) -> void: bag[what] = int(bag.get(what, 0)) + n
+## potions go to the belt (R), everything else in the bag (Tab)
+func give(what: String, n := 1) -> void:
+	if what.contains("potion") and player: player.flask += n; return
+	bag[what] = int(bag.get(what, 0)) + n
 ## when the player comes near
 func near(x: float, y: float, z: float, r: float, call: Callable, once := true) -> void: watch.append({"p": Vector3(x, y, z), "r": r, "call": call, "once": once})
 ## ladder, rope: takes the player from a to b (and back when used at b)

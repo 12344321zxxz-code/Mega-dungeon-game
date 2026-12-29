@@ -16,7 +16,7 @@ def floor_mask():
         for a in hide: cv2.rectangle(rock,(int(a[0]*k),int(a[1]*k)),(int(a[2]*k),int(a[3]*k)),1,-1)
         rock=cv2.morphologyEx(rock,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)); rock=cv2.morphologyEx(rock,cv2.MORPH_OPEN,np.ones((25,25),np.uint8))
         f=cv2.resize((1-rock)*255,(int(90/G),int(90/G)),interpolation=cv2.INTER_AREA)>127; i=int((ox-X0)/G); j=int((0-Z0)/G); m[j:j+f.shape[0],i:i+f.shape[1]]|=f
-    one('p22-000.png',0,[(0,0,484,1624)]); one('p18-001.png',90,[(0,0,1100,318),(0,1405,1160,1624),(60,1380,340,1624),(700,250,900,322),(780,1400,900,1624)])
+    one('p22-000.png',0,[(0,0,1624,372),(0,0,484,1624)]); one('p18-001.png',90,[(0,0,1100,318),(0,1405,1160,1624),(60,1380,340,1624),(700,250,900,322),(780,1400,900,1624)])
     pt=lambda L,f:np.array([[int((f(*p)[0]-X0)/G),int((f(*p)[1]-Z0)/G)] for p in L])     # west half: the edge read off the map by hand, rooms touch it there
     cv2.fillPoly(m,[pt([(487,640),(500,580),(560,535),(640,500),(727,458),(775,442),(900,425),(1035,400),(1135,388),(1400,370),(1640,378),(1640,1318),(1350,1330),(1280,1315),(1240,1285),(1180,1225),(1080,1190),(950,1145),(800,1085),(660,1035),(560,960),(500,900),(487,860)],W)],1)
     m=m.copy(); q=lambda x,z:(int((x-X0)/G),int((z-Z0)/G))
@@ -72,9 +72,9 @@ def main():
         per=8.3; q_=y+3.4*n3+1.3*n1; ph=(q_/per)%1.; amp=np.clip(.55+.55*n1+.3*n3,.12,1); band=np.where(ph<.72,ph/.72*.35,.35+(ph-.72)/.28*.65); hq=(np.floor(q_/per)+ph*(1-amp)+band*amp)*per-(q_-y)
         dy=d2-np.maximum(hq,0)/2.15 # >0 inside rock at this height, before noise
         rough=np.clip(y/6,0.15,1); low=np.clip(1-seg_field(TRAIL[:4],X2,Z2)[0]/3.2,0,1) if i==0 else low   # no buttress on the first steps of the trail
-        rock=low*(2.2 if y>-.5 else 0)-(dy*.9)+(warp[i]*.9+fine[i]*.26+bed[i,0,0]*.45+cr*.45)*rough      # negative = solid
+        rock=low*(2.2 if y>-.5 else 0)-(dy*.9)+(warp[i]*.55+fine[i]*.20+bed[i,0,0]*.35+cr*.30)*rough      # negative = solid
         M=(np.abs(rock)<3.4)&(d2>-6)&(d2<40)
-        if M.any() and y>-1: a_,ea=cell(big,M,y); b_,eb=cell(small,M,y); rock[M]+=(-np.clip(a_,-1.6,1.6)*1.25-b_*.30+np.clip(1-ea/.10,0,1)**2*.9+np.clip(1-eb/.10,0,1)**2*.22)*rough
+        if M.any() and y>-1: a_,ea=cell(big,M,y); b_,eb=cell(small,M,y); rock[M]+=(-np.clip(a_,-1.8,1.8)*1.55-b_*.36+np.clip(1-ea/.12,0,1)**2*1.1+np.clip(1-eb/.10,0,1)**2*.22)*rough
         g=y-ground
         v=smin(rock,g,.5)
         v=smax(v,(y-top)*.7,3.)

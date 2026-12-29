@@ -141,7 +141,7 @@ func mat_of(m: String) -> Material:
 func slate(_m := "") -> Material:
 	if has_meta("slate"): return get_meta("slate")
 	var s := ShaderMaterial.new(); s.shader = load("res://shaders/slate.gdshader")
-	for q: Array in [["a", "dark_rock_02"], ["b", "dark_rock"], ["g", "rocky_trail"], ["m", "forrest_ground_01"]]: s.set_shader_parameter(q[0] + "_d", tex(q[1], "diff")); s.set_shader_parameter(q[0] + "_n", tex(q[1], "nor"))
+	for q: Array in [["a", "dark_rock_02"], ["b", "lichen_rock"], ["g", "rocky_trail"], ["m", "forrest_ground_01"]]: s.set_shader_parameter(q[0] + "_d", tex(q[1], "diff")); s.set_shader_parameter(q[0] + "_n", tex(q[1], "nor"))
 	if FileAccess.file_exists(L + "leaf.bin"): var im := Image.new(); im.load_png_from_buffer(FileAccess.get_file_as_bytes(L + "leaf.bin")); s.set_shader_parameter("leaf_mask", ImageTexture.create_from_image(im)); s.set_shader_parameter("leaf_box", leaf_box)
 	s.set_shader_parameter("l_d", tex("forest_leaves_02", "diff")); s.set_shader_parameter("noise_t", make_noise()); set_meta("slate", s); return s
 func stones() -> void:

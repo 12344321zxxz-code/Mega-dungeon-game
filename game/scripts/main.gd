@@ -2,7 +2,7 @@ extends Node3D
 class_name Main
 ## The game: world, player, creatures, talk, menu. "F9" runs the speed test.
 var world: World; var player: Player; var hud: Hud; var flags := {}; var talk_with: Mob; var node_ := ""; var TALK: Dictionary; var look: Object; var look_spot := {}; var spawn_at := Vector3(181, .2, 46.5); var spawn_yaw := 90.0; var amb := {}; var quality := 1; var benching := false; var room_k := 0.0; var bot := false
-const KEYS := {"fwd": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "run": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C, KEY_CTRL], "kick": [KEY_F], "use": [KEY_E], "lantern": [KEY_Q], "drink": [KEY_R], "throw": [KEY_G], "menu": [KEY_ESCAPE], "bench": [KEY_F9]}
+const KEYS := {"fwd": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "run": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C, KEY_CTRL], "kick": [KEY_F], "use": [KEY_E], "lantern": [KEY_Q], "drink": [KEY_R], "throw": [KEY_G], "menu": [KEY_ESCAPE], "bench": [KEY_F9], "bag": [KEY_TAB, KEY_I]}
 
 static func keys() -> void:
 	for a: String in KEYS:
@@ -11,18 +11,18 @@ static func keys() -> void:
 	for q: Array in [["attack", MOUSE_BUTTON_LEFT], ["block", MOUSE_BUTTON_RIGHT]]: if not InputMap.has_action(q[0]): InputMap.add_action(q[0]); var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
 
 func _ready() -> void:
-	keys(); Sfx.buses(); var a := OS.get_cmdline_user_args(); hud = Hud.new(); add_child(hud); hud.black.modulate.a = 1; hud.tell("…", 60); TALK = World.jload("res://data/talk.json"); await get_tree().process_frame; await get_tree().process_frame
+	keys(); Sfx.buses(); var a := OS.get_cmdline_user_args(); bot = "--bot" in a; hud = Hud.new(); add_child(hud); hud.black.modulate.a = 1; hud.tell("…", 60); TALK = World.jload("res://data/talk.json"); await get_tree().process_frame; await get_tree().process_frame
 	world = World.new(); add_child(world); add_child(load("res://scripts/dressing.gd").new()); var nr := NavigationRegion3D.new(); nr.navigation_mesh = load("res://assets/level/nav.res"); add_child(nr)
 	player = Player.new(); player.position = spawn_at; player.rotation_degrees.y = spawn_yaw; add_child(player); hud.player = player; player.said.connect(func(q: String) -> void: if q == "dead": died())
-	zones_in(self, world, player); people(); load_settings(); apply_quality()
+	Zone.bag = {}; Zone.taken = {}; load_game(); zones_in(self, world, player); place_saved(); people(); var ti := Timer.new(); ti.wait_time = 60; ti.autostart = true; ti.timeout.connect(save_game); add_child(ti); load_settings(); apply_quality()
 	amb = {"out": Sfx.loop(self, "amb_forest", -80), "wind": Sfx.loop(self, "wind_forest", -80), "in": Sfx.loop(self, "amb_crypt", -80), "deep": Sfx.loop(self, "wind_tunnel_far", -80)}
 	if DisplayServer.get_name() != "headless" and not "--bot" in a: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var tw := create_tween(); tw.tween_property(hud.black, "modulate:a", 0.0, 1.6); hud.tell("Move: W A S D    Look: mouse    Lantern: Q\nSword: left button (hold for a heavy blow)    Guard: right button    Kick: F    Use: E", 9)
+	var tw := create_tween(); tw.tween_property(hud.black, "modulate:a", 0.0, 1.6); hud.tell("Move: W A S D    Look: mouse    Lantern: Q\nSword: left button (hold for a heavy blow)    Guard: right button    Kick: F    Use: E    Bag: Tab", 9)
 	if "--bench" in a: bench()
 
 ## the parts of the level that are dressed by hand
 static func zones_in(m: Node, w: World, p: Player) -> void:
-	Zone.spots.clear(); Zone.bag.clear(); var only := OS.get_environment("ZONE")
+	Zone.spots.clear(); var only := OS.get_environment("ZONE")
 	for z: String in ["gate", "east", "west", "wild"]:
 		var f := "res://scripts/zones/%s.gd" % z; if not ResourceLoader.exists(f) or (only != "" and not z in only.split(",")): continue
 		var n: Zone = load(f).new(); n.name = "Zone_" + z; m.add_child(n); n.player = p; n.start(m, w)
@@ -55,6 +55,7 @@ func find_use() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("menu"): menu(not hud.menu.visible)
+	if e.is_action_pressed("bag") and hud.box.visible == false: hud.tell(bag_text(), 6)
 	if e.is_action_pressed("bench") and not benching: bench()
 	if e.is_action_pressed("use") and not player.frozen and player.hp > 0:
 		if player.lift: player.drop()
@@ -64,11 +65,28 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif look_spot.has("call"): look_spot.call.call()
 	if e.is_action_pressed("attack") and player and player.lift: player.throw_(); get_viewport().set_input_as_handled()
 
+func bag_text() -> String:
+	var t: Array[String] = ["Potions: %d" % player.flask]
+	for k: String in Zone.bag: t.append("%s: %d" % [k.replace("_", " ").capitalize(), int(Zone.bag[k])])
+	return "     ".join(t)
+# ---- the game is kept every minute and when it is closed
+func save_game() -> void:
+	if bot or player.hp <= 0 or not player.is_on_floor(): return
+	var c := ConfigFile.new(); c.set_value("g", "pos", player.position); c.set_value("g", "yaw", player.rotation_degrees.y); c.set_value("g", "hp", player.hp); c.set_value("g", "flask", player.flask); c.set_value("g", "bag", Zone.bag); c.set_value("g", "taken", Zone.taken); c.set_value("g", "flags", flags); c.save("user://game.cfg")
+func load_game() -> bool:
+	var c := ConfigFile.new(); if bot or c.load("user://game.cfg") != OK: return false
+	Zone.bag = c.get_value("g", "bag", {}); Zone.taken = c.get_value("g", "taken", {}); flags = c.get_value("g", "flags", {}); set_meta("saved", c); return true
+func place_saved() -> void:
+	if not has_meta("saved"): return
+	var c: ConfigFile = get_meta("saved"); player.position = c.get_value("g", "pos", spawn_at) + Vector3(0, .1, 0); player.rotation_degrees.y = c.get_value("g", "yaw", spawn_yaw); player.hp = c.get_value("g", "hp", 100.0); player.flask = c.get_value("g", "flask", 2)
+func new_game() -> void: DirAccess.remove_absolute(ProjectSettings.globalize_path("user://game.cfg")); set_meta("nosave", true); get_tree().reload_current_scene()
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_CLOSE_REQUEST and player: save_game()
 func begin_talk(m: Mob) -> void: talk_with = m; m.go("talk"); player.frozen = true; player.watch = m; Sfx.at(self, "goblin_idle", m.eye()); show_node("start")
 func show_node(n: String) -> void:
 	if n == "end": end_talk(); return
 	node_ = n; var d: Dictionary = TALK[talk_with.talk_id][n]; if d.has("set"): flags[d.set] = true
-	Sfx.at(self, "goblin_idle", talk_with.eye(), -2); hud.talk("Goblin watchman", d.say, d.opt, func(i: int) -> void: show_node(d.opt[i][1]))
+	Sfx.at(self, "goblin_idle", talk_with.eye(), -2); hud.talk(str(TALK[talk_with.talk_id].get("name", "Goblin watchman")), d.say, d.opt, func(i: int) -> void: show_node(d.opt[i][1]))
 func end_talk() -> void:
 	hud.close(); player.frozen = player.hp <= 0; player.watch = null
 	if talk_with and talk_with.state == "talk": talk_with.go("notice")
@@ -89,7 +107,7 @@ func menu(on: bool) -> void:
 	bt.call("Continue", func() -> void: menu(false)); bt.call("Picture quality: " + ["Low", "Medium", "High"][quality], func() -> void: quality = (quality + 1) % 3; apply_quality(); menu(true))
 	var l := hud.lab(18); l.text = "Mouse speed"; hud.menu_box.add_child(l); var s := HSlider.new(); s.min_value = .0006; s.max_value = .006; s.step = .0001; s.value = player.sens; s.value_changed.connect(func(v: float) -> void: player.sens = v); hud.menu_box.add_child(s)
 	var l2 := hud.lab(18); l2.text = "Brightness"; hud.menu_box.add_child(l2); var s2 := HSlider.new(); s2.min_value = .7; s2.max_value = 1.8; s2.step = .02; s2.value = world.exposure; s2.value_changed.connect(func(v: float) -> void: world.exposure = v); hud.menu_box.add_child(s2)
-	bt.call("Full screen / window", func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)); bt.call("Speed test (30 seconds)", func() -> void: menu(false); bench()); bt.call("Quit", func() -> void: save_settings(); get_tree().quit())
+	bt.call("Full screen / window", func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)); bt.call("Speed test (30 seconds)", func() -> void: menu(false); bench()); bt.call("Start from the beginning", new_game); bt.call("Save and quit", func() -> void: save_settings(); save_game(); get_tree().quit())
 
 func apply_quality() -> void:
 	var v := get_viewport(); var e: Environment = world.get_node("Env").environment; v.msaa_3d = Viewport.MSAA_DISABLED; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if quality == 0 else Viewport.SCALING_3D_MODE_FSR2; v.scaling_3d_scale = [.62, .72, 1.0][quality]; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
