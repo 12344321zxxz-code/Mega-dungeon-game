@@ -19,7 +19,7 @@ def jamb(mat,c,half,h,w,fmap,out=.05,depth=.3,course=.48,r=.03):
         for i in range(n): ww=w*(1.35 if i%2 else 1.); a=c+s*half; T.stone(mat,sbox(a if s>0 else a-ww,h*i/n,a+ww if s>0 else a,h*(i+1)/n),fmap,depth=depth,out=out,r=r)
 # ================================================================ crypt: huge raw base, dressed frames, smaller stones above
 BIG=[(1.2,(.95,1.2),(1.0,1.9))]; Z=dict(zones=BIG,ch=(.32,.48),ln=(.45,1.05),mix=.16); BND=(1.20,1.62); cut=lambda r:r.difference(sbox(-50,BND[0],50,BND[1]))
-f,L=vmap(5.5,2.7,3.5,1.7); T.wall('stone',sbox(0,2,L,9),alongz(f),ch=(.30,.50),ln=(.5,1.15),depth=.06,out=.02,chip=.4,step=.14,mix=.12); T.mortar('mortar',sbox(0,2,L,9),alongz(f),cell=.16,hi=-.022)
+f,L=vmap(5.5,2.7,3.5,1.7); T.wall('stone_v',sbox(0,2,L,9),alongz(f),ch=(.30,.50),ln=(.5,1.15),depth=.06,out=.02,chip=.4,step=.14,mix=.12); T.mortar('mortar',sbox(0,2,L,9),alongz(f),cell=.16,hi=-.022)
 dA=ell(5.7,1.9,1.27,1.07,-1); lun=ell(5.5,2.7,3.5,1.7); nic=ell(5.5,2.35,1.2,.95); nicR=ell(5.5,2.35,1.54,1.29,-1)
 for reg,fm,hole,sd in((sbox(2,0,9,2.7),px(2,1),None,1),(sbox(2,0,9,2.7),px(9,-1),dA,2),(lun,pz(2,1),nicR,3),(lun,pz(9,-1),None,4)):
     r=reg if hole is None else reg.difference(hole); T.wall('stone',cut(r),fm,**Z); T.mortar('mortar',reg if hole is None else reg.difference(ell(5.7,1.9,.95,.75,-1) if hole is dA else nic),fm,hi=-.018,seed=sd)
@@ -28,7 +28,7 @@ T.arch('stone',5.5,2.35,1.2,.95,.36,pz(2,1),n=13,out=.05,depth=.2,key=.10); jamb
 # the rope runs once around the room, unbroken; beside the tomb's head it was hacked through
 K=dict(relief=.05); T.band('stone',2.03,8.97,*BND,px(2,1),off=0.,crack=.05,**K); T.band('stone',2.03,8.97,*BND,pz(9,-1),off=1.1,cut=(6.9,),crack=.25,**K); T.band('stone',2.03,8.97,*BND,px(9,-1),skip=((4.30,7.10),),off=2.3,crack=.10,**K); T.band('stone',2.03,8.97,*BND,pz(2,1),skip=((3.86,7.14),),off=.4,crack=.35,cut=(3.2,),**K)
 # niche
-nf,nl=vmap(5.5,2.35,1.2,.95); T.wall('stone',sbox(0,.35,nl,2.0),alongz(nf),ch=(.3,.42),ln=(.35,.6),depth=.05,out=.012); T.wall('stone',nic,pz(.35,1),zones=BIG,ch=(.34,.5),ln=(.45,.8)); T.wall('stone',sbox(.35,0,2.0,2.35),px(4.3,1),ch=(.4,.6),ln=(.5,.9)); T.wall('stone',sbox(.35,0,2.0,2.35),px(6.7,-1),ch=(.4,.6),ln=(.5,.9)); T.block('stone',(5.5,.10,1.30),(2.34,.22,1.86),n=6,r=.03,chip=3); T.block('stone',(5.5,.32,1.26),(2.0,.24,1.60),n=6,r=.03,chip=3)
+nf,nl=vmap(5.5,2.35,1.2,.95); T.wall('stone_n',sbox(0,.35,nl,2.0),alongz(nf),ch=(.3,.42),ln=(.35,.6),depth=.05,out=.012); T.wall('stone_n',nic,pz(.35,1),zones=BIG,ch=(.34,.5),ln=(.45,.8)); T.wall('stone',sbox(.35,0,2.0,2.35),px(4.3,1),ch=(.4,.6),ln=(.5,.9)); T.wall('stone',sbox(.35,0,2.0,2.35),px(6.7,-1),ch=(.4,.6),ln=(.5,.9)); T.block('stone',(5.5,.10,1.30),(2.34,.22,1.86),n=6,r=.03,chip=3); T.block('stone',(5.5,.32,1.26),(2.0,.24,1.60),n=6,r=.03,chip=3)
 pil=[(x,z) for x in(3.6,7.4) for z in(3.6,7.4)]; hole=unary_union([sbox(x-.46,z-.46,x+.46,z+.46) for x,z in pil]+[sbox(4.2,4.4,6.8,6.6)])
 T.slabs('floor',sbox(2,2,9,9).difference(hole),floor(0),depth=.05,out=.010,joint=.026,r=.016,chip=.8,step=.13,flat=.5); T.mortar('earth',sbox(2,2,9,9),floor(0),lo=-.05,hi=.002,cell=.10,seed=5)
 def pillar(x,z,h):
@@ -99,6 +99,17 @@ C_=Pile(2,2,9,9); scree(C_,'stone',46,lambda:rng.choice([2.12,8.88])+rng.normal(
 # logs and embers
 for a,b in(((5.18,.10,3.24),(5.74,.16,2.98)),((5.28,.09,2.92),(5.72,.20,3.26)),((5.50,.10,2.84),(5.46,.26,3.22)),((5.25,.24,3.12),(5.70,.24,3.10))): T.beam('char',a,b,.085,.085,r=.03,rough=.012,n=3)
 for _ in range(60): a=rng.uniform(0,6.28); d=abs(rng.normal(0,.17)); s=rng.uniform(.015,.045); T.block('ember',(5.5+d*math.cos(a),.05+s*.3,3.1+d*math.sin(a)),(s*1.3,s*.8,s),yaw=rng.uniform(0,360),n=2,chip=0,r=.006)
+# ================================================================ 7.j: the goblins' fire, in the dry corner away from the hole
+FX,FZ_=19.55,3.95; O_=Pile(18.4,2.8,20.8,5.2)
+for i in range(13): a=i/13*2*math.pi+rng.normal(0,.10); s=rng.uniform(.13,.24); O_.drop('rubble',FX+.50*math.cos(a),FZ_+.46*math.sin(a),(s*1.35,s*.85,s),n=3,rough=.03,chip=2)
+for i in range(5): a=rng.uniform(0,6.28); T.beam('char',(FX+.34*math.cos(a),.05,FZ_+.34*math.sin(a)),(FX-.12*math.cos(a),.15,FZ_-.12*math.sin(a)),.07,.07,r=.02,rough=.012,n=3)
+for _ in range(120): a=rng.uniform(0,6.28); d=abs(rng.normal(0,.17)); s=rng.uniform(.018,.055); T.block('ember',(FX+d*math.cos(a),.045+s*.3+.05*math.exp(-(d/.15)**2),FZ_+d*math.sin(a)),(s*1.3,s*.8,s),yaw=rng.uniform(0,360),n=2,chip=0,r=.006)
+T.rope('hemp',(19.6,4.26,5.75),(19.6,2.75,5.75),0,.009)
+# the line of ribbons: from the leaning stone to the ruin
+RL=[((19.98,3.05,12.42),(23.9,2.15,16.75),.34)]
+for a,b,g in RL: T.rope('hemp',a,b,g,.011)
+for y in(2.62,2.70): 
+    q=[(16.16+.56*math.cos(t),y+.03*math.sin(3*t),12.0+.51*math.sin(t)) for t in np.linspace(0,2*math.pi,15)]; [T.rope('hemp',q[i],q[i+1],0,.012,step=.06) for i in range(14)]
 # ================================================================ front
 topw=[(13.2,-.3),(23.0,-.3),(23.0,2.6),(22.2,3.0),(21.9,4.1),(21.2,4.5),(20.9,5.2),(19.6,5.6),(17.2,5.7),(16.6,5.3),(16.1,3.9),(15.0,3.95),(14.6,2.7),(13.9,2.5),(13.2,1.5)]; front=Polygon(topw).buffer(0); FZ=11.15
 rf_=unary_union([ell(18,2.0,1.20,1.10,-1)]+[Polygon([(x-.34,1.35),(x+.34,1.35),(x+.34,3.65),(x-.34,3.65)]) for x in(15.4,20.6)])
@@ -184,19 +195,25 @@ def settle(V,xs,ys,zs):
     n=0
     for k,l in j.items():
         o=[]
+        if k[:4] in('oak_','mapl'): l=[]
         if k[:4] in('pine','fir_'): l=[q for q in l if q[0]<14]+([[3.5,0,23,40,0,0,1.05],[1.5,0,16.5,90,0,0,1.0]] if k=='pine_a' else [[7.5,0,29,10,0,0,1.0]] if k=='fir_a' else [])   # nothing may throw its shadow on the portal
         for q in l:
-            if k[:4]=='rock' and abs(q[0]-18-.35*(q[2]-11)-1.2*math.sin(q[2]*.35))<2.3: n+=1; continue
+            if k[:4] in('rock','ston') and abs(q[0]-18-.35*(q[2]-11)-1.2*math.sin(q[2]*.35))<2.3: n+=1; continue
             y=gy(q[0],q[2]); inv=math.hypot(q[0]-18,(q[2]-12.6)*1.2)<3.2 or (q[2]<14.2 and 12.6<q[0]<23)
             if y>2.6 or (inv and k[:3] not in('fer','net','wee')) or (inv and abs(q[0]-18)<2.2): n+=1; continue
             q[1]=y-(.40*q[6] if k[:4]=='rock' else .07*q[6] if k[:5]=='stone' else .05); o.append(q)
         j[k]=o
-    json.dump(j,open(f'{S.OUT}/scatter.json','w')); g=np.fromfile(f'{S.OUT}/grass.bin',np.float32).reshape(-1,6); y=np.array([gy(a,b) for a,b in g[:,[0,2]]]); g[:,1]=y-.03; ok=(y<2.0)&~((np.abs(g[:,0]-18)<2.0)&(g[:,2]<14.3)); g[ok].tofile(f'{S.OUT}/grass.bin'); print('settled; removed',n,'grass',ok.sum())
+    j['maple_a']=[[10.6,gy(10.6,21.0)-.05,21.0,40,0,0,.92],[12.3,gy(12.3,30.0)-.05,30.0,150,0,0,1.0]]; j['oak_a']=[[8.6,gy(8.6,16.4)-.05,16.4,20,0,0,.86]]; j['fir_s']=[[27.2,gy(27.2,14.6)-.03,14.6,30,0,0,1.0]]
+    # where leaves lie: under the trees, at the foot of walls, in corners of the ruin
+    zz,xx=np.meshgrid(np.linspace(8,40,256),np.linspace(0,40,320),indexing='ij'); lm=np.zeros_like(xx)
+    for x,z,r,k_ in[(10.6,21.,4.2,1.),(8.6,16.4,3.8,1.),(12.3,30.,4.2,1.),(14.6,13.0,1.3,.9),(21.9,12.5,1.0,.8),(25.5,17.2,1.5,.9),(17.0,12.6,.5,.7),(18.9,12.9,.5,.6),(27.5,15.6,2.0,.7)]: lm=np.maximum(lm,k_*np.exp(-(((xx-x)**2+(zz-z)**2)/r**2)))
+    cv2.imwrite(f'{S.OUT}/leaf.png',(lm*255).astype(np.uint8)); os.replace(f'{S.OUT}/leaf.png',f'{S.OUT}/leaf.bin'); json.dump(dict(rag=RL),open(f'{S.OUT}/lines.json','w'))
+    json.dump(j,open(f'{S.OUT}/scatter.json','w')); g=np.fromfile(f'{S.OUT}/grass.bin',np.float32).reshape(-1,6); y=np.array([gy(a,b) for a,b in g[:,[0,2]]]); g[:,1]=y-.03; lv=lm[np.clip(((g[:,2]-8)/32*255).astype(int),0,255),np.clip((g[:,0]/40*319).astype(int),0,319)]; ok=(y<2.0)&(np.random.default_rng(4).random(len(g))>lv*1.1)&~((np.abs(g[:,0]-18)<2.0)&(g[:,2]<14.3)); g[ok].tofile(f'{S.OUT}/grass.bin'); print('settled; removed',n,'grass',ok.sum())
 if __name__=='__main__':
     V,xs,ys,zs=terrain2(); rock_cells(V,xs,ys,zs); write_stones(); S.P.append(('ruin',U(PROXY),{})); S.P.append(('dress',box(15.7,5.6,11.5,20.7,6.5,12.5)+box(15.8,0,11.6,16.7,6,12.4)+box(19.3,0,11.6,20.2,6,12.4),{})); C=[]
-    for i,(x,y,z,e) in enumerate([(4.62,1.22,4.75,.4),(6.42,1.2,6.25,.4),(2.5,.35,8.3,.7),(8.5,.4,2.45,.6),(9.40,.3,4.98,.7)]): C.append(dict(id=f'c{i}',p=[x,y+.12,z],c=[1.,.62,.32],e=e,r=4.5,flicker=.25))
-    f_=[dict(id='crypt',p=[5.5,.62,3.0],c=[1.,.60,.32],e=6.5,r=10.,flicker=.35),dict(id='brazier',p=[21.3,1.35,13.0],c=[1.,.58,.28],e=1.1,r=6.,flicker=.4)]+C
-    tmp=f'{H}/../../game/data/lights.json'; old=open(tmp).read(); L_=json.loads(old); L_.update(sun_color=[1.,.90,.76],sun_energy=7.0,sky_zenith=[.44,.50,.58],sky_horizon=[.70,.74,.76],sky_energy=1.6); open(tmp,'w').write(json.dumps(L_))
+    for i,(x,y,z,e) in enumerate([(4.62,1.22,4.75,.4),(6.42,1.2,6.25,.4),(2.5,.35,8.3,.7),(8.5,.4,2.45,.6),(9.40,.3,4.98,.7),(6.0,.3,7.4,.7)]): C.append(dict(id=f'c{i}',p=[x,y+.12,z],c=[1.,.62,.32],e=e,r=4.5,flicker=.25))
+    f_=[dict(id='crypt',p=[5.5,.62,3.0],c=[1.,.60,.32],e=6.5,r=10.,flicker=.35),dict(id='coals',p=[FX,.38,FZ_],c=[1.,.50,.20],e=2.6,r=6.,flicker=.35),dict(id='brazier',p=[21.3,1.35,13.0],c=[1.,.58,.28],e=1.1,r=6.,flicker=.4)]+C
+    tmp=f'{H}/../../game/data/lights.json'; old=open(tmp).read(); L_=json.loads(old); L_.update(sun_color=[1.,.88,.70],sun_energy=8.0,sky_zenith=[.30,.43,.62],sky_horizon=[.64,.72,.80],sky_energy=1.6); open(tmp,'w').write(json.dumps(L_))
     try: bake(V,xs,ys,zs,PR=.5,rays=160,fires=f_)
     finally: open(tmp,'w').write(old)
     shells(); scatter(); settle(V,xs,ys,zs)

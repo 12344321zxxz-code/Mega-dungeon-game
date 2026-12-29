@@ -7,11 +7,22 @@ uniform sampler2D b_d:source_color,filter_linear_mipmap_anisotropic,repeat_enabl
 uniform sampler2D grime_d:source_color,filter_linear_mipmap,repeat_enable; uniform sampler2D noise_t:filter_linear_mipmap,repeat_enable;
 uniform vec3 tone_a=vec3(.30,.31,.315); uniform vec3 tone_b=vec3(.32,.31,.29); uniform vec3 tone_c=vec3(.21,.225,.24);
 uniform float scale_m=1.5; uniform float damp=.8; uniform float damp_h=1.0; uniform float dust=.5; uniform float moss=.0; uniform float along=0.; uniform float metal=0.; uniform float feet=0.; uniform float bump_k=1.; uniform float own_colour=0.; uniform float ember=0.;
+uniform int paint=0; // 1 night sky with stars, 2 red and gold in carving, 3 red ruled lines on lime, 4 red field
+uniform float paint_k=1.; uniform vec4 paint_box=vec4(-999.,999.,-999.,999.); // x0,x1,z0,z1
 uniform vec4 soot[12]; uniform int soot_n=0;
 varying vec3 wp; varying vec3 wn;
 #include "gi.gdshaderinc"
 void vertex(){ wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; wn=normalize(mat3(MODEL_MATRIX)*NORMAL); }
 vec3 un(vec3 n){ return n*2.-1.; }
+float star(vec2 p,float r){ float a=atan(p.y,p.x); float d=length(p); float k=abs(cos(a*4.)); return 1.-smoothstep(-.004,.004,d-r*mix(.34,1.,pow(k,3.))); }
+// old paint: x = how much is left, rgb of it in pc. The ring where only the lime ground is left comes back in lim
+float old_paint(vec2 u,float g,float n1,float n2,float n3,float lf,inout vec3 pc,out float lim){
+	float w=n1*.45+n2*.35+n3*.20; float left=0.; pc=vec3(0.); lim=0.;
+	if(paint==1){ left=w+.075; pc=mix(vec3(.022,.070,.135),vec3(.040,.115,.165),n3); vec2 q=u/.46; vec2 c=floor(q); vec2 j=fract(sin(c*vec2(127.1,311.7)+c.yx*vec2(269.5,183.3))*43758.5)-.5; float s=star((q-c-.5-j*.22)*.46,.062+.02*j.x); pc=mix(pc,vec3(.52,.34,.10)*mix(.7,1.2,n3),s*step(.30,fract(j.x*9.+.5)+.25)); }
+	else if(paint==2){ float gr=smoothstep(.62,.30,g)*smoothstep(.02,.12,g); pc=vec3(.235,.050,.032)*mix(.6,1.25,n3); left=w*.5+gr*.36; float to=smoothstep(.78,.93,g)*smoothstep(.54,.64,n2*.6+n3*.4); if(to>.02){ pc=mix(pc,vec3(.47,.31,.10),to); left=max(left,to*.75); } }
+	else if(paint==3){ vec2 q=vec2(u.x/.86+.5*mod(floor(u.y/.40),2.),u.y/.40); vec2 e=abs(fract(q)-.5); float ln=max(smoothstep(.5-.022,.5-.012,e.x),smoothstep(.5-.045,.5-.026,e.y)); pc=vec3(.26,.085,.045); left=ln*(.40+w*.42); float bd=smoothstep(.012,.0,abs(abs(u.y+1.16)-.05)-.022); if(bd>.1){ pc=mix(pc,vec3(.33,.20,.06),.3); left=max(left,bd*(.42+w*.42)); } }
+	else if(paint==4){ left=w+.025; pc=mix(vec3(.150,.040,.030),vec3(.200,.070,.042),n3); }
+	float br=(lf-.35)*.30; float m=smoothstep(.545,.585,left+br); lim=paint==2||paint==3?0.:smoothstep(.49,.52,left+br)*(1.-m); return m; }
 void fragment(){
 	vec3 n=normalize(wn); float id=COLOR.r,id2=COLOR.b,g=COLOR.g; vec3 an=abs(n); vec2 uv0=UV;
 	// the frame of the uv on this surface
@@ -27,6 +38,7 @@ void fragment(){
 	float rough=mix(.80,.96,rel); float open=cave_open(wp+n*.6);
 	float ed=smoothstep(.50,.70,g)*(1.-smoothstep(.80,.97,g)); col*=1.+ed*.30*smoothstep(.52,.70,n3*.6+n2*.4);
 	float jo=smoothstep(.05,.50,g); col=mix(vec3(.058,.052,.044)*mix(.7,1.3,n3),col,jo);
+	float pm=0.; if(paint>0&&wp.x>paint_box.x&&wp.x<paint_box.y&&wp.z>paint_box.z&&wp.z<paint_box.w){ vec3 pc; float lim; float ed2=min(min(wp.x-paint_box.x,paint_box.y-wp.x),min(wp.z-paint_box.z,paint_box.w-wp.z)); float fd=smoothstep(.0,.5,ed2); pm=old_paint(uv0,g,mix(.2,n1,fd),mix(.25,n2,fd),n3,lf,pc,lim)*paint_k; col=mix(col,vec3(.33,.31,.265)*mix(.7,1.1,rel),lim*.8); col=mix(col,pc*mix(.72,1.22,rel)*mix(.8,1.15,smoothstep(.15,.6,lf)),pm*.92); rough=mix(rough,.78,pm); }
 	float w1=smoothstep(damp_h,.02,wp.y+(n1-.5)*1.1+(n2-.5)*.4)*damp; float st=smoothstep(.55,.72,texture(noise_t,vec2((wp.x+wp.z)*.13,wp.y*.018)).g)*(1.-an.y)*damp; float pud=n.y>.5? smoothstep(.52,.62,n1*.6+n2*.4)*damp:0.; float wet=clamp(max(max(w1*.75,st*.62),pud),0.,1.); wet*=mix(1.,.72,rel);
 	col*=mix(1.,.50,wet); rough=mix(rough,mix(.42,.17,pud),wet); col=mix(col,col*vec3(.72,1.02,.82),st*.45*open+w1*.25);
 	float so=0.; for(int i=0;i<soot_n;i++){ vec3 d=wp-soot[i].xyz; float h=d.y; float r=length(d.xz)/(soot[i].w*(.45+.55*max(h,0.))); so=max(so,exp(-r*r)*smoothstep(-.25,.35,h)*exp(-max(h,0.)*.42/soot[i].w)); } so=clamp(so*mix(.6,1.15,n2),0.,1.); col*=mix(1.,.16,so); rough=mix(rough,.95,so);

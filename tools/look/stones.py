@@ -175,6 +175,11 @@ def chain(mat,p0,p1,sag=0.,step=.098,to=1.):
     """hanging chain between two points. to<1: torn, ends in the air"""
     p0,p1=np.array(p0,float),np.array(p1,float); t=np.linspace(0,1,400); C=p0+(p1-p0)*t[:,None]; C[:,1]-=sag*4*t*(1-t); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]); n=int(L[-1]*to/step)
     for i in range(n): l=(i+.5)*step; q=np.array([np.interp(l,L,C[:,k]) for k in range(3)]); e=np.array([np.interp(l+.02,L,C[:,k]) for k in range(3)]); link(mat,q,e-q+[0,1e-6,1e-6],(i%2)*math.pi/2+.15*math.sin(i))
+def rope(mat,p0,p1,sag=0.,r=.012,m=6,step=.10):
+    """hemp line between two points"""
+    p0,p1=np.array(p0,float),np.array(p1,float); n=max(2,int(np.linalg.norm(p1-p0)/step)); t=np.linspace(0,1,n+1); C=p0+(p1-p0)*t[:,None]; C[:,1]-=sag*4*t*(1-t); D=np.gradient(C,axis=0); D/=np.linalg.norm(D,axis=1,keepdims=True); A=np.cross(D,[0,1,0] if abs(D[0,1])<.9 else [1,0,0]); A/=np.linalg.norm(A,axis=1,keepdims=True); B=np.cross(D,A); a=np.linspace(0,2*math.pi,m+1); P=C[:,None]+r*(np.cos(a)[None,:,None]*A[:,None]+np.sin(a)[None,:,None]*B[:,None]); I=np.arange((n+1)*(m+1)).reshape(n+1,m+1); F=np.concatenate([np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:]],-1).reshape(-1,3),np.stack([I[:-1,:-1],I[1:,1:],I[1:,:-1]],-1).reshape(-1,3)]); P=P.reshape(-1,3); q=P[F]; nn=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]); cc=np.repeat(C,m+1,0)[F].mean(1)
+    if (nn*(q.mean(1)-cc)).sum()<0: F=F[:,::-1]
+    push(mat,P,F,np.tile([.5,1.,.5],(len(P),1)),np.stack([np.tile(a*r,n+1),np.repeat(t*np.linalg.norm(p1-p0),m+1)],1))
 def beam(mat,p0,p1,w,h,**k):
     p0,p1=np.array(p0,float),np.array(p1,float); d=p1-p0; l=np.linalg.norm(d); d/=l; block(mat,(p0+p1)/2,(w,h,l),yaw=math.degrees(math.atan2(d[0],d[2])),pitch=-math.degrees(math.asin(d[1])),**k)
 def lathe(mat,c,prof,n=20,tilt=0.,yaw=0.):
