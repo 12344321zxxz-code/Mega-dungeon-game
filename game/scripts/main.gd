@@ -1,7 +1,7 @@
 extends Node3D
 class_name Main
 ## The game: world, player, creatures, talk, menu. "F9" runs the speed test.
-var world: World; var player: Player; var hud: Hud; var flags := {}; var talk_with: Mob; var node_ := ""; var TALK: Dictionary; var look: Object; var look_spot := {}; var spawn_at := Vector3(181, .2, 46.5); var spawn_yaw := 90.0; var amb := {}; var quality := 1; var benching := false; var room_k := 0.0; var bot := false
+var world: World; var player: Player; var hud: Hud; var flags := {}; var talk_with: Mob; var node_ := ""; var TALK: Dictionary; var look: Object; var look_spot := {}; var spawn_at := Vector3(192, .3, 48.6); var spawn_yaw := 86.0; var amb := {}; var quality := 1; var benching := false; var room_k := 0.0; var bot := false
 const KEYS := {"fwd": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "run": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C, KEY_CTRL], "kick": [KEY_F], "use": [KEY_E], "lantern": [KEY_Q], "drink": [KEY_R], "throw": [KEY_G], "menu": [KEY_ESCAPE], "bench": [KEY_F9], "bag": [KEY_TAB, KEY_I]}
 
 static func keys() -> void:

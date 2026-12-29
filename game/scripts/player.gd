@@ -19,6 +19,7 @@ func _ready() -> void:
 		var ix: Dictionary = World.jload("res://assets/creatures/index.json").get("player_arms", {}).get("clips", {})
 		for k: String in SW: if ix.has(k) and ix[k].hit != null: T[k][0] = float(ix[k].dur); T[k][1] = float(ix[k].hit)
 	glow = OmniLight3D.new(); glow.light_cull_mask = 8; glow.light_color = Color(1, .80, .57); glow.omni_range = 2.5; glow.light_volumetric_fog_energy = 0; glow.omni_attenuation = .8; glow.position = Vector3(-.12, .10, -.35); cam.add_child(glow) # the lantern itself would burn out the sleeve that holds it
+	for sk: Node in hands.find_children("*", "Skeleton3D", true, false): empty = EmptyHand.new(); empty.p = self; sk.add_child(empty)
 	show_part("leg", false); show_part("flask", false); show_part("lantern", false); anim("idle")
 
 func show_part(n: String, on: bool) -> void: for x: Node in hands.find_children(n + "*", "MeshInstance3D", true, false): x.visible = on
@@ -180,3 +181,11 @@ func _process(dt: float) -> void:
 	if watch and is_instance_valid(watch): # talk: eyes on the other, weapon down
 		var v: Vector3 = watch.eye() + Vector3(0, .02, 0) - cam.global_position; rotation.y = lerp_angle(rotation.y, atan2(-v.x, -v.z), 1 - exp(-6 * dt)); cam.rotation.x = lerpf(cam.rotation.x, atan2(v.y, Vector2(v.x, v.z).length()) - .10, 1 - exp(-6 * dt)); crouch = maxf(crouch, minf(crouch + dt * 6, .45)); hands.position.y -= .30 * minf(1, watch.get("t") * 3); return
 	if act == "" and not blocking: anim("run" if hs > 4 else "walk" if hs > .6 else "idle", .2)
+
+## the left arm hangs down, out of the picture, while it holds nothing
+var empty: EmptyHand
+class EmptyHand extends SkeletonModifier3D:
+	var p: Player; var w := 1.0
+	func _process_modification_with_delta(dt: float) -> void:
+		var free_ := not p.lantern_on and not p.act in ["drink", "throw", "use", "lift"] and not p.lift; w = move_toward(w, 1.0 if free_ else 0.0, dt * 3.5); var s := get_skeleton(); var i := s.find_bone("uparm_l")
+		if i >= 0 and w > 0: var g := s.get_bone_global_pose(i); g.origin += Vector3(-.04, -.30, .06) * smoothstep(0, 1, w); s.set_bone_global_pose(i, g)
