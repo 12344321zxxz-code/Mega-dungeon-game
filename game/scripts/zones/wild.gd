@@ -47,18 +47,28 @@ func rusty(m: MeshInstance3D, t := Vector3(.62, .40, .27)) -> MeshInstance3D: re
 
 ## the common plants and stones were strewn by chance: take away what hangs in the fall or lies in the spring; the oaks stand a little deeper
 func tidy() -> void:
-	var gone := [Vector4(68.7, 1.5, 20.3, 1.2), Vector4(69.4, 23.2, 13.0, .7), Vector4(67.2, 23.4, 12.6, 1.6), Vector4(66.5, 28.0, 9.3, .9)]; var d: Node
+	var gone := [Vector4(68.7, 1.5, 20.3, 1.2), Vector4(69.4, 23.2, 13.0, .7), Vector4(67.2, 23.4, 12.6, 1.6), Vector4(66.5, 28.0, 9.3, .9), Vector4(32.9, 9.2, 62.2, 1.6)]; var d: Node
 	for n in world.get_parent().get_children(): if n.get_script() and str((n.get_script() as Script).resource_path).ends_with("dressing.gd"): d = n
 	if not d: return
 	for mi in d.get_children():
-		if mi is MultiMeshInstance3D and mi.position.x > 40 and mi.position.x < 100:
+		if mi is MultiMeshInstance3D and mi.position.x > 20 and mi.position.x < 100:
 			var id := str(mi.get_meta("id", "")); var oak: bool = id.begins_with("oak") and mi.position.z > 30; if id == "grass" or (mi.position.z > 45 and not oak): continue
-			var mm: MultiMesh = mi.multimesh
+			var mm: MultiMesh = mi.multimesh; var hard := id.substr(0, 3) in ["roc", "sto", "fir", "pin", "cli", "bou"]
 			for i in mm.instance_count:
 				var t := mm.get_instance_transform(i); var p: Vector3 = t.origin + mi.position
 				if oak and p.x > 60 and p.x < 90 and p.z > 45: t.origin.y -= .17; mm.set_instance_transform(i, t); continue
+				if hard and on_way(p): t.basis = Basis().scaled(Vector3.ONE * .001); mm.set_instance_transform(i, t); continue
 				for g: Vector4 in gone: if p.distance_to(Vector3(g.x, g.y, g.z)) < g.w: t.basis = Basis().scaled(Vector3.ONE * .001); mm.set_instance_transform(i, t)
-		elif mi is StaticBody3D: for c in mi.get_children(): for g: Vector4 in gone: if c is CollisionShape3D and c.position.distance_to(Vector3(g.x, g.y, g.z)) < g.w: c.disabled = true
+		elif mi is StaticBody3D:
+			for c in mi.get_children():
+				if not c is CollisionShape3D: continue
+				var foot: Vector3 = c.position - (Vector3(0, 2, 0) if c.shape is CylinderShape3D else Vector3.ZERO); if foot.x < 100 and on_way(foot): c.disabled = true; continue
+				for g: Vector4 in gone: if c.position.distance_to(Vector3(g.x, g.y, g.z)) < g.w: c.disabled = true
+## does it stand in the middle of the trail or of the ledge to the spring?
+func on_way(p: Vector3) -> bool:
+	for w: Array in A.ways: for i in w.size() - 1:
+		var a := Vector3(w[i][0], w[i][1], w[i][2]); var b := Vector3(w[i + 1][0], w[i + 1][1], w[i + 1][2]); if p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, b)) < .95: return true
+	return false
 # ---- W2: water of the pool, the fall, wet rock
 func water() -> void:
 	piece("pool", mat("water", {"dome": at("dome")}, "pool")); piece("fall", mat("fall")); var w := mat("wet"); piece("wet", w, Vector3.ZERO, 44.0); var wf := piece("wet_far", w); wf.visibility_range_begin = 44.0
@@ -84,7 +94,7 @@ func spring() -> void:
 	piece("basin", mat("traver", {"rock_n": world.tex("rock_boulder_dry", "nor"), "rock_d": world.tex("rock_boulder_dry", "diff")}), Vector3.ZERO, 0.0, true); var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = (lib["basin_hit"] as Mesh).create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; b.add_child(c); b.set_meta("mat", "rock"); add_child(b)
 	piece("hot", mat("water", {"hot": 1.0, "mirror": .55, "own": .34, "thin": Color(.55, .74, .52), "deep": Color(.10, .42, .38)}), Vector3.ZERO, 60.0); piece("stream", mat("fall", {"clear_": 1.0, "speed": 1.3, "stretch": 5.0}), Vector3.ZERO, 40.0); piece("dome", mat("dome"), at("brass", .03), 40.0)
 	# the light comes through the mouth, falls on the water and goes up to the roof in gold
-	lamp(69.4, 24.6, 5.2, Color(.66, .90, .62), .9, 6.0, false, .12, 1.0, .7); lamp(67.6, 25.6, 9.6, Color(.86, .93, .92), 1.9, 8.0, false, 0.0, 1.0, .8)
+	lamp(69.4, 24.6, 5.2, Color(.66, .90, .62), .9, 6.0, false, .12, 1.0, .7); lamp(67.6, 25.6, 9.6, Color(.86, .93, .92), 1.9, 8.0, false, 0.0, 1.0, .12)
 	mist(69.4, 25.2, 5.0, 7.6, 3.6, 7.0, .10, Color(.88, .93, .84)); mist(67.4, 26.2, 10.6, 5.5, 3.6, 5.5, .07, Color(.90, .93, .90))
 	own_loop("wild_spring", SPRING, 0.0, 22.0); sound("drip_cave", 71.5, 27, 3, -12, 14)
 	read(69.5, 24.2, 4.9, "A half ball of brass in the floor of the basin. No seam, no pipe, no hole, and hot water comes out of it all the same. Lines run over it like the lines in a hand.", "Look: E", 4.2)
@@ -94,7 +104,7 @@ func spring() -> void:
 func copse() -> void:
 	mist(76, 1.6, 60, 22, 4.4, 24, .040, Color(.92, .84, .66)); drift(0, 210, Vector3(76, 0, 60), Vector3(22, 8.5, 24), 44.0); drift(0, 40, Vector3(74, 0, 51), Vector3(8, 6, 6), 44.0)
 	# the sun finds two gaps in the leaves
-	var d := Vector3(.8, .52, -.18).normalized(); beam(Vector3(76.6, .2, 56.4) + d * 13, Vector3(76.6, .2, 56.4), Color(1, .82, .52), 15.0, 9.5, 19.0, 5.5); beam(Vector3(75.4, .4, 64.6) + d * 13, Vector3(75.4, .4, 64.6), Color(1, .80, .50), 10.0, 7.5, 19.0, 5.0)
+	var d := Vector3(.8, .52, -.18).normalized(); beam(Vector3(76.6, .2, 56.4) + d * 13, Vector3(76.6, .2, 56.4), Color(1, .88, .68), 13.0, 9.5, 19.0, 4.0); beam(Vector3(75.4, .4, 64.6) + d * 13, Vector3(75.4, .4, 64.6), Color(1, .87, .66), 10.0, 7.5, 19.0, 4.0); lamp(76, 3.2, 59, Color(1, .80, .52), 1.1, 11.0, false, 0.0, .9, .3); lamp(74.5, 2.8, 65.5, Color(1, .82, .56), .8, 9.0, false, 0.0, .9, .3); lamp(72.5, 3, 54, Color(.92, .88, .72), .7, 9.0, false, 0.0, .9, .2)
 	for i in 2:
 		var p := at(["carveA", "carveB"][i], -.25); var n := Node3D.new(); n.position = p; n.rotation_degrees.y = [6.0, 24.0][i]; add_child(n); tree[i] = n
 		var t := Lib.inst("log_b", Vector3(.80, 2.02, .12), 0, 1.25, 0, 90); var src := t.mesh.surface_get_material(0) as ShaderMaterial; t.material_override = mat("trunk", {"tex": src.get_shader_parameter("tex"), "nrm": src.get_shader_parameter("nrm"), "helm": load("res://assets/decals/wild_helm.png"), "helm_n": load("res://assets/decals/wild_helm_nor.png")}, "trunk"); n.add_child(t)
@@ -126,7 +136,7 @@ func wake_wolves() -> void:
 func spider_cave() -> void:
 	data(); var p := at("spider_top"); spider = CreatureLook.load_model("crab_spider"); spider.position = p + Vector3(0, -.02, 0); add_child(spider); spider_ap = spider.find_children("*", "AnimationPlayer", true, false)[0]; spider_ap.play("cling")
 	var s := CreatureLook.load_model("crab_spider"); s.position = Vector3(33.0, 9.02, 62.0); s.rotation_degrees = Vector3(0, 200, 0); s.scale = Vector3.ONE * .82; add_child(s); var ap: AnimationPlayer = s.find_children("*", "AnimationPlayer", true, false)[0]; ap.play("die"); ap.seek(9.0, true); ap.pause() # the skin it has left
-	for mi: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false): mi.visibility_range_end = 26; for i in mi.mesh.get_surface_count(): var sm := mi.get_surface_override_material(i) as ShaderMaterial; if sm: sm.set_shader_parameter("tint", Color(1.9, 1.75, 1.45)); sm.set_shader_parameter("rough", .5)
+	for mi: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false): mi.visibility_range_end = 26; mi.material_override = mat("plant", {"thin": .8, "gloss": .15}, "skin"); mi.set_instance_shader_parameter("shade_", .33)
 	read(33.0, 9.3, 62.0, "A skin with eight legs, light as paper, split open along the back. What was inside has grown.", "Look: E", 2.2); read(34.0, 9.4, 66.6, "The lock still holds. The lid was opened from behind, with something like a crowbar. Empty.", "Look: E", 2.0)
 	var c := at("w6coins", .08); find(c.x, c.y, c.z, "copper", 94, "Copper, in the dead leaves. Whoever emptied the chest was in a hurry, or looked up.", null, "Search the leaves: E"); near(30.3, 9.0, 64.1, 2.3, drop_spider); near(33.6, 9.0, 61.6, 2.2, func() -> void: Sfx.at(self, "crab_spider_sig_click", at("spider_top"), -9, .8))
 	lamp(34.4, 10.6, 61.4, Color(.76, .86, .95), .9, 6.0, false, 0.0, 1.0, .6); sound("drip_cave", 30, 12, 66, -13, 12)
@@ -145,17 +155,18 @@ func gypsum() -> void:
 	piece("gypsum", mat("gypsum", {}, "gyp")); var m := mat("gypsum", {"skin": 0.0, "size": 90.0}, "gypc"); var r := RandomNumberGenerator.new(); r.seed = 4; var l: Array[Transform3D] = []
 	for q: Array in A.crystal:
 		var n := Vector3(q[3], q[4], q[5])
-		for k in 3: var b := Basis(Quaternion(Vector3.UP, (n + Vector3(0, .35, 0)).normalized())) * Basis(Vector3.UP, r.randf() * TAU); l.append(Transform3D(b.scaled(Vector3.ONE * r.randf_range(.55, 1.35)), Vector3(q[0], q[1], q[2]) - n * .02 + Vector3(-n.z, 0, n.x) * r.randf_range(-.4, .4) + Vector3(0, r.randf_range(-.3, .3), 0)))
+		for k in 2: var b := Basis(Quaternion(Vector3.UP, (n * .45 + Vector3.UP).normalized())) * Basis(Vector3.UP, r.randf() * TAU); l.append(Transform3D(b.scaled(Vector3.ONE * r.randf_range(.5, 1.25)), Vector3(q[0], q[1] - .02, q[2]) + Vector3(-n.z, 0, n.x) * r.randf_range(-.28, .28)))
 	for k in ["gyp1", "gyp2", "gyp3"]:
 		var p := at(k); var mi := piece("crystal", m, p + Vector3(0, -.02, 0), 30.0, true); mi.scale = Vector3.ONE * 1.5; find(p.x, p.y + .15, p.z, "gypsum", 10, "Ten pounds of clear gypsum. An alchemist pays a silver piece a pound, and laughs behind your back.", mi, "Break off: E")
 	crowd("crystal", l, m, 30.0, true); read(19.1, 9.6, 62.5, "A basket and a pick, both good. The candle beside them has burnt down to the floor. Nobody came back for the tools.", "Look: E", 1.8)
 # ---- W8: the paintings. Goblins were here long before the gate had a name
 func paintings() -> void:
-	var red := Color(.36, .085, .030); var black := Color(.018, .015, .013)
-	for q: Array in [["wild_arch_k", "p_arch", 3.1, 2.48, black, .06], ["wild_arch_r", "p_arch", 3.1, 2.48, red, .06], ["wild_hunt", "p_hunt", 2.3, 1.53, red, -.05], ["wild_dance", "p_dance", 2.4, 1.8, red, .0], ["wild_hands", "p_hands", 1.5, .88, red, -.1], ["wild_hands", "p_hands2", 1.4, .82, black, .0]]:
-		var w: Array = A[q[1]]; var d := scrawl(q[0], w[0], w[1] + q[5], w[2], Vector3(w[3], w[4], w[5]), q[2], q[3], q[4], .92); d.size.y = 2.4; d.normal_fade = .12; d.emission_energy = .0; d.cull_mask = 5
+	var red := Color(.56, .20, .10); var black := Color(.10, .09, .085)
+	for q: Array in [["arch", "wild_arch_k", black, "wild_arch_r", red], ["hunt", "wild_hunt", red, "", red], ["dance", "wild_dance", red, "", red], ["hands", "wild_hands", black, "", red]]:
+		var w: Array = A.panel[q[0]]; var m := mat("paint", {"mid": Vector3(w[0], w[1], w[2]), "side": Vector3(w[3], w[4], w[5]), "size": Vector2(w[6], w[7]), "ta": load("res://assets/decals/%s.png" % q[1]), "ca": q[2], "cb": q[4], "rock_d": world.tex("rock_boulder_dry", "diff")}); m.set_shader_parameter("tb", load("res://assets/decals/%s.png" % q[3]) if q[3] != "" else clear_tex()); piece("paint_" + str(q[0]), m, Vector3.ZERO, 30.0)
 	read(16.8, 11.1, 77.6, "The arch, painted long before anybody built it. Seven goblins stand on the ground with their arms down, and a line runs from each of them into the thing below. It has more eyes than there are goblins.", "Look: E", 3.4)
 	read(12.6, 11.0, 73.0, "They dance around a fire. One of them is only half there, as if the painter had stopped.", "Look: E", 2.6); read(16.6, 9.5, 75.9, "Four stones and a bowl. There is red earth in it, still soft.", "Look: E", 1.8); lamp(16.6, 11.2, 75.2, Color(1, .74, .46), .10, 5.0)
+func clear_tex() -> Texture2D: var im := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8); im.fill(Color(0, 0, 0, 0)); return ImageTexture.create_from_image(im)
 # ---- W9: the old lair
 func old_lair() -> void:
 	for n in get_children(): if n is MeshInstance3D and n.position.y > 9 and n.position.y < 11 and n.position.x > 28 and n.position.z > 71:

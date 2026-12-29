@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_mix,depth_draw_never,cull_disabled,diffuse_burley,specular_schlick_ggx,shadows_disabled;
 // Still water for a weak graphics card. The mesh knows its depth (COLOR.r*6 m), so no second look at the screen is needed.
 // COLOR.g = distance to the place where water falls in, COLOR.b = weed near the shore. The mirror is worked out: two canyon walls and the sky.
-uniform sampler2D noise_t:filter_linear_mipmap,repeat_enable; uniform float hot=0.; uniform vec3 fall=vec3(67.2,0.,21.2); uniform float reach=9.; uniform vec3 dome=vec3(0.,-99.,0.); uniform float murk=1.; uniform float mirror=1.; uniform vec4 drains=vec4(0.);
+uniform sampler2D noise_t:filter_linear_mipmap,repeat_enable; uniform float hot=0.; uniform vec3 fall=vec3(67.2,0.,21.2); uniform float reach=9.; uniform vec3 dome=vec3(0.,-99.,0.); uniform float murk=1.; uniform float mirror=1.; uniform float own=0.;
 uniform vec3 thin:source_color=vec3(.36,.56,.44); uniform vec3 deep:source_color=vec3(.045,.225,.235);
 varying vec3 wp; varying float dep; varying float fd; varying float weed;
 #include "gi.gdshaderinc"
@@ -28,7 +28,7 @@ void fragment(){
 	// weed that lies on the water, and foam
 	float w1=texture(noise_t,wp.xz*.16+.1).r,w2=texture(noise_t,wp.xz*.93).g; float al=smoothstep(.60,.78,w1*.62+w2*.30+weed*.30)*smoothstep(.02,.16,dep)*(1.-hot)*(1.-churn)*step(.3,weed);
 	vec2 fp=wp.xz-fn*TIME*.35; float fo=texture(noise_t,fp*.45).b*.6+texture(noise_t,fp*1.5+a).g*.5; float foam=smoothstep(.30,.78,fo+exp(-fl*.62)*1.15-.52)*(1.-hot); foam=max(foam,smoothstep(.055,.0,dep-.015*a)*.35*smoothstep(.4,.6,w2));
-	float alpha=1.-clear_*(1.-f*mirror); alpha*=smoothstep(.0,.06,dep+.01); vec3 em=body*L*(1.-clear_)*.9;
+	float alpha=1.-clear_*(1.-f*mirror); alpha*=smoothstep(.0,.06,dep+.01); vec3 em=body*L*(1.-clear_)*.9+body*own*(.6+.8*a)*(1.-clear_*.5);
 	// far below: one mirror that nobody sees clearly
 	vec3 dd=dome-wp; float tt=max(dot(dd,rl),0.); float off=length(dd-rl*tt); float gl=exp(-off*off*7.)*(.55+.45*sin(TIME*.6+a*9.)); em+=vec3(.55,.80,.85)*gl*.34;
 	ALBEDO=mix(body*(1.-clear_)*.55,vec3(.085,.135,.028)*(.6+.9*w2),al); ALBEDO=mix(ALBEDO,vec3(.80,.86,.86),foam); em=mix(em,ALBEDO*L,max(al,foam)); em+=mir*f*mirror*(1.-max(al*.85,foam)); if(under){ em=mix(vec3(.10,.30,.27),vec3(.45,.70,.68),smoothstep(.62,.80,cosv)); ALBEDO=vec3(0.); alpha=.85; }
