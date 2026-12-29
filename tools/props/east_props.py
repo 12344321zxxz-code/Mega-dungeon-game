@@ -81,17 +81,21 @@ def knight():
         for i in range(3): d=smax(d,-cap(q,(.052,.10-.030*i,.0),(.052,.10-.030*i,.2),.0055,.0055),.002)
         return d
     base=lambda p:smax(np.maximum(np.abs(p[:,0]+.06)-.60,np.abs(p[:,2]+.06)-.70)+.012*noise3(p*7),np.abs(p[:,1]+.012)-.016,.012)
+    Rh=R3(47,-3,2); hj=J['head']
+    def face(p):                                                                            # brow, nose, closed eyes, a short beard
+        q=(p-hj)@Rh-A([0,0,.021]); w=sym(q); d=cap(w,(.004,.060,.104),(.046,.056,.086),.0105,.008); d=sm(d,cap(q,(0,.050,.106),(0,.006,.130),.0085,.0125),.008); d=sm(d,cap(w,(.006,.004,.122),(.015,.004,.114),.008,.007),.006); d=sm(d,ell(w,(.031,.036,.094),(.0165,.0095,.011)),.005); d=sm(d,ell(w,(.040,.006,.088),(.024,.022,.020)),.012); b=ell(q,(0,-.046,.086),(.046,.046,.040)); b=b+.004*np.sin(q[:,1]*190+9*np.abs(q[:,0])*20); d=sm(d,b,.010); return smax(sm(d,cap(w,(0,-.017,.120),(.026,-.028,.108),.006,.005),.004),-(cap(w,(0,-.027,.128),(.017,-.030,.120),.0035,.002)),.003)
     CH=[(A(c),r) for c,r in(((-.155,.61,.46),.030),((.30,1.0,.05),.030),((.185,.60,.50),.022),((-.60,.27,.33),.026),((-.42,.05,-.50),.05),((.46,.05,-.42),.035),((.10,.0,.60),.05),((-.35,.72,-.18),.03))]
     def f(p):
-        d=sm(bodyf(p),armour(p),.008); d=sm(d,cloak(p),.014); d=sm(d,pool(p),.03); d=un(d,sword(p)); d=sm(d,hands(p),.005); d=un(d,helm(p)); d=sm(d,base(p),.010)
+        d=sm(bodyf(p),armour(p),.008); d=sm(d,face(p),.007); d=sm(d,cloak(p),.014); d=sm(d,pool(p),.03); d=un(d,sword(p)); d=sm(d,hands(p),.005); d=un(d,helm(p)); d=sm(d,base(p),.010)
         for c,r in CH: d=smax(d,-(np.linalg.norm(p-c,axis=1)-r+.35*r*noise3(p*40)),.006)
         return d+.0018*noise3(p*21)+.0009*noise3(p*55)
     def paint(p,n,k):
         g=noise3(p*310); g2=noise3(p*170+5); c=mix('#a9a69c','#8d8a82',.5+1.2*nz(p,5,1)); c=mix(c,'#4c4a48',step(.42,.56,g)*.55); c=mix(c,'#cfccc2',step(.35,.55,g2)*.6); c=mix(c,'#a98f80',step(.45,.6,noise3(p*120+9))*.25)
         up=np.clip(n[:,1],0,1); rain=step(.10,.45,noise3(p*A([13,1.1,13])+3))*(1-up); c=mix(c,'#5c5a50',rain*.42); cav=np.clip(-k.cav,0,1); c=mix(c,'#37352d',np.clip(cav*1.1,0,1)*.75); li=step(.12,.34,nz(p,7,4)+.16*up-.05)*step(-.25,.25,nz(p,45,6)); c=mix(c,'#7d7c58',li*.55); ye=step(.30,.42,nz(p,11,8)+.10*up)*step(-.1,.2,nz(p,60,2)); c=mix(c,'#a88a3e',ye*.60); gr=step(.0,.35,.30-p[:,1]+.25*nz(p,6,9))*step(-.2,.3,nz(p,30,3)); c=mix(c,'#4a4d2c',gr*.55)
         return c*np.clip(.55+.5*k.ao,.4,1.05)[:,None],.10+.05*(g2>.3)
-    def b(k): k.part('st',f,(-.74,-.028,-.84),(.66,1.32,.70),.0085,30000,paint,bump=lambda p:.0010*noise3(p*150)+.0016*noise3(p*66)-.004*step(.38,.55,noise3(p*24+2)),focus=[((0,1.0,.30),.20,4),((-.02,.88,.45),.10,3),((-.5,.15,.3),.2,1.6)])
-    s=solid('east_knight',b,1.4,2048,'solid'); s['q']=(88,90,86); save('east_knight',[s],'kneeling knight of white granite, helm beside him')
+    HB=os.environ.get('HEAD'); BX=((-.20,.86,.0),(.20,1.32,.50),.0060,9000) if HB else ((-.74,-.028,-.84),(.66,1.32,.70),.0085,30000)
+    def b(k): k.part('st',f,*BX,paint,bump=lambda p:.0010*noise3(p*150)+.0016*noise3(p*66)-.0016*step(.25,.62,noise3(p*24+2)),focus=[((0,1.05,.32),.16,6),((-.02,.88,.45),.10,3),((-.5,.15,.3),.2,1.6)])
+    s=solid('east_knight',b,1.4,2048,'solid'); s['q']=(88,90,86); save('/tmp/east/head' if HB else 'east_knight',[s],'kneeling knight of white granite, helm beside him')
 # ================================================================ rabbit on the stump
 def rabbit():
     def f(p):
@@ -149,6 +153,15 @@ def slime():
         for i,(x,z,r) in enumerate(B): l=.02+.10*((i*7)%5==0)+.03*((i*3)%4==0); d=smin(d,un(ell(p,(x,-.014,z),(r,.022,r*.9)),smin(cap(p,(x,-.01,z),(x+.004,-.02-l,z),r*.22,r*.10),sd_sphere(p,(x+.004,-.024-l,z),r*.19),.01)),.022)
         return smax(d,p[:,1],.004)
     save('east_slime',[solid('east_slime',lambda k:k.part('s',f,(-.36,-.20,-.25),(.36,.01,.25),.0085,3000,lambda p,n,k:(mix('#2c4a16','#5d7a22',.5+1.3*nz(p,12,1)),.9)),.6,256,'slime')])
+def deer():
+    """a doe, standing. the game moves legs and neck in the shader east_deer (hips y .62, neck root y .86 z .36)"""
+    def f(p):
+        w=sym(p); d=ell(p,(0,.74,-.02),(.135,.155,.40)); d=smin(d,ell(p,(0,.76,.27),(.115,.165,.17)),.05); d=smin(d,ell(p,(0,.78,-.30),(.130,.150,.18)),.05); d=smin(d,chain(p,[(0,.84,.34),(0,1.00,.47),(0,1.14,.53)],[.095,.060,.048],.03),.05)
+        d=smin(d,chain(p,[(0,1.17,.53),(0,1.18,.60),(0,1.135,.71),(0,1.12,.75)],[.058,.052,.030,.024],.02),.025); e=ell((w-A([.085,1.235,.505]))@rz(-.95)@rx(.1),(0,0,0),(.022,.075,.012)); d=smin(d,e,.012)
+        d=smin(d,chain(w,[(.075,.66,.27),(.070,.42,.275),(.068,.40,.27),(.068,.06,.27),(.068,.02,.29)],[.062,.030,.028,.016,.022],.012),.03); d=smin(d,chain(w,[(.080,.70,-.30),(.078,.48,-.25),(.075,.37,-.37),(.073,.06,-.34),(.073,.02,-.32)],[.095,.048,.028,.016,.022],.012),.03); return smin(d,cap(p,(0,.80,-.46),(0,.70,-.51),.024,.018),.02)+.0022*noise3(p*22)
+    def pt(p,n,k):
+        c=mix('#7a5232','#553820',.5+1.2*nz(p,5,1)); c=mix(c,'#3d2a1b',step(.86,.93,p[:,1])*step(.3,.0,p[:,2])*.45); c=mix(c,'#a58a66',np.clip(step(.66,.58,p[:,1])*step(.40,.55,p[:,1])*step(-.1,-.7,n[:,1])+step(1.13,1.09,p[:,1])*step(.60,.66,p[:,2])*.7,0,1)); c=mix(c,'#d6cab2',step(.055,.035,np.linalg.norm((p-A([0,.75,-.52]))*A([1,.7,1]),axis=1))); w=sym(p); e=np.linalg.norm(w-A([.046,1.19,.605]),axis=1); c=mix(c,'#0a0807',step(.018,.013,e)); c=mix(c,'#17110c',step(.022,.014,np.linalg.norm(p-A([0,1.125,.772]),axis=1))); c=mix(c,'#1b140e',step(.045,.03,p[:,1])); return c*(.84+.3*noise3(p*A([230,90,90])))[:,None],.06
+    save('east_deer',[solid('east_deer',lambda k:k.part('d',f,(-.2,-.01,-.56),(.2,1.36,.80),.0095,3000,pt),1.4,512,'solid')])
 if __name__=='__main__':
-    D=dict(knight=knight,rabbit=rabbit,wineskin=wineskin,helmet=helmet,coins=coins,cloak=cloak,kid=kid,slime=slime)
+    D=dict(knight=knight,rabbit=rabbit,wineskin=wineskin,helmet=helmet,coins=coins,cloak=cloak,kid=kid,slime=slime,deer=deer)
     for a in sys.argv[1:] or D: D[a]()

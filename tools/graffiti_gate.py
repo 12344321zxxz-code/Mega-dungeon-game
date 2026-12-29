@@ -2,6 +2,11 @@
 import sys,os,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, graffiti as g
 from PIL import Image,ImageDraw,ImageFont
+_w=g.wear
+def wear(a,seed,style,k=.5):
+    """strokes must survive ten metres of distance: thicker first, then worn"""
+    n={'chalk':9,'charcoal':11,'scratch':7,'paint':7}[style]; im=Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).filter(__import__('PIL.ImageFilter',fromlist=['x']).MaxFilter(n)); return _w(np.asarray(im,np.float32)/255,seed,style,k*.62)
+g.wear=wear
 fs=[os.path.basename(f) for f in g.fonts()]; F=lambda k:next(i for i,f in enumerate(fs) if k.lower() in f.lower())
 marker,rock,reenie,cover,rain,swanky,fraktur,uncial,meta,jim,rocker,caesar,runic=[F(k) for k in('PermanentM','RockSalt','Reenie','NothingYou','OvertheR','Swanky','Unifraktur','Uncial','Metamorph','JimNight','NewRocker','Caesar','Runic')]
 t=lambda n,l,st,f,s,seed,**k:g.text('gate_'+n,l,st,f,s,seed,**k)

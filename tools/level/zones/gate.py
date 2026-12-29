@@ -13,8 +13,8 @@ def ring(c,w,h,r,wid,n=30): return Polygon([(c+(w/2+wid)*math.cos(t),h+(r+wid)*m
 GATE_E=unary_union([ring(46.5,4.5,2.7,.95,.86),sbox(46.5-2.25-.82,-.3,46.5+2.25+.82,2.72)]); GATE_W=unary_union([ring(46.5,4.5,2.7,.95,.50),sbox(46.5-2.25-.66,-.3,46.5+2.25+.66,2.72)])
 DOORW=lambda c:unary_union([ring(c,1.7,2.1,.6,.32),sbox(c-.85-.42,-.3,c+.85+.42,2.12)])
 PATCH=[Polygon([(57.0,1.35),(59.3,1.35),(59.6,2.2),(59.0,3.3),(57.6,3.0),(56.8,2.1)]),Polygon([(30.6,1.4),(33.0,1.4),(33.3,2.5),(32.2,3.1),(30.9,2.7)]),Polygon([(37.5,5.9),(39.6,5.9),(39.8,6.8),(38.8,7.3),(37.4,6.9)])]
-SKIP=[('wall','x',171.0,.3,GATE_E),('wall','x',154.5,.3,GATE_W),('wall','x',154.5,.3,DOORW(34.4)),('wall','x',154.5,.3,DOORW(58.9))]+[('wall','x',171.0,.10,q) for q in PATCH]
-BANDS=[(lambda p,n:p[0]>170.8 and p[0]<171.4 and 42.8<p[2]<50.2 and n[0]>.95 and p[1]>3.0 and p[1]<8,4.92,5.48,.12,.22)]
+SKIP=[('wall','x',171.0,.3,GATE_E),('wall','x',154.5,.3,GATE_W),('wall','x',154.5,.3,DOORW(34.4)),('wall','x',154.5,.3,DOORW(58.9))]+[('wall','x',171.0,.10,q) for q in PATCH]+[('wall','x',171.0,.10,sbox(42.93,4.90,50.07,5.50))]
+BANDS=[]
 STYLE={'gate':dict(mix=.16,step=.27),'gin':dict(step=.27)}
 # ---------------------------------------------------------------- solids
 SUNHOLE=((169.2,2.55,27.5),(171.0,3.50,28.46))          # morning sun falls through it on the secret shelf of G4
@@ -25,22 +25,24 @@ def solids(K):
     for z0,z1 in((40.7,42.9),(50.1,52.3)):
         K.add('gate',M.hull_points([(x,y,z) for z in(z0,z1) for x,y in((170.8,-1.),(172.55,-1.),(172.45,3.5),(170.8,3.5),(171.95,4.05),(170.8,4.05))])+M.hull_points([(x,y,z) for z in(z0+.18,z1-.18) for x,y in((170.8,4.0),(171.95,4.0),(171.9,6.6),(171.05,7.35),(170.8,7.35))]))
     # the brow over the gate, on corbels. Its north end has fallen
-    brow=box(170.9,7.62,43.2,172.05,9.95,49.8)-box(171.3,8.75,43.5,171.72,11,49.5)-K.U([box(171,9.2,z-.38,173,11,z+.38) for z in(44.4,46.5,48.6)])
-    fall=K.U([K.rubble_cut(171.9,9.7,43.4,1.25,901),K.rubble_cut(172.1,8.2,43.0,.85,902),K.rubble_cut(172.0,9.9,49.9,.55,903),K.rubble_cut(172.2,10.0,46.9,.45,904)])
+    brow=box(170.9,7.62,43.2,172.40,9.95,49.8)-box(171.3,8.75,43.5,172.02,11,49.5)-K.U([box(171,9.2,z-.38,173,11,z+.38) for z in(44.4,46.5,48.6)])
+    fall=K.U([K.rubble_cut(172.1,9.7,43.4,1.35,901),K.rubble_cut(172.3,8.2,43.0,.95,902),K.rubble_cut(172.3,9.9,49.9,.65,903),K.rubble_cut(172.2,10.0,46.9,.45,904)])
     corb=[]
     for i,z in enumerate((43.55,45.03,46.5,47.97,49.45)):
         if i==0: corb.append(box(170.9,6.75,z-.19,171.38,7.12,z+.19)); continue
-        corb+=[box(170.9,6.72,z-.19,171.42,7.12,z+.19),box(170.9,7.12,z-.19,171.82,7.64,z+.19)]
+        corb+=[box(170.9,6.42,z-.2,171.40,6.82,z+.2),box(170.9,6.82,z-.2,171.78,7.22,z+.2),box(170.9,7.22,z-.2,172.16,7.64,z+.2)]
     K.add('gate',(brow-fall)+K.U(corb))
     # hatch lids: the old openings lay beyond the top step, so the head hit the roof. Opening moved over the stair, rest closed with boards
     K.add('boards',box(159.9,RF-.07,34.6,161.33,RF-.0,36.3)); K.add('boards',box(163.88,RF-.07,56.5,165.3,RF-.0,58.2))
     # what the engine may skip must know the new holes too
-    c=holes(K); g['GH']=g['GH']-c; g['rotten'].append(box(WEAK[0]-.05,3.6,WEAK[1]-.05,WEAK[2]+.05,4.6,WEAK[3]+.05))
+    c=holes(K); g['rotten'].append(box(WEAK[0]-.05,3.6,WEAK[1]-.05,WEAK[2]+.05,4.6,WEAK[3]+.05)); g['GH']=g['GH']-c-K.U(g['rotten'])-K.box(161.6+.3,F2-.5,26.0,163.9,F2+.1,27.2)
 def holes(K):
     a,b=np.array(SUNHOLE[0]),np.array(SUNHOLE[1]); d=(b-a)/np.linalg.norm(b-a); a=a-d*.35; b=b+d*.5
     sun=K.M.hull_points([(p[0],p[1]+y,p[2]+z) for p in(a,b) for y,z in((-.20,-.17),(-.22,.15),(.17,-.20),(.21,.13),(.03,.23))])
     r=[K.rubble_cut(x,RF-.1,z,q,910+i) for i,(x,z,q) in enumerate(ROOFG10)]
-    return K.U([sun]+r+[K.box(161.33,RF-1,34.72,163.75,RF+1,36.2),K.box(161.42,RF-1,56.6,163.88,RF+1,58.12)])
+    return K.U([sun]+r+[K.box(161.33,RF-1,34.72,164.15,RF+1,36.2),K.box(160.95,RF-1,56.6,163.88,RF+1,58.12),K.box(164.1,RF-.8,34.72,164.95,RF-.355,36.2),K.box(160.2,RF-.8,56.6,161.0,RF-.355,58.12)]
+        # scars of two hundred winters
+        +[K.rubble_cut(x,y,z,q,930+i) for i,(x,y,z,q) in enumerate(((171.25,6.35,57.3,1.0),(171.3,5.75,33.4,.95),(171.2,5.2,24.0,1.7),(171.3,2.6,69.0,1.5),(171.35,6.6,64.6,.8),(171.2,8.0,40.4,.75),(171.2,8.3,24.2,1.6)))])
 _c={}
 def cut(mat,m,k=None):
     if mat not in('gate','beam','boards'): return m
@@ -52,6 +54,7 @@ def cut(mat,m,k=None):
         return m-K.box(WEAK[0],F2-.5,WEAK[1],WEAK[2],F2+.1,WEAK[3])-K.box(164.2,F2-.2,63.42,167.6,F2+.1,63.63)-K.box(158.3,F2-.2,38.52,161.2,F2+.1,38.70)-K.box(165.0,F2-.2,30.1,167.3,F2+.1,30.27)
     if 'h' not in _c: _c['h']=holes(K)
     m=m-_c['h']
+    if mat=='gate': m=m-K.U([K.box(156.3,F2-.01,z0,169.2,F2+.0005,z1) for z0,z1 in((25.8,34.2),(34.5,41.7),(51.3,58.3),(58.6,67.2))])   # a film one millimetre thick lay over all boards: it carried stone slabs and closed the holes
     return m-K.box(WEAK[0],F2-.5,WEAK[1],WEAK[2],F2+.1,WEAK[3]) if mat=='beam' else m
 # ---------------------------------------------------------------- stones
 COL=[]
@@ -73,6 +76,8 @@ def stones(H):
     for c in(34.4,58.9): jamb(c,.85,2.1,.32,WX,.06,'front',.42,.25); T.arch('front',c,2.1,.85,.6,.30,WX,n=9,out=.07,depth=.3,key=.07,r=.026,step=.12)
     # kobold repairs: small stones, too much lime, already loose
     for i,q in enumerate(PATCH): f=LF if q.bounds[1]<1.36 and 0 else FX; T.wall('rubble',q,f,ch=(.13,.24),ln=(.16,.42),out=.03,joint=.045,chip=.6,mix=0,depth=.08,step=.14); T.mortar('lime',q,f,lo=-.02,hi=.030,cell=.10,seed=i+3)
+    # the binding rope runs over the gate, hacked through in two places
+    T.band('front',42.95,50.05,4.92,5.48,FX,relief=.075,cell=.018,off=.12,crack=.30,cut=(44.6,48.05))
     # iron rings where people stood in line. The chains are gone, except the ones nobody wanted
     for i,z in enumerate((40.05,38.75,37.45,36.15,53.0,54.3,55.6)):
         x=171.0+.73*max(0,(1.3-1.18)/2.8)+.07; T.block('iron',(x+.02,1.18,z),(.10,.10,.10),n=2,r=.012,rough=.003,chip=0); T.link('iron',(x+.095,1.10,z),(.12,-1,.0),1.57,R=.085,r=.013)
@@ -80,9 +85,25 @@ def stones(H):
         if i==2: T.chain('iron',(x+.2,.05,z+.12),(x+.62,.05,z+.40),0.); T.link('iron',(x+.70,.045,z+.46),(1,0,.5),1.57,R=.085,r=.014)
     # the list of the dead has its own shelf for lights
     T.block('front',(171.62,.50,54.45),(.46,.13,1.75),n=6,r=.03,chip=3,yaw=1); [T.block('front',(171.60,.21,z),(.34,.44,.30),n=4,r=.03,chip=2,yaw=r.uniform(-8,8)) for z in(53.85,55.05)]; col((171.62,.3,54.45),(.46,.55,1.75))
-    # worn causeway into the gate: slabs with gaps
-    G=unary_union([Polygon([(171.9,44.7),(173.4,44.3),(174.6,44.9),(175.4,44.6),(176.2,45.6),(178.3,45.4),(179.0,46.5),(177.6,47.9),(176.4,47.6),(175.2,48.6),(173.6,48.3),(171.9,48.5)])]); T.flags('floor',G,H.floor(.035),size=.78,depth=.12,out=.012,joint=.06,r=.022,chip=1,step=.14,flat=.8)
-    G=Polygon([(153.6,44.8),(152.4,44.6),(151.4,45.4),(149.7,45.6),(149.5,47.2),(151.6,47.9),(153.6,48.3)]); T.flags('floor',G,H.floor(.035),size=.78,depth=.12,out=.012,joint=.06,r=.022,chip=1,step=.14,flat=.8)
+    # what is left of the paved road: big worn slabs, two ruts, more missing than there
+    def road(poly,keep):
+        T_=T.stone
+        def some(mat,q,f,**k):
+            c=q.centroid; e=poly.exterior.distance(c) if not q.is_empty else 0
+            if not q.is_empty and r.random()<keep(c.x,c.y)*min(1,.35+e*1.1): T_(mat,q,f,**k)
+        T.stone=some
+        try: T.slabs('front',poly,lambda a,b,z:np.stack(np.broadcast_arrays(a,.03+np.asarray(z)-.035*np.exp(-((np.abs(np.asarray(b)-46.5)-.75)/.22)**2),b),1),lo=.55,hi=1.35,depth=.14,out=.012,joint=.035,r=.03,chip=1.6,step=.14,flat=1.)
+        finally: T.stone=T_
+    road(Polygon([(171.9,44.35),(174.6,44.2),(178.2,44.7),(181.5,45.4),(184.5,45.8),(184.3,47.4),(180.6,48.0),(176.5,48.7),(171.9,48.7)]),lambda x,z:1-.75*max(0,(x-174)/10)); road(Polygon([(153.6,44.4),(150.4,44.6),(146.5,45.6),(146.5,47.5),(150.4,48.2),(153.6,48.5)]),lambda x,z:1-.7*max(0,(153.6-x)/7))
+    # the cage: an iron arm on the south buttress, and somebody who has been in it for a long time
+    X,Z=173.35,51.2; T.beam('timber',(171.6,6.35,Z),(173.75,6.42,Z),.19,.21,r=.02,rough=.015,n=4); T.beam('timber',(171.98,5.35,Z),(173.0,6.30,Z),.13,.15,r=.02,rough=.012,n=3); T.block('iron',(172.0,6.36,Z),(.07,.30,.27),n=2,r=.01,chip=0); T.chain('iron',(X,6.31,Z),(X+.02,5.55,Z),0.)
+    pr=lambda y:.30*(1-((y-4.35)/1.02)**4)**.5 if abs(y-4.35)<1.0 else .10
+    for k in range(9):
+        if k==4: continue
+        a=k*2*math.pi/9; ys=np.linspace(3.42,5.34,7); q=[(X+pr(y)*math.cos(a),y,Z+pr(y)*math.sin(a)) for y in ys]+[(X,5.52,Z)]
+        for u,v in zip(q[:-1],q[1:]): T.beam('iron',u,v,.024,.020,r=.006,rough=.003,n=2,chip=0)
+    for y in(3.42,3.95,4.55,5.10): R0=pr(y)+.004; T.lathe('iron',(X,y,Z),[(R0-.010,-.022),(R0+.010,-.022),(R0+.010,.022),(R0-.010,.022),(R0-.010,-.022)],n=18)
+    T.lathe('timber',(X,3.43,Z),[(0,.0),(pr(3.42)-.01,.0),(pr(3.42)-.01,.03),(0,.03)],n=14)
     # what fell from the brow
     P=T.Pile(171,38,180,57)
     for x,z,s,k in((174.2,42.3,.95,0),(173.3,41.0,.7,0),(175.2,43.0,.62,0),(173.2,43.2,.55,1),(174.0,41.6,.60,1),(175.9,41.3,.5,0),(174.9,40.6,.42,0),(172.9,40.2,.45,0),(176.6,42.6,.34,0),(174.1,43.6,.30,0),(173.5,42.2,.36,1),(175.6,42.1,.28,0)): P.drop('front',x,z,(s*1.45,s*.72,s),ground=-.03,n=5,rough=.03,chip=3); 
@@ -222,4 +243,6 @@ def stones(H):
     for i in range(6): a=i*1.05; T.chain('iron',(170.3+.15*math.cos(a),.22,78.9+.15*math.sin(a)),(170.3+.75*math.cos(a),.05,78.9+.7*math.sin(a)),-.03)
     # roof: a mast stump, a loose slab as table for a game
     T.beam('timber',(170.2,RF,46.5),(170.28,RF+2.6,46.62),.16,.16,r=.03,rough=.012,n=5); T.block('front',(169.7,RF+.36,33.1),(.62,.12,.60),yaw=12,n=5,r=.02,chip=2); T.block('front',(169.7,RF+.15,33.1),(.42,.32,.40),yaw=30,n=4); T.block('front',(169.0,RF+.17,33.5),(.42,.34,.38),yaw=50,n=4,r=.03); T.block('front',(169.75,RF+.16,32.2),(.44,.32,.36),yaw=5,n=4,r=.03); col((169.7,RF+.2,33.1),(.6,.42,.6))
+    for l in T.G.values():
+        for it in l: n=it[1]; bad=np.linalg.norm(n,axis=1)<.5; n[bad]=(0,1,0)
     json.dump(COL,open(os.path.join(H.frame.__func__.__globals__['OUT'],'gate_col.json'),'w'))

@@ -75,4 +75,14 @@ def mosaic(N=2048,R=2.1):
     c=c*(.72+.50*rn)[...,None]*(1+.06*(rm-.5))[...,None]; g_=np.clip((np.maximum(fr,fa)-.40)/.05,0,1); c=c*(1-g_[...,None])+np.array([.13,.12,.10])*g_[...,None]
     q=np.random.default_rng(6); nz=sum(np.asarray(Image.fromarray((q.random((N//d+2,N//d+2))*255).astype(np.uint8)).resize((N,N),Image.BICUBIC),float)/255*f for d,f in((420,.55),(150,.30),(50,.15))); lost=nz+.10*(rn-.5)>.545+.16*np.exp(-(rad/1.0)**2); al=np.where(lost,0,1.)*np.clip((R-.03-rad)/.02,0,1)*np.where(rm>.965,0,1)
     from scipy.ndimage import gaussian_filter; al=gaussian_filter(al,1.0); c=c*(.86+.3*(nz-.5))[...,None]; im=np.dstack([np.clip(c,0,1)**1.05,al]); Image.fromarray((im*255).astype(np.uint8)).resize((1536,1536),Image.LANCZOS).save(f'{g.OUT}/east_mosaic.png'); print('east_mosaic')
+def field(N=1536,R=2.75):
+    """plain floor of the shrine: cream with a net of terracotta, small blue flowers where the lines cross; much is lost"""
+    r=np.random.default_rng(4); t=.032; v,u=np.meshgrid(np.linspace(0,2*R,N,endpoint=False),np.linspace(0,2*R,N,endpoint=False),indexing='ij'); j,i=np.floor(v/t).astype(int),np.floor(u/t+(np.floor(v/t).astype(int)%2)*.5).astype(int); m=int(2*R/t)+3; rn,rm=r.random((m,m)),r.random((m,m)); rn,rm=rn[j,i],rm[j,i]; x,y=(i+.5-(j%2)*.5)*t,(j+.5)*t; fr=np.abs((v/t)%1-.5); fa=np.abs((u/t+(j%2)*.5)%1-.5); L=1.375/2
+    cr,te,bl,oc=[np.array(c,float)/255 for c in((190,176,144),(140,70,46),(66,100,100),(170,126,62))]; c=np.broadcast_to(cr,(N,N,3)).copy(); a=np.abs(((x+y)/L)%1-.5)*L; b=np.abs(((x-y)/L)%1-.5)*L; e=np.minimum(a,b); c[e<.034]=te; q=np.hypot(((x)/L+.5)%1-.5,((y)/L+.5)%1-.5)*L; c[(q<.075)]=bl; c[q<.03]=oc
+    c=c*(.70+.5*rn)[...,None]; g_=np.clip((np.maximum(fr,fa)-.38)/.06,0,1); c=c*(1-g_[...,None])+np.array([.13,.12,.10])*g_[...,None]; q=np.random.default_rng(16); nz=sum(np.asarray(Image.fromarray((q.random((N//d+2,N//d+2))*255).astype(np.uint8)).resize((N,N),Image.BICUBIC),float)/255*f for d,f in((520,.62),(170,.26),(50,.12))); ed=np.minimum(np.minimum(u,2*R-u),np.minimum(v,2*R-v)); lost=nz+.10*(rn-.5)>.50-.12*np.clip(1-ed/.35,0,1)
+    from scipy.ndimage import gaussian_filter; al=gaussian_filter(np.where(lost|(rm>.955),0,1.),1.); im=np.dstack([np.clip(c*(.85+.4*(nz-.4))[...,None],0,1),al]); Image.fromarray((im*255).astype(np.uint8)).save(f'{g.OUT}/east_field.png'); print('east_field')
+field()
+def glow(n,out,col,col2):
+    a=np.asarray(Image.open(f'{g.OUT}/{n}.png').split()[3],np.float32)/255; h=np.asarray(Image.fromarray((a*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)),np.float32)/255; im=a[...,None]*np.array(col)+h[...,None]*np.array(col2); Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).save(f'{g.OUT}/{out}.png')
+glow('east_flame','east_flame_e',(1,.40,.10),(.30,.05,.0)); glow('east_signs','east_signs_e',(.34,.50,1.),(.03,.05,.20))
 mosaic(); print({k:v for k,v in S.items()})

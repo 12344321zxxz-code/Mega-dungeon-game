@@ -2,14 +2,30 @@ extends Zone
 ## Gatehouse G1-G12, roof E1, wall and breaches. Stone, wood and iron laid by hand: tools/level/zones/gate.py
 const F2 := 4.2; const RF := 8.2
 const EAST := Vector3(1, 0, 0); const DAY := Color(.86, .93, 1); const SUNC := Color(1, .90, .74)
-const WHITE := Color(.80, .78, .71); const RED := Color(.36, .085, .045); const COAL := Color(.045, .042, .04); const BLUE := Color(.13, .23, .38); const CUT := Color(.62, .60, .54)
+const WHITE := Color(.93, .90, .82); const RED := Color(.36, .085, .045); const COAL := Color(.045, .042, .04); const BLUE := Color(.13, .23, .38); const CUT := Color(.62, .60, .54)
 var floor_body: StaticBody3D; var floor_node: Node3D; var floor_t := 0.0; var floor_said := false; var floor_gone := false; var creak := 0.0
 var wasps: ShaderMaterial; var angry := 0.0; var sting := 0.0; var birds: Array[Dictionary] = []; var cranks := 0
 
 func build() -> void:
-	boxes(); face(); passage(); goblins(); mage(); ghosts(); empty_rooms(); common_room(); barracks(); gallery(); wasp_room(); old_camp(); roof(); breaches()
+	boxes(); stone_colours(); face(); passage(); goblins(); mage(); ghosts(); empty_rooms(); common_room(); barracks(); gallery(); wasp_room(); old_camp(); roof(); breaches()
 
 # ------------------------------------------------ helpers
+## the gatehouse has its own stone: darker, less moss, dark water streaks. The ring of the gate stays pale
+func stone_colours() -> void:
+	var own := {}; var dup := func(k: String, m: String, q: Dictionary) -> void: var s: ShaderMaterial = world.mat_of(m).duplicate(); own[k] = s; for a: String in q: s.set_shader_parameter(a, q[a])
+	dup.call("front", "front", {"moss": .42, "damp": .95, "damp_h": 1.5, "tone_a": Vector3(.215, .212, .20), "tone_b": Vector3(.25, .23, .195), "tone_c": Vector3(.145, .15, .15)})
+	dup.call("door", "timber", {"moss": .5, "dust": .4, "damp": .7, "damp_h": .9, "tone_a": Vector3(.23, .205, .18), "tone_b": Vector3(.20, .175, .15), "tone_c": Vector3(.15, .14, .13)})
+	dup.call("ring", "shrine", {"moss": .35, "tone_a": Vector3(.42, .39, .33), "tone_b": Vector3(.44, .40, .32), "tone_c": Vector3(.33, .315, .28)})
+	dup.call("rope", "carvedf", {"moss": .35, "tone_a": Vector3(.36, .335, .28), "tone_b": Vector3(.36, .33, .27), "tone_c": Vector3(.30, .28, .24)})
+	for n in world.get_children():
+		if not str(n.name).begins_with("Stones"): continue
+		for mi: MeshInstance3D in n.get_children():
+			var x := mi.mesh.get_aabb().get_center().x; if x < 146: continue
+			match str(mi.get_meta("mat")):
+				"front": mi.material_override = own.front
+				"shrine": mi.material_override = own.ring
+				"carvedf": mi.material_override = own.rope
+				"timber": if x > 171.2: mi.material_override = own.door
 ## simple boxes from gate.py: collision, and shadow where the seen stones throw none
 func boxes() -> void:
 	var f := World.L + "gate_col.json"; if not FileAccess.file_exists(f): return
@@ -43,15 +59,15 @@ func find_do(x: float, y: float, z: float, what: String, n: int, text: String, n
 # ------------------------------------------------ the face
 func face() -> void:
 	# many hands. Old under new
-	wr("giant", 37.0, 4.25, 4.0, CUT, .42)
-	wr("hope", 38.6, 3.05, 3.1, BLUE, .85); wr("six", 35.3, 2.95, 2.6, RED, .88); wr("horse", 35.15, 2.46, 1.8, COAL, .9, -2)
-	wr("map", 39.75, 2.05, 1.25, WHITE, .8, 3); wr("small", 37.75, 2.40, 2.3, COAL, .92, 1); wr("wine", 37.75, 1.98, 1.35, WHITE, .85); wr("dice", 36.2, 2.02, 1.6, WHITE, .75, -3); wr("ruby", 34.45, 2.05, 1.35, WHITE, .75, 2)
-	wr("elf", 36.35, 1.55, 1.3, Color(.30, .44, .47), .85); wr("crew", 38.15, 1.58, 1.5, WHITE, .95); wr("not", 37.55, 1.47, .75, COAL, .95, 5); wr("apes", 34.45, 1.62, 1.5, RED, .9, -3); wr("ape", 33.55, 2.45, .95, RED, .85, 4)
-	wr("hands_old", 31.95, 2.35, 1.55, RED, .45); wr("hands_new", 31.95, 1.62, 1.35, RED, .95)
-	wr("tally_in", 41.8, 2.02, 1.55, WHITE, .72, 0, 172.48); wr("tally_out", 51.2, 2.75, 1.45, WHITE, .78, 0, 172.46); wr("lamp", 51.2, 2.08, 1.75, WHITE, .85, 1, 172.48); wr("bear", 51.2, 1.55, 1.65, RED, .9, -2, 172.49)
+	wr("giant", 36.6, 4.35, 4.4, CUT, .7)
+	wr("hope", 38.35, 3.20, 3.6, BLUE, 1.0); wr("six", 34.95, 3.12, 2.9, RED, .97); wr("horse", 34.75, 2.60, 2.2, COAL, 1.0, -2)
+	wr("map", 39.75, 2.18, 1.35, WHITE, .95, 3); wr("small", 37.55, 2.52, 2.6, COAL, 1.0, 1); wr("wine", 37.95, 2.02, 1.7, WHITE, .95); wr("dice", 36.15, 2.10, 1.75, WHITE, .95, -3); wr("ruby", 34.2, 2.16, 1.6, WHITE, .9, 2)
+	wr("elf", 36.25, 1.58, 1.5, Color(.13, .33, .36), .97); wr("crew", 38.2, 1.55, 1.9, WHITE, 1.0); wr("not", 37.35, 1.42, .95, COAL, 1.0, 5); wr("apes", 34.3, 1.62, 1.9, RED, .97, -3); wr("ape", 32.9, 2.75, 1.15, RED, .95, 4)
+	wr("hands_old", 31.7, 2.45, 1.7, RED, .60); wr("hands_new", 31.7, 1.60, 1.6, RED, 1.0)
+	wr("tally_in", 41.8, 2.02, 1.65, WHITE, .95, 0, 172.48); wr("tally_out", 51.2, 2.80, 1.5, WHITE, .95, 0, 172.46); wr("lamp", 51.2, 2.08, 1.95, WHITE, 1.0, 1, 172.48); wr("bear", 51.2, 1.52, 1.85, RED, 1.0, -2, 172.49)
 	# those who did not come back
-	wr("went", 54.5, 2.95, 2.5, BLUE, .85); wr("names0", 55.55, 2.02, 1.0, WHITE, .85); wr("names1", 54.45, 2.0, 1.0, WHITE, .8); wr("names2", 53.4, 2.02, .95, WHITE, .85)
-	wr("dwarf", 60.9, 2.35, 1.25, CUT, .75); wr("gold", 61.3, 1.72, 2.0, WHITE, .75, 2); wr("rooms", 63.9, 2.45, 2.3, COAL, .9, -1); wr("brother", 63.7, 1.72, 1.6, CUT, .8); wr("well", 66.0, 2.2, 1.9, WHITE, .7, 3)
+	wr("went", 54.5, 3.02, 2.9, BLUE, 1.0); wr("names0", 55.65, 2.02, 1.12, WHITE, .97); wr("names1", 54.45, 2.0, 1.12, WHITE, .95); wr("names2", 53.3, 2.02, 1.08, WHITE, .97)
+	wr("dwarf", 60.9, 2.45, 1.5, COAL, .85); wr("gold", 61.3, 1.72, 2.3, WHITE, .9, 2); wr("rooms", 63.9, 2.55, 2.6, COAL, 1.0, -1); wr("brother", 63.7, 1.75, 1.9, WHITE, .75); wr("well", 66.3, 2.2, 2.2, WHITE, .9, 3)
 	for q: Array in [[44.9, 7.0, 1.6], [48.3, 6.9, 1.7], [36.2, 7.3, 2.0], [56.2, 7.4, 2.2], [63.5, 7.2, 1.9], [30.0, 7.3, 1.8]]: wr("streak", q[0], q[1], q[2], Color(.70, .69, .63), .75, 0, 171.1 if absf(q[0] - 46.5) > 3.2 else 172.05)
 	for q: Array in [[41.75, 1.6], [51.25, 1.5]]: scrawl("gate_splat", 172.2, 3.75, q[0], Vector3(.75, .66, 0).normalized(), q[1], q[1], Color(.72, .71, .65), .8)
 	# strips of cloth and candle stubs at the names; one light is new
@@ -59,7 +75,10 @@ func face() -> void:
 	many([["candle_w", 171.60, .56, 53.80, 0], ["candle_w", 171.72, .56, 53.94, 60, 0, 0, .7], ["candle_a", 171.55, .56, 55.1, 0, 0, 0, .55], ["candle_w", 171.66, .56, 55.22, 0, 0, 0, .8], ["fl_yellow", 171.62, .55, 54.85, 20, 0, 0, .8], ["bowl", 171.65, .565, 54.62, 0, 0, 0, .6]])
 	candle(171.62, .565, 54.25, .11, .7)
 	# ribbons at the bars: tied before going in, taken off after. These were not taken off
-	for q: Array in [["rag_a", 170.29, 1.72, 44.76, 78], ["rag_d", 170.30, 1.64, 45.12, 100], ["rag_h", 170.30, 1.05, 45.42, 85], ["rag_b", 170.30, 1.60, 47.92, 92], ["rag_c", 170.31, 2.26, 48.25, 84], ["rag_f", 170.30, 1.03, 48.26, 100], ["rag_e", 170.29, 2.20, 45.44, 70]]: put(q[0], q[1], q[2], q[3], q[4], 0, 0, .95, false, 40)
+	for q: Array in [["rag_a", 170.29, 1.72, 44.76, 78], ["rag_d", 170.30, 1.64, 45.12, 100], ["rag_h", 170.30, 1.05, 45.42, 85], ["rag_c", 170.31, 2.26, 48.25, 84], ["rag_f", 170.30, 1.03, 48.26, 100]]: shade(put(q[0], q[1], q[2], q[3], q[4], 0, 0, .9, false, 40), Vector3(.72, .70, .68), .45)
+	many([["ribs", 173.35, 3.47, 51.22, 40, -62], ["skull", 173.42, 3.50, 51.08, 120, 20, 30, .95], ["bone_b", 173.3, 3.48, 51.3, 70, 0, 20, .7]])
+	read(173.0, 3.4, 51.2, "A cage. What is in it has long stopped being a warning, and is only sad.", "Look: E", 3.2)
+	bird(Vector3(173.55, 6.60, 51.2), Color(.022, .022, .026), 1.5, [Vector3(176, 11, 47), Vector3(172, 15, 36), Vector3(150, 26, 20)]); birds[-1].n.rotation_degrees.y = -60; near(177.0, .1, 49.0, 5.0, func() -> void: scare(0, 1))
 	many([["torch_dead", 173.3, .05, 49.2, 40], ["bucket", 173.2, .02, 53.6, 20, 88], ["leaves_flat", 172.6, .05, 47.9, 30], ["leaves_flat", 173.9, .05, 44.9, 100], ["leaves_flat", 174.9, .05, 48.6, 200], ["fern_a", 172.6, .0, 40.3, 20], ["weed_1", 172.9, 0, 52.7, 0], ["fern_b", 172.4, 0, 59.4, 80], ["nettle", 172.5, 0, 36.6, 10], ["nettle", 172.4, 0, 57.4, 60]])
 	for q: Array in [
 		[172.55, 2.0, 41.8, "Strokes, in bundles of five, under an arrow that points into the gate. One steady hand. You stop counting at eight hundred, and there is no room left on this stone."],
@@ -79,7 +98,7 @@ func face() -> void:
 func passage() -> void:
 	for x: float in [158.2, 162.75, 167.3]:
 		for z: float in [45.4, 47.6]:
-			var k := 1.0 if x > 160 and x < 164 else .55; ray(Vector3(x, F2 + .1, z), Vector3(x - .15, 0, z), 13 * k, 13, 5.2, 2.4 * k)
+			var k := 1.0 if x > 160 and x < 164 else .55; ray(Vector3(x, F2 + .3, z), Vector3(x - .15, 0, z), 26 * k, 9.5, 11, 5.0 * k)
 	many([["leaves_flat", 168.3, .02, 45.0, 60], ["leaves_flat", 166.0, .02, 48.4, 10], ["drift_b", 163.2, .0, 43.62, 0, 0, 0, .9], ["drift_a", 156.9, .0, 49.38, 180, 0, 0, .8], ["bones_b", 166.6, .02, 43.95, 40], ["arrows", 160.6, .02, 47.9, 60], ["net_web_a", 156.1, 3.1, 43.6, 90]])
 	near(162.75, .1, 46.5, 1.5, func() -> void:
 		Sfx.at(main, "scrape_stone", Vector3(162.75, 5.0, 45.6), -9, 1.25, 20); await get_tree().create_timer(.55).timeout
@@ -98,10 +117,10 @@ func goblins() -> void:
 	for i in 7: put("bowl", 159.72 + .005 * sin(i * 3.0), .02 + .036 * i, 28.02 + .006 * cos(i * 5.0), i * 50)
 	for i in 6: put("bowl", 160.02 + .006 * cos(i * 3.0), .02 + .036 * i, 28.2 + .005 * sin(i * 4.0), 20 + i * 70)
 	for i in 5: put("bowl", 159.86 + .005 * sin(i * 2.0), .02 + .036 * i, 27.74 + .005 * cos(i * 3.0), 40 + i * 33)
-	flames(158.8, .10, 28.9, .24, .30, 4); lamp(158.8, .62, 28.9, Color(1, .60, .30), 1.1, 4.6, false, .5, 1.5)
+	flames(158.8, .10, 28.9, .24, .30, 4); lamp(158.8, .62, 28.9, Color(1, .60, .30), 1.5, 6.5, false, .5, 1.1)
 	read(159.86, .22, 28.0, "Eighteen wooden bowls, stacked, washed. Five more are in use. Nobody eats from the clean ones.", "Look: E"); read(156.95, 1.6, 31.95, "Venison. It has hung here for a while, and it was not fresh when it came.", "Look: E")
 	sound("fire_crackle", 158.8, .4, 28.9, -8, 11)
-	mob("goblin_b", 158.0, .05, 31.35, 165, true, "gate_cook"); mob("goblin", 160.35, .05, 30.35, -110, true, "gate_young"); mob("goblin_b", 157.95, .05, 27.45, 40, true, "gate_old")
+	mob("goblin_b", 158.0, .05, 31.35, 165, true, "gate_cook"); mob("goblin", 160.7, .05, 31.55, 160, true, "gate_young"); mob("goblin_b", 157.95, .05, 27.45, 40, true, "gate_old")
 	# corridor to the canyon
 	many([["drift_a", 158.8, .0, 33.38, 0], ["leaves_flat", 157.2, .02, 34.6, 0], ["leaves_flat", 160.4, .02, 34.2, 70], ["torch_dead", 164.9, .03, 35.2, 160], ["wreck_4", 168.4, .02, 34.4, 20], ["net_web_a", 169.1, 3.78, 33.35, 270]]); soft(156.6, 1.5, 34.4, .7, 5.5)
 	# ladder
@@ -168,7 +187,7 @@ func common_room() -> void:
 	if main.flags.has("gate_body"): pouch()
 	for q: Array in [[161.2, 63.4], [163.0, 65.1], [165.4, 63.9], [162.4, 60.4]]: scrawl("gate_splat", q[0], F2 + .02, q[1], Vector3.UP, 1.1, 1.1, Color(.62, .60, .54), .7)
 	for i in 3: bird(Vector3(161.6 + i * .8, RF - .66, 63.14 + .02 * i), Color(.030, .024, .022), 1.25, [Vector3(159.5, 7.0, 61.6), Vector3(156.6, 5.8, 60.7), Vector3(153.2, 5.9, 60.7), Vector3(146, 10, 58)], true)
-	near(162.0, F2 + .1, 62.6, 3.2, func() -> void: scare(0, 3)); sound("bats_rustle_far", 162.4, RF - .6, 63.1, -16, 9)
+	near(162.0, F2 + .1, 62.6, 3.2, func() -> void: scare(1, 3)); sound("bats_rustle_far", 162.4, RF - .6, 63.1, -16, 9)
 
 func woman() -> void:
 	if main.flags.has("gate_body"): say("She is very light under the cloth. She has been here a long time."); return
@@ -261,7 +280,7 @@ func roof() -> void:
 	many([["drift_a", 155.35, RF, 44.0, 90], ["drift_b", 155.35, RF, 52.4, 90], ["leaves_flat", 158.0, RF + .02, 47.0, 0], ["leaves_flat", 164.0, RF + .02, 40.0, 40], ["leaves_flat", 167.0, RF + .02, 58.0, 90], ["weed_0", 155.6, RF, 48.2, 0, 0, 0, .8], ["fern_a", 170.0, RF, 39.9, 0, 0, 0, .9], ["moss_a", 162.8, RF + .01, 47.4, 0, 0, 0, 2.0], ["rag_c", 170.24, RF + 2.35, 46.62, 60, 0, 0, 1.4], ["arrows", 168.8, RF + .02, 42.2, 80], ["bones_b", 166.0, RF + .02, 66.6, 0]])
 	for q: Array in [[154.75, 9.28, 41.6, 80], [154.8, 9.28, 42.0, 100], [154.75, 10.22, 45.0, 60], [170.75, 10.22, 53.0, -70], [154.8, 9.28, 49.0, 90], [170.7, 9.28, 60.4, -100]]:
 		bird(Vector3(q[0], q[1], q[2]), Color(.20, .21, .235), 1.15, [Vector3(q[0] - 6, 13.5, q[2] + 3), Vector3(140, 20, q[2] - 6), Vector3(118, 34, 20)]); birds[-1].n.rotation_degrees.y = q[3]
-	near(159.5, RF + .1, 44.0, 6.5, func() -> void: scare(3, 5)); near(168, RF + .1, 57.0, 5.0, func() -> void: scare(3, 6)); sound("wind_forest", 163, RF + 3, 46, -12, 26)
+	near(159.5, RF + .1, 44.0, 6.5, func() -> void: scare(4, 5)); near(168, RF + .1, 57.0, 5.0, func() -> void: scare(4, 6)); sound("wind_forest", 163, RF + 3, 46, -12, 26)
 
 # ------------------------------------------------ the two breaches
 func breaches() -> void:
