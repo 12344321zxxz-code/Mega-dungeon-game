@@ -1,7 +1,7 @@
 extends Node3D
 class_name Main
 ## The game: world, player, creatures, talk, menu. "F9" runs the speed test.
-var world: World; var player: Player; var hud: Hud; var flags := {}; var talk_with: Mob; var node_ := ""; var TALK: Dictionary; var look: Object; var spawn_at := Vector3(181, .2, 46.5); var spawn_yaw := 90.0; var amb := {}; var quality := 1; var benching := false; var room_k := 0.0; var bot := false
+var world: World; var player: Player; var hud: Hud; var flags := {}; var talk_with: Mob; var node_ := ""; var TALK: Dictionary; var look: Object; var look_spot := {}; var spawn_at := Vector3(181, .2, 46.5); var spawn_yaw := 90.0; var amb := {}; var quality := 1; var benching := false; var room_k := 0.0; var bot := false
 const KEYS := {"fwd": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "run": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C, KEY_CTRL], "kick": [KEY_F], "use": [KEY_E], "lantern": [KEY_Q], "drink": [KEY_R], "throw": [KEY_G], "menu": [KEY_ESCAPE], "bench": [KEY_F9]}
 
 static func keys() -> void:
@@ -14,12 +14,18 @@ func _ready() -> void:
 	keys(); Sfx.buses(); var a := OS.get_cmdline_user_args(); hud = Hud.new(); add_child(hud); hud.black.modulate.a = 1; hud.tell("…", 60); TALK = World.jload("res://data/talk.json"); await get_tree().process_frame; await get_tree().process_frame
 	world = World.new(); add_child(world); add_child(load("res://scripts/dressing.gd").new()); var nr := NavigationRegion3D.new(); nr.navigation_mesh = load("res://assets/level/nav.res"); add_child(nr)
 	player = Player.new(); player.position = spawn_at; player.rotation_degrees.y = spawn_yaw; add_child(player); hud.player = player; player.said.connect(func(q: String) -> void: if q == "dead": died())
-	var h := Haunt.new(); h.hud = hud; add_child(h); people(); load_settings(); apply_quality()
+	zones_in(self, world, player); people(); load_settings(); apply_quality()
 	amb = {"out": Sfx.loop(self, "amb_forest", -80), "wind": Sfx.loop(self, "wind_forest", -80), "in": Sfx.loop(self, "amb_crypt", -80), "deep": Sfx.loop(self, "wind_tunnel_far", -80)}
 	if DisplayServer.get_name() != "headless" and not "--bot" in a: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var tw := create_tween(); tw.tween_property(hud.black, "modulate:a", 0.0, 1.6); hud.tell("Move: W A S D    Look: mouse    Lantern: Q\nSword: left button (hold for a heavy blow)    Guard: right button    Kick: F    Use: E", 9)
 	if "--bench" in a: bench()
 
+## the parts of the level that are dressed by hand
+static func zones_in(m: Node, w: World, p: Player) -> void:
+	Zone.spots.clear(); Zone.bag.clear(); var only := OS.get_environment("ZONE")
+	for z: String in ["gate", "east", "west", "wild"]:
+		var f := "res://scripts/zones/%s.gd" % z; if not ResourceLoader.exists(f) or (only != "" and not z in only.split(",")): continue
+		var n: Zone = load(f).new(); n.name = "Zone_" + z; m.add_child(n); n.player = p; n.start(m, w)
 func people() -> void:
 	var g := Mob.spawn(self, "goblin", Vector3(162.9, .05, 38.2), PI); g.peaceful = true; g.talk_id = "goblin_watch"
 	var b := Mob.spawn(self, "goblin_b", Vector3(158.4, .05, 39.6), PI * .8); b.peaceful = true
@@ -27,7 +33,7 @@ func people() -> void:
 
 func _process(dt: float) -> void:
 	if not player or benching: return
-	world.adapt(player.global_position); var inside := World.indoors(player.global_position); room_k = move_toward(room_k, 1.0 if inside else 0.0, dt * .8); Sfx.room(room_k)
+	world.adapt(player.global_position, dt); var inside := World.indoors(player.global_position); room_k = move_toward(room_k, 1.0 if inside else 0.0, dt * .8); Sfx.room(room_k)
 	for k: String in amb: if amb[k]: amb[k].volume_db = linear_to_db(maxf(.0001, {"out": (1 - room_k) * .35 + .04, "wind": (1 - room_k) * .22, "in": room_k * .30, "deep": room_k * .22}[k]))
 	var tm := Time.get_ticks_msec() * .001
 	for f: Dictionary in world.lights.fires: var l: OmniLight3D = world.get_node("fire_" + str(f.id)); l.light_energy = float(f.e) / PI * 1.3 * (1 + float(f.flicker) * .35 * sin(tm * 11 + l.position.x) * sin(tm * 7.3))
@@ -39,6 +45,12 @@ func find_use() -> void:
 	elif not player.frozen:
 		for m in player.in_front(2.3, 22): if m.peaceful and m.talk_id != "": look = m; h = "Talk: E"; break
 		if not look: var r := player.ray(2.2, 4); if not r.is_empty() and r.collider is Prop: look = r.collider; h = "Lift: E"
+		if not look:
+			var best := 9.0; var eye := player.cam.global_position; var fw := -player.cam.global_basis.z
+			for q: Dictionary in Zone.spots:
+				var v: Vector3 = q.p - eye; var l := v.length(); if l < q.r and l < best and (l < .5 or fw.dot(v / l) > .72): best = l; look_spot = q; h = q.hint
+			if best > 8.9: look_spot = {}
+		else: look_spot = {}
 	hud.hint.text = h
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -48,6 +60,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if player.lift: player.drop()
 		elif look is Mob: begin_talk(look)
 		elif look is Prop: player.grab(look)
+		elif look_spot.has("text"): hud.tell(look_spot.text, clampf(str(look_spot.text).length() * .06 + 2, 3.5, 12))
+		elif look_spot.has("call"): look_spot.call.call()
 	if e.is_action_pressed("attack") and player and player.lift: player.throw_(); get_viewport().set_input_as_handled()
 
 func begin_talk(m: Mob) -> void: talk_with = m; m.go("talk"); player.frozen = true; player.watch = m; Sfx.at(self, "goblin_idle", m.eye()); show_node("start")
@@ -74,14 +88,14 @@ func menu(on: bool) -> void:
 	var bt := func(t: String, f: Callable) -> void: var b := Button.new(); b.text = t; b.add_theme_font_size_override("font_size", 22); b.custom_minimum_size = Vector2(420, 46); b.pressed.connect(f); hud.menu_box.add_child(b)
 	bt.call("Continue", func() -> void: menu(false)); bt.call("Picture quality: " + ["Low", "Medium", "High"][quality], func() -> void: quality = (quality + 1) % 3; apply_quality(); menu(true))
 	var l := hud.lab(18); l.text = "Mouse speed"; hud.menu_box.add_child(l); var s := HSlider.new(); s.min_value = .0006; s.max_value = .006; s.step = .0001; s.value = player.sens; s.value_changed.connect(func(v: float) -> void: player.sens = v); hud.menu_box.add_child(s)
-	var l2 := hud.lab(18); l2.text = "Brightness"; hud.menu_box.add_child(l2); var s2 := HSlider.new(); s2.min_value = .7; s2.max_value = 1.8; s2.step = .02; var env: Environment = world.get_node("Env").environment; s2.value = env.tonemap_exposure; s2.value_changed.connect(func(v: float) -> void: env.tonemap_exposure = v); hud.menu_box.add_child(s2)
+	var l2 := hud.lab(18); l2.text = "Brightness"; hud.menu_box.add_child(l2); var s2 := HSlider.new(); s2.min_value = .7; s2.max_value = 1.8; s2.step = .02; s2.value = world.exposure; s2.value_changed.connect(func(v: float) -> void: world.exposure = v); hud.menu_box.add_child(s2)
 	bt.call("Full screen / window", func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)); bt.call("Speed test (30 seconds)", func() -> void: menu(false); bench()); bt.call("Quit", func() -> void: save_settings(); get_tree().quit())
 
 func apply_quality() -> void:
-	var v := get_viewport(); var e: Environment = world.get_node("Env").environment; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; v.scaling_3d_scale = [.62, .8, 1.0][quality]; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][quality]
+	var v := get_viewport(); var e: Environment = world.get_node("Env").environment; v.msaa_3d = Viewport.MSAA_DISABLED; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if quality == 0 else Viewport.SCALING_3D_MODE_FSR2; v.scaling_3d_scale = [.62, .72, 1.0][quality]; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	e.ssao_enabled = quality > 0; e.volumetric_fog_enabled = quality > 0; RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096][quality], true); v.positional_shadow_atlas_size = [1024, 2048, 4096][quality]
-func save_settings() -> void: var c := ConfigFile.new(); c.set_value("s", "quality", quality); c.set_value("s", "sens", player.sens); c.set_value("s", "light", world.get_node("Env").environment.tonemap_exposure); c.save("user://settings.cfg")
-func load_settings() -> void: var c := ConfigFile.new(); if c.load("user://settings.cfg") == OK: quality = c.get_value("s", "quality", 1); player.sens = c.get_value("s", "sens", .0022); world.get_node("Env").environment.tonemap_exposure = c.get_value("s", "light", 1.0)
+func save_settings() -> void: var c := ConfigFile.new(); c.set_value("s", "quality", quality); c.set_value("s", "sens", player.sens); c.set_value("s", "light", world.exposure); c.save("user://settings.cfg")
+func load_settings() -> void: var c := ConfigFile.new(); if c.load("user://settings.cfg") == OK: quality = c.get_value("s", "quality", 1); player.sens = c.get_value("s", "sens", .0022); world.exposure = c.get_value("s", "light", 1.0)
 
 # ---- speed test: eight fixed places, three quality levels; result on screen and in a file
 const SPOTS := [[194, 1.7, 49, 84, 7], [151, 1.7, 46.5, 90, 4], [118, 1.7, 40, 250, 0], [80, 1.7, 46, 90, 9], [157, 10.6, 40, 100, -6], [168, 1.7, 40.5, 65, 0], [19.5, 1.7, 45, 90, 6], [106, 1.7, 43, 17, 6]]

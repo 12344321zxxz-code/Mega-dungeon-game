@@ -11,3 +11,7 @@
 *.import
 *.uid
 __pycache__/
+game/assets/level/stones*
+game/assets/look/after/stones*
+*.tmp
+__pycache__/

@@ -23,7 +23,7 @@ def raster(S,m,val,ys,sub=2):
             t=np.zeros_like(im); cv2.fillPoly(t,[np.round(np.stack([(p[:,0]-X0)/R*16,(-p[:,1]-Z0)/R*16],1)).astype(np.int32) for p in polys],1,shift=4); im|=t
         S[i][im>0]=val
 def main():
-    V=np.load('/tmp/V.npy'); ys=np.arange(Y0,Y1,R); S=np.where(V<=0,1,0).astype(np.uint8); edge=np.fromfile(f'{OUT}/edge.bin',np.float32).reshape(S.shape[1:])
+    V=np.load(os.environ.get('VOX','/home/claude/work/V.npy')); ys=np.arange(Y0,Y1,R); S=np.where(V<=0,1,0).astype(np.uint8); edge=np.fromfile(f'{OUT}/edge.bin',np.float32).reshape(S.shape[1:])
     for i,y in enumerate(ys):
         if y<1.0: S[i][(S[i]>0)&(edge<0)]=2
     # the gap between the carved rock and a room's own wall counts as wall
@@ -37,17 +37,24 @@ def main():
     for mat,m,k in B.PARTS:
         if 'inside' in k: continue
         raster(S,m,MATN.get(mat,3),ys)
-    L=json.load(open(f'{H}/../../game/data/lights.json')); P=(-10.,-7.5,-12.); PR=1.0; n=(204,52,116)
+    L=json.load(open(f'{H}/../../game/data/lights.json'))
+    for z in('gate','east','west','wild'): L['fires']+=getattr(B.zone(z),'FIRES',[])
+    json.dump(L,open(f'{OUT}/lights.json','w')); P0=P=(-10.,-7.5,-12.); PR=1.0; n0=n=(204,52,116); reg=os.environ.get('REGION')   # REGION=x0,z0,x1,z1 bakes only that part again
+    if reg: a=[float(v) for v in reg.split(',')]; i0,j0=max(0,int(a[0]-P[0])),max(0,int(a[1]-P[2])); i1,j1=min(n[0],int(a[2]-P[0])+1),min(n[2],int(a[3]-P[2])+1); P=(P0[0]+i0,P0[1],P0[2]+j0); n=(i1-i0,n0[1],j1-j0)
     hd=[S.shape[2],S.shape[0],S.shape[1],X0,Y0,Z0,R,*P,PR,*n,len(L['fires']),int(os.environ.get('RAYS','96'))]
     sk=L['sky_energy']; sun=np.array(L['sun']); sun=sun/np.linalg.norm(sun)
     env=[*sun,*(np.array(L['sun_color'])*L['sun_energy']),*(np.array(L['sky_zenith'])*sk),*(np.array(L['sky_horizon'])*sk)]
     fi=[[*f['p'],*(np.array(f['c'])*f['e']),f['r']] for f in L['fires']]
-    with open('/tmp/b.in','wb') as f: f.write(np.array(hd,np.float32).tobytes()+np.array(env,np.float32).tobytes()+np.array(fi,np.float32).tobytes()+S.tobytes())
+    with open(f'/tmp/b{os.getpid()}.in','wb') as f: f.write(np.array(hd,np.float32).tobytes()+np.array(env,np.float32).tobytes()+np.array(fi,np.float32).tobytes()+S.tobytes())
     if not os.path.exists('/tmp/bake') or os.path.getmtime('/tmp/bake')<os.path.getmtime(f'{H}/bake.cpp'): subprocess.check_call(['g++','-O3','-march=native','-ffast-math','-fopenmp',f'{H}/bake.cpp','-o','/tmp/bake'])
-    subprocess.check_call(['/tmp/bake','/tmp/b.in','/tmp/b.out']); O=np.fromfile('/tmp/b.out',np.float32).reshape(n[1],n[2],n[0],7)
+    subprocess.check_call(['/tmp/bake',f'/tmp/b{os.getpid()}.in',f'/tmp/b{os.getpid()}.out']); O=np.fromfile(f'/tmp/b{os.getpid()}.out',np.float32).reshape(n[1],n[2],n[0],7)
     G=6.; A=np.concatenate([np.sqrt(np.clip(O[...,:3],0,None)/G),O[...,3:4]],-1).astype(np.float16); D=np.clip((O[...,4:7]*.5+.5)*255,0,255).astype(np.uint8); D=np.concatenate([D,np.full(D.shape[:-1]+(1,),255,np.uint8)],-1)
     # texture axes: width x, height y, depth z
-    A.transpose(2-0 if False else 1,0,2,3).tofile(f'{OUT}/gi_a.bin'); D.transpose(1,0,2,3).tofile(f'{OUT}/gi_b.bin')
+    A=A.transpose(1,0,2,3); D=D.transpose(1,0,2,3)
+    if reg:
+        A0=np.fromfile(f'{OUT}/gi_a.bin',np.float16).reshape(n0[2],n0[1],n0[0],4); D0=np.fromfile(f'{OUT}/gi_b.bin',np.uint8).reshape(n0[2],n0[1],n0[0],4); e=2; s_=np.s_[j0+e*(j0>0):j1-e*(j1<n0[2]),:,i0+e*(i0>0):i1-e*(i1<n0[0])]; t_=np.s_[e*(j0>0):(j1-j0)-e*(j1<n0[2]),:,e*(i0>0):(i1-i0)-e*(i1<n0[0])]; A0[s_]=A[t_]; D0[s_]=D[t_]; A,D=A0,D0; P,n=P0,n0
+    A.tofile(f'{OUT}/gi_a.tmp'); os.replace(f'{OUT}/gi_a.tmp',f'{OUT}/gi_a.bin'); D.tofile(f'{OUT}/gi_b.tmp'); os.replace(f'{OUT}/gi_b.tmp',f'{OUT}/gi_b.bin')
+    if reg: print('part baked'); return
     json.dump(dict(lo=[P[0]-PR/2,P[1]-PR/2,P[2]-PR/2],size=[n[0]*PR,n[1]*PR,n[2]*PR],n=n,gain=G),open(f'{OUT}/gi.json','w'))
     # ground mask: r path, g wet, b steam-wet higher up
     w,h=n[0]*4,n[2]*4; xs=(np.arange(w)+.5)/4+P[0]-PR/2; zs=(np.arange(h)+.5)/4+P[2]-PR/2; X,Z=np.meshgrid(xs,zs)

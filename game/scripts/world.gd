@@ -79,18 +79,18 @@ func rock_mat(_m := "") -> Material:
 		s.set_shader_parameter(q[0] + "_d", tex(q[1], "diff")); s.set_shader_parameter(q[0] + "_n", tex(q[1], "nor"))
 	s.set_shader_parameter("noise_t", make_noise()); set_meta("rock", s); return s
 
-const KIT := { # wall scan, metres; floor scan, metres; tints; grime, moss, bump
-	"gate": ["castle_wall_slates", 3.0, "rock_tile_floor", 3.2, Color(.86, .82, .74), Color(.62, .58, .50), .7, .8],
-	"ruin": ["castle_wall_varriation", 3.0, "castle_wall_varriation", 3.0, Color(.86, .83, .75), Color(.8, .78, .7), .8, .6],
-	"shrine": ["large_sandstone_blocks_01", 2.7, "rock_tile_floor", 3.0, Color(.84, .86, .86), Color(.80, .79, .75), .8, .38],
-	"mosaic": ["cobblestone_floor_08", 1.2, "cobblestone_floor_08", 1.1, Color(.8, .78, .7), Color(.95, .85, .72), .5, 1.2],
-	"prison": ["medieval_blocks_03", 3.6, "monastery_stone_floor", 3.4, Color(1.0, .95, .86), Color(.85, .8, .74), .8, .35],
-	"cut": ["worn_rock_natural_01", 3.1, "quarry_wall_02", 2.6, Color(.66, .63, .57), Color(.9, .87, .8), .9, .3],
-	"dress": ["worn_rock_natural_01", 1.7, "worn_rock_natural_01", 1.7, Color(.70, .69, .65), Color(.74, .72, .67), .8, .55],
-	"base": ["rough_block_wall", 2.8, "dirt_floor", 2.6, Color(.66, .62, .55), Color(.46, .43, .38), .9, .2],
-	"black": ["quarry_wall_02", 2.3, "quarry_wall_02", 2.3, Color(.42, .43, .47), Color(.42, .43, .47), .4, 0.0],
-	"boards": ["weathered_brown_planks", 1.6, "old_wood_floor", 1.7, Color(.5, .45, .4), Color(.62, .55, .48), .7, .1],
-	"beam": ["weathered_brown_planks", 1.5, "weathered_brown_planks", 1.5, Color(.36, .30, .25), Color(.36, .30, .25), .6, 0.0]}
+const KIT := { # what is seen between the stones: mortar, earth. wall scan, metres; floor scan, metres; tints; grime, moss
+	"gate": ["worn_mossy_plasterwall", 2.6, "dirt_floor", 2.2, Color(.50, .47, .41), Color(.40, .36, .31), .8, .7],
+	"ruin": ["worn_mossy_plasterwall", 2.6, "dirt_floor", 2.2, Color(.50, .48, .42), Color(.42, .38, .32), .8, .8],
+	"shrine": ["worn_mossy_plasterwall", 2.6, "dirt_floor", 2.2, Color(.62, .59, .52), Color(.5, .46, .4), .6, .6],
+	"mosaic": ["old_mosaic_floor", 1.5, "old_mosaic_floor", 1.6, Color(.8, .78, .7), Color(.88, .84, .76), .5, .9],
+	"prison": ["worn_mossy_plasterwall", 2.6, "dirt_floor", 2.2, Color(.42, .41, .38), Color(.36, .34, .31), .9, .3],
+	"cut": ["worn_rock_natural_01", 3.1, "quarry_wall_02", 2.6, Color(.34, .32, .28), Color(.45, .42, .37), .9, .2],
+	"dress": ["worn_mossy_plasterwall", 2.6, "dirt_floor", 1.7, Color(.42, .41, .37), Color(.4, .38, .34), .8, .5],
+	"base": ["worn_mossy_plasterwall", 2.6, "dirt_floor", 2.6, Color(.60, .55, .46), Color(.46, .41, .34), .9, .2],
+	"black": ["dark_rock", 2.3, "dark_rock", 2.3, Color(.42, .43, .47), Color(.42, .43, .47), .4, 0.0],
+	"boards": ["weathered_brown_planks", 1.6, "old_wood_floor", 1.7, Color(.22, .20, .18), Color(.22, .20, .18), .7, .1],
+	"beam": ["weathered_brown_planks", 1.5, "weathered_brown_planks", 1.5, Color(.22, .19, .16), Color(.22, .19, .16), .6, 0.0]}
 
 func kit_mat(m: String) -> Material:
 	if has_meta("k_" + m): return get_meta("k_" + m)
@@ -100,11 +100,11 @@ func kit_mat(m: String) -> Material:
 		for q in [["_d", "diff"], ["_n", "nor"], ["_a", "arm"]]: s.set_shader_parameter(p + q[0], tex(k[i * 2], q[1]))
 		s.set_shader_parameter(p + "_m", k[i * 2 + 1]); var c: Color = k[4 + i]; s.set_shader_parameter(p + "_tint", Vector3(c.r, c.g, c.b))
 	s.set_shader_parameter("grime", k[6]); s.set_shader_parameter("moss", k[7]); s.set_shader_parameter("noise_t", make_noise()); s.set_shader_parameter("dirt_d", tex("dirt_floor", "diff"))
-	s.set_shader_parameter("bump", 1.25); s.set_shader_parameter("gray", {"dress": .8, "shrine": .6}.get(m, 0.0)); s.set_shader_parameter("top_as_wall", 1.0 if m == "gate" else 0.0); s.set_shader_parameter("floor_dirt", 0.0 if m in ["boards", "beam", "black"] else .75); s.set_shader_parameter("gloss", .5 if m == "prison" else 0.0)
+	s.set_shader_parameter("bump", 1.25); s.set_shader_parameter("gray", 0.0 if m in ["boards", "beam", "mosaic"] else .6); s.set_shader_parameter("top_as_wall", 0.0); s.set_shader_parameter("floor_dirt", 0.0 if m in ["boards", "beam", "black", "mosaic"] else .4); s.set_shader_parameter("gloss", 0.0)
 	set_meta("k_" + m, s); return s
 
 ## ---- the look of plan 2 and 3: single stones, old paint, limestone cliff, fires
-var SOOT := PackedVector4Array(); var leaf_box := Vector4(0, 8, 40, 32)
+var SOOT := PackedVector4Array(); var leaf_box := Vector4(-10, -12, 220, 116); var exposure := 1.0 # set in the menu
 const KITS := {
 	"gin": [["rock_08", "rock_boulder_dry"], {"damp": .7, "damp_h": 1.1, "dust": .6, "tone_a": Vector3(.285, .275, .25), "tone_b": Vector3(.315, .285, .235), "tone_c": Vector3(.20, .205, .20)}],
 	"hewn": [["rock_08", "rock_boulder_dry"], {"damp": .8, "damp_h": 1.2, "dust": .5, "bump_k": 1.25, "scale_m": 2.1, "tone_a": Vector3(.275, .262, .235), "tone_b": Vector3(.30, .262, .205), "tone_c": Vector3(.215, .212, .20)}],
@@ -145,8 +145,10 @@ func slate(_m := "") -> Material:
 	if FileAccess.file_exists(L + "leaf.bin"): var im := Image.new(); im.load_png_from_buffer(FileAccess.get_file_as_bytes(L + "leaf.bin")); s.set_shader_parameter("leaf_mask", ImageTexture.create_from_image(im)); s.set_shader_parameter("leaf_box", leaf_box)
 	s.set_shader_parameter("l_d", tex("forest_leaves_02", "diff")); s.set_shader_parameter("noise_t", make_noise()); set_meta("slate", s); return s
 func stones() -> void:
-	var n: Node3D = (load(L + "stones.scn") as PackedScene).instantiate(); add_child(n)
-	for mi: MeshInstance3D in n.get_children(): mi.material_override = mat_of(mi.get_meta("mat")); mi.layers = 1; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mi.get_meta("mat") in ["iron"] or (mi.get_meta("mat") in ["wood", "timber"] and L.contains("look")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for fn: String in ["stones", "stones_gate", "stones_east", "stones_west", "stones_wild"]:
+		if not ResourceLoader.exists(L + fn + ".scn"): continue
+		var n: Node3D = (load(L + fn + ".scn") as PackedScene).instantiate(); add_child(n)
+		for mi: MeshInstance3D in n.get_children(): mi.material_override = mat_of(mi.get_meta("mat")); mi.layers = 1; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mi.get_meta("mat") in ["iron"] or (mi.get_meta("mat") in ["wood", "timber"] and L.contains("look")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func spot(p: Vector3, to: Vector3, col: Color, e: float, ang: float, reach: float, fog: float) -> SpotLight3D:
 	var l := SpotLight3D.new(); add_child(l); l.look_at_from_position(p, to, Vector3.UP if absf((to - p).normalized().y) < .95 else Vector3.RIGHT); l.light_color = col; l.light_energy = e; l.spot_angle = ang; l.spot_range = reach; l.spot_attenuation = .5; l.spot_angle_attenuation = .7; l.shadow_enabled = true; l.shadow_blur = 2.0; l.light_volumetric_fog_energy = fog; l.shadow_caster_mask = 1; l.light_projector = ragged_hole(); return l
 static var hole_: Texture2D
@@ -171,30 +173,35 @@ const INSIDE := [AABB(Vector3(156.5, -1, 25.5), Vector3(13, 9, 16.4)), AABB(Vect
 static func indoors(p: Vector3) -> bool:
 	for b: AABB in INSIDE: if b.has_point(p): return true
 	return false
-func adapt(p: Vector3) -> void:
+var pupil := 1.1
+func adapt(p: Vector3, dt := 9.0) -> void:
 	var inside := indoors(p)
 	var sun: DirectionalLight3D = get_node("Sun"); var want := 34.0 if inside else 110.0
 	if sun.directional_shadow_max_distance != want:
 		sun.directional_shadow_max_distance = want; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if inside else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	var o := EYE_IN if inside else 1.08 # the eye gets used to the dark in about two seconds
+	pupil = move_toward(pupil, o, dt * .35); (get_node("Env") as WorldEnvironment).environment.tonemap_exposure = pupil * exposure
+const EYE_IN := 1.45
 
 func environment() -> void:
 	var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"
 	var c := Color(lights.sun_color[0], lights.sun_color[1], lights.sun_color[2]); sun.light_color = c; sun.light_energy = lights.sun_energy / PI * 1.0; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true; sun.shadow_caster_mask = 1 | 2
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 110; sun.directional_shadow_split_1 = .06; sun.directional_shadow_split_2 = .18; sun.directional_shadow_split_3 = .45; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.light_angular_distance = .5; sun.light_volumetric_fog_energy = 1.3; add_child(sun)
-	var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sk := Sky.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/sky.gdshader"); sm.set_shader_parameter("noise_t", make_noise()); sk.sky_material = sm; sk.radiance_size = Sky.RADIANCE_SIZE_64; e.sky = sk
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 110; sun.directional_shadow_split_1 = .06; sun.directional_shadow_split_2 = .18; sun.directional_shadow_split_3 = .45; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.3; sun.shadow_blur = 1.4; sun.light_volumetric_fog_energy = 1.2; add_child(sun)
+	var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sk := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://assets/ph/sky/kloofendal_48d_partly_cloudy_puresky.hdr"); pm.energy_multiplier = 1.2; sk.sky_material = pm; sk.radiance_size = Sky.RADIANCE_SIZE_64; e.sky = sk; e.sky_rotation = Vector3(0, -1.431, 0)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.BLACK; e.ambient_light_energy = 0; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.0; e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.6; e.ssao_light_affect = .15
-	e.glow_enabled = true; e.glow_intensity = .5; e.glow_bloom = .03; e.glow_hdr_threshold = 1.2
-	e.fog_enabled = true; e.fog_light_color = Color(.62, .68, .74); e.fog_density = .0016; e.fog_sky_affect = .0; e.fog_aerial_perspective = .0; e.fog_sun_scatter = .15
-	e.volumetric_fog_enabled = true; e.volumetric_fog_density = .0035; e.volumetric_fog_albedo = Color(.9, .9, .9); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 90; e.volumetric_fog_anisotropy = .55; e.volumetric_fog_gi_inject = 0
-	e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = 1.02
-	var we := WorldEnvironment.new(); we.environment = e; we.name = "Env"; add_child(we)
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.1; e.ssao_enabled = true; e.ssao_radius = .9; e.ssao_intensity = 3.0; e.ssao_light_affect = .25
+	e.glow_enabled = true; e.glow_intensity = .5; e.glow_bloom = .02; e.glow_hdr_threshold = 1.1
+	e.fog_enabled = true; e.fog_light_color = Color(.50, .60, .70); e.fog_density = .0014; e.fog_sky_affect = .06; e.fog_sun_scatter = .12
+	e.volumetric_fog_enabled = true; e.volumetric_fog_density = .0032; e.volumetric_fog_albedo = Color(.80, .88, .95); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 60; e.volumetric_fog_anisotropy = .35; e.volumetric_fog_gi_inject = 0
+	e.adjustment_enabled = true; e.adjustment_contrast = 1.10; e.adjustment_saturation = 1.04
+	var we := WorldEnvironment.new(); we.environment = e; we.name = "Env"; add_child(we); RenderingServer.global_shader_parameter_set("gi_floor", Vector3(.0065, .0118, .0162)); RenderingServer.environment_set_volumetric_fog_volume_size(96, 80)
+	var cl := CanvasLayer.new(); cl.layer = 0; cl.name = "Picture"; var cr := ColorRect.new(); cr.set_anchors_preset(Control.PRESET_FULL_RECT); cr.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m2 := ShaderMaterial.new(); m2.shader = load("res://shaders/picture.gdshader"); cr.material = m2; cl.add_child(cr); add_child(cl)
 
 func _ready() -> void:
 	var t := Time.get_ticks_msec(); var say := func(q: String) -> void: if OS.has_environment("TIMES"): printerr(q, " ", Time.get_ticks_msec() - t)
 	lights = jload("res://data/lights.json" if not FileAccess.file_exists(L + "lights.json") else L + "lights.json"); load_gi(); say.call("gi"); environment(); say.call("env")
-	if FileAccess.file_exists(L + "terrain_far.json"): meshes("terrain", rock_mat, 42.0); meshes("terrain_far", rock_mat, 0.0, 42.0, false); blockers()
-	else: meshes("terrain", rock_mat)
-	say.call("terrain"); meshes("built", kit_mat); say.call("built")
+	if FileAccess.file_exists(L + "terrain_far.json"): meshes("terrain", slate, 42.0); meshes("terrain_far", slate, 0.0, 42.0, false); blockers()
+	else: meshes("terrain", slate)
+	say.call("terrain"); meshes("built", kit_mat); say.call("built"); stones(); say.call("stones")
 	for f: Dictionary in lights.fires:
 		var o := OmniLight3D.new(); o.position = Vector3(f.p[0], f.p[1], f.p[2]); o.light_color = Color(f.c[0], f.c[1], f.c[2]); o.light_energy = float(f.e) / PI * 1.3; o.omni_range = f.r; o.omni_attenuation = 1.4; o.shadow_enabled = true; o.shadow_caster_mask = 1 | 4; o.name = "fire_" + str(f.id); o.distance_fade_enabled = true; o.distance_fade_begin = 28; o.distance_fade_length = 8; add_child(o)

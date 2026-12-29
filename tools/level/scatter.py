@@ -30,7 +30,7 @@ def marks(fn,f,box):
 T=marks('p22-000.png',W,None)+marks('p18-001.png',E,None); T=[p for p in T if at(ED,*p)<.5]; cop=[p for p in T if 60<p[0]<90 and 45<p[1]<75]; nor=[p for p in T if 36<p[0]<56 and 22<p[1]<36]; oth=[p for p in T if p not in cop and p not in nor]; print('trees: copse',len(cop),'north',len(nor),'others',len(oth))
 for i,p in enumerate(cop): put(['oak_a','maple_a','oak_a','maple_a','oak_a'][i%5],p[0],p[1],rng.uniform(.8,1.2),sink=.1)
 for i,p in enumerate(nor): put(['fir_a','fir_b','pine_b'][i%3],p[0],p[1],rng.uniform(.5,.8),sink=.12)
-for i,p in enumerate(oth): put(['pine_a','fir_b','pine_b','fir_a'][i%4],p[0],p[1],rng.uniform(.65,1.0),sink=.12)
+for i,p in enumerate(oth): put((['maple_a','fir_b','oak_a','pine_a','maple_a'] if p[0]>84 else ['pine_a','fir_b','pine_b','fir_a','maple_a'])[i%5],p[0],p[1],rng.uniform(.65,1.0),sink=.12)
 # ---- trees on the rim and shelves, and outside the gate
 def tryput(n,cond,fn,x=(-8,215),z=(-30,120)):
     X=rng.uniform(*x,n*60); Z=rng.uniform(*z,n*60); k=np.flatnonzero(cond(X,Z)); 
@@ -41,7 +41,7 @@ tryput(150,rim,lambda x,z:put(rng.choice(['pine_a','fir_a','fir_b','pine_b']),x,
 shelf=lambda x,z:(at(HT,x,z)>4)&(at(HT,x,z)<50)&(slope(x,z)<.75)
 tryput(46,shelf,lambda x,z:put(rng.choice(['fir_b','pine_b','fir_s','fir_s']),x,z,rng.uniform(.3,.6),sink=.15)); tryput(190,shelf,lambda x,z:put(rng.choice(['bush_a','bush_b']),x,z,rng.uniform(.6,1.2),sink=.1))
 gout=lambda x,z:(x>184)&(at(ED,x,z)<-3)&(np.abs(z-46)>9)&free(x,z,2)
-tryput(34,gout,lambda x,z:put(rng.choice(['pine_a','fir_a','pine_b','oak_a']),x,z,rng.uniform(.7,1.1),sink=.15),x=(184,232))
+tryput(34,gout,lambda x,z:put(rng.choice(['pine_a','fir_a','maple_a','oak_a']),x,z,rng.uniform(.7,1.1),sink=.15),x=(184,232))
 # ---- floor of the canyon
 fl=lambda x,z:(at(ED,x,z)<-1)&free(x,z,.7)&(path(x,z)[...,0]<.25)
 def near_tree(x,z,d):
@@ -71,10 +71,24 @@ for a,b,c,d in ((119.5,26.5,135.5,42),(119.5,57,135.5,72.4),(98.6,57,111.4,68),(
     for i in range(46):
         s=rng.integers(4); t=rng.random(); o=rng.normal(0,1.1); x,z=((a+t*(c-a),b+o) if s==0 else (a+t*(c-a),d+o) if s==1 else (a+o,b+t*(d-b)) if s==2 else (c+o,b+t*(d-b))); put(rng.choice(S_),x,z,rng.uniform(.15,.5),pitch=rng.uniform(-40,40),roll=rng.uniform(-40,40),sink=.04)
 for i in range(50): put(rng.choice(S_),102+rng.normal(4,3.6),36+rng.normal(0,2),rng.uniform(.12,.42),pitch=rng.uniform(-40,40),sink=.03)
+# ---- autumn: leaves under the broad trees, drifts at the foot of walls, flowers in few groups
+LT=[(q[0],q[2],q[6]) for k in('maple_a','oak_a') for q in out.get(k,[])]; bw,bh=1760,928; bx,bz=-10.,-12.; gx,gz=np.meshgrid(bx+(np.arange(bw)+.5)/8,bz+(np.arange(bh)+.5)/8); LM=np.zeros((bh,bw),np.float32)
+for x,z,s_ in LT:
+    r=4.3*s_; i0,i1=int(max((x-9-bx)*8,0)),int(min((x+9-bx)*8,bw)); j0,j1=int(max((z-9-bz)*8,0)),int(min((z+9-bz)*8,bh))
+    if i1>i0 and j1>j0: q=np.s_[j0:j1,i0:i1]; LM[q]=np.maximum(LM[q],np.exp(-(((gx[q]-x+.8)**2+(gz[q]-z)**2)/(r*r))**1.3))
+for x,z,r,k in ((28.6,42.2,1.8,.9),(28.8,47.9,1.8,.9),(26.6,45,1.3,.6),(153.6,27,1.2,.8),(153.6,41,1.6,.9),(153.7,52,1.5,.9),(153.6,66,1.4,.8),(158,46.5,2.6,.35),(173,40.5,1.8,.7),(173.2,53,1.8,.7),(133.5,19.6,1.4,.8),(136.5,76.3,1.4,.8),(127.4,34.3,5,.75),(127.5,64.6,5,.75),(105,62.6,4,.75),(52,51.5,3.2,.8),(97,33,2.6,.7),(108,32,2.4,.8)): LM=np.maximum(LM,k*np.exp(-((gx-x)**2+(gz-z)**2)/(r*r)))
+cv2.imwrite('/tmp/leaf.png',(LM*255).astype(np.uint8)); open(f'{L}/leaf.bin','wb').write(open('/tmp/leaf.png','rb').read())
+lv=lambda x,z:LM[np.clip(((np.asarray(z)-bz)*8).astype(int),0,bh-1),np.clip(((np.asarray(x)-bx)*8).astype(int),0,bw-1)]
+for x,z,y in ((154.0,30.8,90),(154.1,40.2,90),(154.0,52.6,90),(172.4,42.0,-90),(172.6,51.4,-90),(29.0,41.8,60),(29.2,48.4,120),(121.4,30,90),(133.6,38,-90),(121.6,68,90),(100.0,60,90),(94.6,31.5,90)): put(rng.choice(['drift_a','drift_b']),x,z,rng.uniform(.8,1.15),yaw=y,sink=.03)
+tryput(110,lambda x,z:fl(x,z)&(lv(x,z)>.35),lambda x,z:put('leaves_flat',x,z,rng.uniform(.8,1.4),sink=-.01))
+for cx,cz,ids,n in ((146,52,('fl_yellow',),9),(118,42,('fl_blue2','fl_yellow'),12),(110,50,('fl_red',),8),(96,40,('fl_blue',),10),(92,52,('fl_yellow','fl_blue2'),10),(80,38,('fl_blue',),8),(58,38,('fl_red',),7),(188,38,('fl_yellow',),8),(186,56,('fl_blue2',),9)):
+    for i in range(n):
+        x,z=cx+rng.normal(0,1.5),cz+rng.normal(0,1.2)
+        if fl(np.array([x]),np.array([z]))[0]: put(rng.choice(ids),x,z,rng.uniform(.8,1.25),sink=.01)
 json.dump(out,open(f'{L}/scatter.json','w'),separators=(',',':')); print({k:len(v) for k,v in out.items()})
 # ---- grass: x y z, size, kind(0 green..1 dry), yaw
 N=330000; X=rng.uniform(26,226,N); Z=rng.uniform(-14,112,N); e=at(ED,X,Z); p=path(X,Z)[...,0]; h=at(HT,X,Z)
 n=cv2.GaussianBlur(rng.normal(size=(400,400)).astype(np.float32),(0,0),9); n=(n-n.mean())/n.std(); nn=n[(Z*1.6).astype(int)%400,(X*1.6).astype(int)%400]; n2=cv2.GaussianBlur(rng.normal(size=(400,400)).astype(np.float32),(0,0),3); n2/=n2.std(); m2=n2[(Z*2).astype(int)%400,(X*2).astype(int)%400]
-dens=np.clip(.62+.33*nn,.06,1)*np.clip(1-p*1.7,0,1)*np.clip((-e-.2)/2.2,0,1); keep=(rng.random(N)<dens)&(free(X,Z,.1)|in_ruin(X,Z))&(slope(X,Z)<.6)
+dens=np.clip(.62+.33*nn,.06,1)*np.clip(1-p*1.7,0,1)*np.clip((-e-.2)/2.2,0,1); keep=(rng.random(N)<dens*np.clip(1.15-lv(X,Z)*1.25,0,1))&(free(X,Z,.1)|in_ruin(X,Z))&(slope(X,Z)<.6)
 X,Z,h,nn,m2=X[keep],Z[keep],h[keep],nn[keep],m2[keep]; wet=np.exp(-(np.hypot(X-67,Z-26)/14)**2); size=np.clip(.62+.24*m2+.22*nn+wet*.6,.32,1.7)*rng.uniform(.8,1.2,len(X)); dry=np.clip(.42-.25*nn+.22*m2-wet*.9+rng.normal(0,.12,len(X)),0,1)
 G=np.stack([X,h-.02,Z,size,dry,rng.uniform(0,6.283,len(X))],1).astype(np.float32); G.tofile(f'{L}/grass.bin'); print('tufts',len(G))

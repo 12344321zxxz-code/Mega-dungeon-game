@@ -263,10 +263,22 @@ for x in (28.6,): add('prison',box(27.4,-.5,43.0,30.6,.03,47.0))
 th=box(3.5,-.1,21.6,5.1,.35,23.4)+box(3.7,.3,21.85,4.9,.95,23.15)+box(3.55,.3,21.8,3.95,2.6,23.2)+box(3.7,.9,21.8,4.9,1.3,22.1)+box(3.7,.9,22.9,4.9,1.3,23.2)+M.hull_points([(3.55,2.6,21.8),(3.95,2.6,21.8),(3.55,2.6,23.2),(3.95,2.6,23.2),(3.6,3.05,22.5),(3.9,3.05,22.5)]); add('base',th-rubble_cut(4.0,2.7,23.1,.35,600))
 ex,ez=148.6,87.0; octa=lambda r,y0,y1:cyl(ex,ez,r,y0,y1,8); add('black',octa(1.55,-.1,.16)+octa(1.3,.1,.62)+octa(1.4,.6,.72)+(M.sphere(1.08,40).scale([1,.8,1]).translate([ex,.7,ez])-box(ex-3,-3,ez-3,ex+3,.5,ez+3)))
 tb=box(5.0,.72,7.6,9.6,1.0,10.6)+U([box(5.2+a*3.6,0,7.9+b*1.8,5.8+a*3.6,.75,8.5+b*1.8) for a in(0,1) for b in(0,1)]); add('base',tb)
+# ------------------------------------------------------------------ what the zone files add by hand
+def zone(z):
+    import importlib.util; f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'zones',z+'.py')
+    if not os.path.exists(f): return type('none',(),{})
+    q=importlib.util.spec_from_file_location('zone_'+z,f); m=importlib.util.module_from_spec(q); q.loader.exec_module(m); return m
+class Kit: box=staticmethod(box); cyl=staticmethod(cyl); vault=staticmethod(vault); U=staticmethod(U); M=M; rotY=staticmethod(rotY); prism=staticmethod(prism); rubble_cut=staticmethod(rubble_cut); portal=staticmethod(portal); add=staticmethod(add)
+for _z in ('gate','east','west','wild'):
+    _m=zone(_z)
+    if hasattr(_m,'solids'): _m.solids(Kit)
+    if hasattr(_m,'cut'):                                                                      # cut(mat, manifold) -> manifold: bite pieces out of what stands there
+        for _i,(_a,_b,_k) in enumerate(PARTS): PARTS[_i]=(_a,_m.cut(_a,_b,_k),_k)
 # ------------------------------------------------------------------ export
 def noise3(p,s): 
     q=p*s; return np.sin(q[:,0]*1.7+np.sin(q[:,2]*1.3)*1.1)*np.cos(q[:,1]*1.9+q[:,2]*.7)+.5*np.sin(q[:,2]*3.1+q[:,0]*2.3+q[:,1]*2.9)
-WOB=dict(gate=.035,ruin=.05,prison=.022,cut=.075,dress=.03,base=.05,shrine=.02,beam=.018,boards=.006)
+WOB=dict()   # solids stay true: the mason lays stones on them
+SINK=dict(gate=.030,ruin=.030,prison=.030,cut=.028,dress=.025,base=.030,shrine=.020,beam=.010,boards=.010,black=.012)   # seen surface sits behind the stones
 def out(mat,m,k):
     me=m.to_mesh(); V=np.array(me.vert_properties[:,:3],np.float64); F=np.array(me.tri_verts)
     e=V[F]; n=np.cross(e[:,1]-e[:,0],e[:,2]-e[:,0]); a=np.linalg.norm(n,axis=1); ok=a>1e-9; F=F[ok]; n=n[ok]/a[ok][:,None]; c=e[ok].mean(1)
@@ -283,6 +295,13 @@ def out(mat,m,k):
         d=N[g_]@N[g_].T>.80; S[g_]=(d*A[g_][None])@N[g_]
     S/=np.linalg.norm(S,axis=1,keepdims=True)+1e-12
     return P,S
+def sink(P,d):
+    """push the seen surface back by d; corners stay closed"""
+    if d<=0: return P
+    t=P.reshape(-1,3,3); n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12; n=np.repeat(n,3,0); _,inv=np.unique(np.round(P,4),axis=0,return_inverse=True); inv=inv.ravel(); o=np.argsort(inv,kind='stable'); st=np.searchsorted(inv[o],np.arange(inv.max()+2)); Q=P.copy()
+    for i in range(inv.max()+1):
+        g=o[st[i]:st[i+1]]; u=np.unique(np.round(n[g],2),axis=0); A=u@u.T+1e-3*np.eye(len(u)); s=u.T@np.linalg.solve(A,np.full(len(u),-d)); l=np.linalg.norm(s); Q[g]+=s*min(1,2.2*d/max(l,1e-9))
+    return Q
 def blockers():
     """the plain gatehouse and curtain walls: the engine uses them to skip what they hide. Only closed shapes, no rubble."""
     bl=bytearray(); V=[]; F=[]; n=0
@@ -301,11 +320,11 @@ def main():
             def f(v,w=w):
                 p=np.array([v]); r=np.array([noise3(p,.9)[0],noise3(p+7.7,.9)[0]*.4,noise3(p+3.1,.9)[0]]); return tuple(np.array(v)+r*w*(0 if abs(v[1])<.02 and mat!='ruin' else 1))
             mm=mm.warp(f)
-        P,N=out(mat,mm,k); groups.setdefault(mat,[]).append((P,N))
+        P,N=out(mat,mm,k); P=sink(P,SINK.get(mat,0)); groups.setdefault(mat,[]).append((P,N))
     for mat,l in groups.items():
         P=np.vstack([a for a,_ in l]); N=np.vstack([b for _,b in l]); c=P.reshape(-1,3,3).mean(1); cell=(np.floor(c[:,0]/24)*1000+np.floor(c[:,2]/24)).astype(int)
         for q in np.unique(cell):
             s=np.repeat(cell==q,3); p=P[s].astype(np.float32); n=N[s].astype(np.float32); r=np.hstack([np.round(p,4),np.round(n,2)]); _,i,inv=np.unique(r,axis=0,return_index=True,return_inverse=True); p,n=p[i],n[i]; f=inv.reshape(-1,3).astype(np.uint32)
             meta.append(dict(mat=mat,nv=len(p),ni=int(f.size),o=len(bl),lo=p.min(0).tolist(),hi=p.max(0).tolist())); bl+=p.tobytes()+n.tobytes()+f.tobytes(); tot+=len(f)
-    open(f'{OUT}/built.bin','wb').write(bl); json.dump(meta,open(f'{OUT}/built.json','w')); print('built pieces',len(meta),'tris',tot,{m:sum(len(a)//3 for a,_ in l) for m,l in groups.items()})
+    open(f'{OUT}/built.tmp','wb').write(bl); os.replace(f'{OUT}/built.tmp',f'{OUT}/built.bin'); json.dump(meta,open(f'{OUT}/built.json','w')); print('built pieces',len(meta),'tris',tot,{m:sum(len(a)//3 for a,_ in l) for m,l in groups.items()})
 if __name__=='__main__': main()

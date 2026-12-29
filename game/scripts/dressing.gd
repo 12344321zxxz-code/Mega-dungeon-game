@@ -1,6 +1,6 @@
 extends Node3D
 ## Plants and loose rock, in cells, so only what is near and in view is drawn.
-const FAR := {"oak": 0.0, "maple": 0.0, "fir_a": 0.0, "fir_b": 0.0, "pine": 0.0, "fir_s": 90.0, "bush": 70.0, "fern": 38.0, "weed": 30.0, "nettle": 34.0, "shrub": 34.0, "stone": 48.0, "rock": 120.0, "cliff": 0.0, "branch": 30.0, "bark": 22.0, "roots": 34.0}
+const FAR := {"oak": 0.0, "maple": 0.0, "fir_a": 0.0, "fir_b": 0.0, "pine": 0.0, "fir_s": 90.0, "bush": 70.0, "fern": 38.0, "weed": 30.0, "nettle": 34.0, "shrub": 34.0, "stone": 48.0, "rock": 120.0, "cliff": 0.0, "branch": 30.0, "bark": 22.0, "roots": 34.0, "fl_": 34.0, "drift": 45.0, "leaves": 26.0}
 const FARM := ["fir_a", "fir_b", "pine_a", "pine_b", "oak_a", "maple_a"]
 const SOLID := ["rock_", "cliff_", "log_", "stump"]
 
@@ -25,7 +25,7 @@ func _ready() -> void:
 			if FARM.has(id):
 				mi.visibility_range_end = 46.0; mi.visibility_range_end_margin = 0; var m2 := MultiMeshInstance3D.new(); var mm2: MultiMesh = mm.duplicate(); mm2.mesh = Lib.mesh(id + "_far"); m2.multimesh = mm2; m2.set_meta("id", id + "_far"); m2.position = c; m2.visibility_range_begin = 46.0; var bb := mm.get_aabb().merge(mm2.get_aabb()); mi.custom_aabb = bb; m2.custom_aabb = bb; add_child(m2)
 			if id.begins_with("stone") or id.begins_with("bush") or id.begins_with("nettle") or id.begins_with("shrub") or id.begins_with("roots") or id.begins_with("branch"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if id.begins_with("stone") == false or c.distance_to(Vector3(100, 0, 46)) > 60 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			if id.begins_with("fern") or id.begins_with("weed") or id.begins_with("bark"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if id.begins_with("fern") or id.begins_with("weed") or id.begins_with("bark") or id.begins_with("fl_") or id.begins_with("leaves") or id.begins_with("drift"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
 		for p: String in SOLID:
 			if id.begins_with(p):

@@ -9,15 +9,15 @@ func cliff() -> void:
 	var k := get_child_count(); meshes("terrain", slate)
 	for i in range(k, get_child_count()): (get_child(i) as MeshInstance3D).layers = 2 # only the sun looks at the rock for shadows
 func _ready() -> void:
-	lights = jload(L + "lights.json"); load_gi(); RenderingServer.global_shader_parameter_set("gi_floor", Vector3(.0090, .0165, .0230)); (RenderingServer).environment_set_volumetric_fog_volume_size(112, 96)
+	leaf_box = Vector4(0, 8, 40, 32); lights = jload(L + "lights.json"); load_gi(); RenderingServer.global_shader_parameter_set("gi_floor", Vector3(.0090, .0165, .0230)); (RenderingServer).environment_set_volumetric_fog_volume_size(112, 96)
 	SOOT = PackedVector4Array([Vector4(5.5, .9, 3.0, .95), Vector4(5.5, .5, 1.05, .55)]); for q: Array in [[4.7, 1.15, 4.68], [6.42, 1.2, 6.25], [2.5, .3, 8.4], [8.5, .35, 2.45], [9.40, .3, 4.98]]: SOOT.append(Vector4(q[0], q[1], q[2], .20))
 	var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"; sun.light_color = Color(1, .93, .82); sun.light_energy = 8.6 / PI; sun.look_at_from_position(d, Vector3.ZERO); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 42; sun.directional_shadow_split_1 = .28; sun.shadow_bias = .05; sun.shadow_normal_bias = 1.4; sun.shadow_blur = 1.6; sun.light_volumetric_fog_energy = 1.1; sun.shadow_caster_mask = 1 | 2; add_child(sun)
 	var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sk := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://assets/ph/sky/kloofendal_48d_partly_cloudy_puresky.hdr"); pm.energy_multiplier = 1.35; sk.sky_material = pm; e.sky = sk; e.sky_rotation = Vector3(0, SKY_ROT, 0); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.BLACK; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.1; e.ssao_enabled = true; e.ssao_radius = .8; e.ssao_intensity = 3.2; e.ssao_light_affect = .3; e.glow_enabled = true; e.glow_intensity = .5; e.glow_bloom = .02; e.glow_hdr_threshold = 1.1
-	e.fog_enabled = true; e.fog_light_color = Color(.50, .60, .70); e.fog_density = .0016; e.fog_sky_affect = .08; e.volumetric_fog_enabled = true; e.volumetric_fog_density = .0060; e.volumetric_fog_albedo = Color(.85, .89, .92); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 34; e.volumetric_fog_anisotropy = .25; e.volumetric_fog_gi_inject = 0; e.adjustment_enabled = true; e.adjustment_contrast = 1.10; e.adjustment_saturation = 1.04
+	e.fog_enabled = true; e.fog_light_color = Color(.50, .60, .70); e.fog_density = .0016; e.fog_sky_affect = .08; e.volumetric_fog_enabled = true; e.volumetric_fog_density = .0060; e.volumetric_fog_albedo = Color(.80, .88, .95); e.volumetric_fog_ambient_inject = 0; e.volumetric_fog_length = 34; e.volumetric_fog_anisotropy = .25; e.volumetric_fog_gi_inject = 0; e.adjustment_enabled = true; e.adjustment_contrast = 1.10; e.adjustment_saturation = 1.04
 	var we := WorldEnvironment.new(); we.environment = e; we.name = "Env"; add_child(we); cliff(); shells(); stones()
 	# crypt: one fire, thrown at the king from below
-	omni(Vector3(5.5, .75, 3.05), Color(1, .775, .55), 3.4, 10.5, 1.25, true, .8); flames(); omni(Vector3(4.0, 2.3, 8.3), Color(.62, .80, 1), .42, 6.5, .9, false, .1, .2)
+	omni(Vector3(5.5, .75, 3.05), Color(1, .775, .55), 3.4, 10.5, 1.25, true, .8); flames(); omni(Vector3(3.2, 2.2, 6.9), Color(.70, .84, 1), .60, 6.5, .9, false, .1, .2)
 	for q: Array in [[4.62, 1.075, 4.75, .15], [4.8, 1.075, 4.62, .10], [4.74, 1.075, 4.86, .06], [6.42, 1.01, 6.25, .13], [6.32, 1.01, 6.33, .07], [2.45, .03, 8.3, .22], [2.6, .03, 8.45, .13], [2.52, .03, 8.12, .07], [8.6, .03, 2.5, .2], [8.35, .03, 2.4, .12], [9.38, .02, 4.98, .13], [9.50, .02, 4.95, .07], [9.44, .02, 5.07, .04], [6.15, .02, 7.35, .16], [6.3, .02, 7.22, .09], [6.02, .02, 7.24, .05], [4.42, .27, 7.05, .11]]: candle(Vector3(q[0], q[1], q[2]), q[3], q[0] * 3.1 + q[2])
 	for q: Array in [[4.72, 1.28, 4.74, .40], [6.38, 1.24, 6.28, .40], [2.52, .34, 8.3, .55], [8.48, .33, 2.46, .45], [9.44, .27, 5.02, .62], [6.0, .38, 7.55, .75], [3.05, .98, 2.55, .5]]: omni(Vector3(q[0], q[1], q[2]), Color(1, .77, .52), q[3], 4.0, 1.5, false, .6)
 	for q: Array in [[.006, .835, .006], [-.083, .758, .139], [-.081, .756, -.154], [.08, .756, .146], [.172, .751, -.009]]: flame(Vector3(3.05, .015, 2.55) + Vector3(q[0], q[1], q[2]).rotated(Vector3.UP, deg_to_rad(30)), .040, .085, q[0] * 40, .1, 4.0)
@@ -62,7 +62,7 @@ func things() -> void:
 			if gid == "grass": (g.multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("calm", .35)
 
 ## 7.j: who lived here, who passed, what is left. Groups, with empty floor between them.
-const TINT := {"haunch": [Vector3(.62, .55, .52), .25], "pall_red": [Vector3(.66, .74, .82), .30], "banner_gob": [Vector3(.8, .8, .8), .2], "curtain_blue": [Vector3(.8, .8, .75), .3]}
+const TINT := {"haunch": [Vector3(.62, .55, .52), .25], "pall_red": [Vector3(1.0, 1.02, 1.05), .30], "banner_gob": [Vector3(.8, .8, .8), .2], "curtain_blue": [Vector3(.92, .95, 1.0), .08]}
 func shade(mi: MeshInstance3D, q: Array) -> void:
 	for i in mi.mesh.get_surface_count(): var s := mi.mesh.surface_get_material(i) as ShaderMaterial; if s: s.set_shader_parameter("tint", q[0]); s.set_shader_parameter("gray", q[1])
 func life() -> void:

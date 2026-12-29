@@ -74,7 +74,7 @@ def main():
         rough=np.clip(y/6,0.15,1); low=np.clip(1-seg_field(TRAIL[:4],X2,Z2)[0]/3.2,0,1) if i==0 else low   # no buttress on the first steps of the trail
         rock=low*(2.2 if y>-.5 else 0)-(dy*.9)+(warp[i]*.9+fine[i]*.26+bed[i,0,0]*.45+cr*.45)*rough      # negative = solid
         M=(np.abs(rock)<3.4)&(d2>-6)&(d2<40)
-        if M.any() and y>-1: a_,ea=cell(big,M,y); b_,eb=cell(small,M,y); rock[M]+=(-np.clip(a_,-1.6,1.6)*1.25-b_*.30+np.clip(1-ea/.10,0,1)**2*.9+np.clip(1-eb/.10,0,1)**2*.22)*rough[M]
+        if M.any() and y>-1: a_,ea=cell(big,M,y); b_,eb=cell(small,M,y); rock[M]+=(-np.clip(a_,-1.6,1.6)*1.25-b_*.30+np.clip(1-ea/.10,0,1)**2*.9+np.clip(1-eb/.10,0,1)**2*.22)*rough
         g=y-ground
         v=smin(rock,g,.5)
         v=smax(v,(y-top)*.7,3.)
