@@ -48,10 +48,18 @@ func candle(x: float, y: float, z: float, h := .13, light := .0) -> void: world.
 func flames(x: float, y: float, z: float, w := .3, h := .4, n := 3) -> void: for i in n: world.flame(Vector3(x + w * .35 * sin(i * 2.4), y, z + w * .35 * cos(i * 2.1)), w * (1 - .1 * i), h * (1 - .15 * (i % 3)), x + i * 1.7, .45, 2.4)
 func mist(x: float, y: float, z: float, sx: float, sy: float, sz: float, dens := .03, col := Color(.80, .87, .92)) -> FogVolume: var f := FogVolume.new(); f.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX; f.size = Vector3(sx, sy, sz); f.position = Vector3(x, y, z); var m := FogMaterial.new(); m.density = dens; m.edge_fade = .7; m.height_falloff = 1.0; m.albedo = col; f.material = m; add_child(f); return f
 # ---- writing on stone. tex = file in assets/decals (made with tools/graffiti.py). dir = direction in which the wall looks. glow: 0 = paint or chalk, more = shines by itself
+static var shines := {}
+## a decal's own light ignores see-through parts, so it needs the shape on black
+static func shine(tex: String) -> Texture2D:
+	if not shines.has(tex):
+		var im: Image = (load("res://assets/decals/%s.png" % tex) as Texture2D).get_image(); im = im.duplicate(); if im.is_compressed(): im.decompress()
+		im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); var e := Image.create_empty(im.get_width(), im.get_height(), false, Image.FORMAT_RGBA8); e.fill(Color.BLACK); e.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i.ZERO); e.resize(maxi(8, im.get_width() / 2), maxi(8, im.get_height() / 2)); e.generate_mipmaps(); shines[tex] = ImageTexture.create_from_image(e)
+	return shines[tex]
 func scrawl(tex: String, x: float, y: float, z: float, dir: Vector3, w: float, h: float, col := Color(.8, .78, .72), strength := .8, glow := 0.0, turn := 0.0) -> Decal:
 	var d := Decal.new(); d.texture_albedo = load("res://assets/decals/%s.png" % tex); d.size = Vector3(w, .5, h); d.modulate = col; d.albedo_mix = strength; d.position = Vector3(x, y, z); d.upper_fade = .2; d.lower_fade = .2; d.normal_fade = .4
 	var up := Vector3.UP if absf(dir.y) < .9 else Vector3.FORWARD; d.basis = Basis(up.cross(dir).normalized(), dir.normalized(), -up).orthonormalized(); d.rotate_object_local(Vector3.UP, deg_to_rad(turn))
-	d.texture_emission = d.texture_albedo; d.emission_energy = glow if glow > 0 else .035; d.distance_fade_enabled = true; d.distance_fade_begin = 34; add_child(d); return d
+	var bright := maxf(col.r, maxf(col.g, col.b)) > .35; if glow > 0 or bright: d.texture_emission = shine(tex)
+	d.emission_energy = glow if glow > 0 else (.035 if bright else 0.0); d.distance_fade_enabled = true; d.distance_fade_begin = 34; add_child(d); return d
 # ---- sound
 func sound(id: String, x: float, y: float, z: float, db := -6.0, reach := 14.0) -> AudioStreamPlayer3D: return Sfx.loop_at(self, id, Vector3(x, y, z), db, reach)
 # ---- creatures. peaceful ones do not attack; talk = key in data/talk.json

@@ -23,7 +23,8 @@ func _ready() -> void:
 		var m: MultiMesh = n.multimesh; var p := str(n.get_meta("id", "")); g["grass" if p == "grass" else "trees_far" if p.ends_with("_far") else "trees_near" if p.substr(0, 3) in ["oak", "map", "fir", "pin"] else "small"].append(n)
 	for s: Array in L:
 		c.position = Vector3(s[1], s[2], s[3]); w.adapt(c.position, 99); c.rotation_degrees = Vector3(s[5], s[4], 0); c.fov = s[6]
-		var o := str(s[0]) + ": all " + str(await count()); sun.shadow_enabled = false; o += " | no sun shadow " + str(await count()); get_viewport().use_occlusion_culling = false; o += " | and no blockers " + str(await count()); get_viewport().use_occlusion_culling = true; sun.shadow_enabled = true
+		var o := str(s[0]) + ": all " + str(await count()); sun.shadow_enabled = false; o += " | no sun shadow " + str(await count()); if not OS.has_environment("KEEPOCC"): get_viewport().use_occlusion_culling = false
+		o += " | and no blockers " + str(await count()); get_viewport().use_occlusion_culling = true; sun.shadow_enabled = true
 		var base: Array = await count()
 		for k: String in g:
 			for n: Node3D in g[k]: n.visible = false
