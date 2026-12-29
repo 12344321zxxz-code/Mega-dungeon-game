@@ -29,3 +29,12 @@ Pages in sh.txt (index after split by \f): 15 = 0A overview, shrine, 16 = 0A Coa
 - tools/import.sh now really applies compression; wall pictures are cut to 512 px on the long side (names/verse/tally in the file name: 1024). Draw decals no larger than needed.
 - Owner's taste, again: cliffs cool grey; NO big coloured cloths, curtains, banners; "tasteful, don't force it".
 - Be economical: at most 10 more picture rounds, read each picture once, no long code dumps in your output. Order: (1) everything loads without script errors, (2) every place on your list exists and is walkable, (3) fix the three worst visible faults of each hero place, (4) final views + report. Finish within about 75 minutes.
+
+## UPDATE 20:15 (29 Dec): the last round. Read this first
+- The cliffs were rebuilt from the height lines of the printed maps (`tools/level/contours.py`). Walls stand elsewhere than before. Light, plants, stones, paths and your packs were made again and committed. Check everything of yours that touches rock (dens, ledges, cave mouths, waterfall, trail, wall writing, things that lean or hang).
+- The machine has 6 GB of swap now. The whole level can be shown (`tools/tour.sh outdir names`), about 3.5 minutes to load. With `ZONE=yours` it is faster. Still ONE Godot at a time (flock is in the scripts).
+- Ariel's words that count: "Make sure to stick to the visual level you showed me at the end of step 7" (pictures: /home/claude/work/look_final2/*.jpg, lower halves), "be tasteful about it", "don't overdo it and don't force it", "The cliffs looked better b4" (cool grey slate, pale lichen), "remove the curtain and red thing" = no big coloured cloths or banners anywhere, and "a mix of epic exploration and the horror of dungeon crawling".
+- Finish, do not start new big things. Order: 1 faults a player meets (floating, sunk, blocked way, wrong text, missing stones), 2 the weakest of your rooms brought to the level of the best, 3 cost (< 2.6 M triangles and < 1,500 draws per view as the tour prints them, inside < 1.7 M).
+- Be sparing: at most 6 picture runs, small sheets (tools/sheet.sh), no long outputs in your context.
+- You may change ONLY your zone files, props, tests and lists. Shared files: tell me what to change. No pushing to GitHub, no network, no commits (I commit).
+- End: 6 to 10 final pictures in /home/claude/work/final/<zone>/ (960x540), a check that your walk test passes, and a report of at most 15 lines: what is done, what is still weak, what I must do in shared files.

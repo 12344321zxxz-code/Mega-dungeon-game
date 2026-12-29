@@ -15,6 +15,8 @@ func _init() -> void:
 	box = PanelContainer.new(); box.add_theme_stylebox_override("panel", style()); box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); box.custom_minimum_size = Vector2(860, 0); box.grow_horizontal = Control.GROW_DIRECTION_BOTH; box.grow_vertical = Control.GROW_DIRECTION_BEGIN; box.offset_bottom = -28; box.visible = false; root.add_child(box)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); box.add_child(v); who = lab(18, Color(.80, .64, .38)); v.add_child(who); say = lab(23); say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(say); opts = VBoxContainer.new(); v.add_child(opts)
 	menu = PanelContainer.new(); menu.add_theme_stylebox_override("panel", style(.94)); menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER); menu.grow_horizontal = Control.GROW_DIRECTION_BOTH; menu.grow_vertical = Control.GROW_DIRECTION_BOTH; menu.visible = false; root.add_child(menu); menu_box = VBoxContainer.new(); menu_box.add_theme_constant_override("separation", 10); menu.add_child(menu_box)
+	# the held mouse stands on the middle of the screen: nothing there may catch it, or the player can not look or fight (the white dot did)
+	for c: Control in root.find_children("*", "Control", true, false): if not (c == menu or c == box or menu.is_ancestor_of(c) or box.is_ancestor_of(c)): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func tell(t: String, secs := 4.0) -> void: line.text = t; line_t = secs
 func talk(name_: String, text: String, options: Array, cb: Callable) -> void:

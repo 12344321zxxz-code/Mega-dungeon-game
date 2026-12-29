@@ -182,7 +182,7 @@ func adapt(p: Vector3, dt := 9.0) -> void:
 		sun.directional_shadow_max_distance = want; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if inside else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	var o := EYE_IN if inside else 1.08 # the eye gets used to the dark in about two seconds
 	pupil = move_toward(pupil, o, dt * .35); (get_node("Env") as WorldEnvironment).environment.tonemap_exposure = pupil * exposure
-const EYE_IN := 1.45
+const EYE_IN := 2.1
 
 func environment() -> void:
 	var d := Vector3(lights.sun[0], lights.sun[1], lights.sun[2]).normalized(); var sun := DirectionalLight3D.new(); sun.name = "Sun"
