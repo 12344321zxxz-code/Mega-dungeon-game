@@ -46,3 +46,13 @@ Order: 7.h plan · 7.i research · 7.j new rooms, before and after, judged by ne
 | Is "more colour" against the Skyrim idea? | critics called Skyrim's muted interiors depressing over time; its most loved region is the golden autumn forest | muted base, one warm accent, autumn outside |
 | How much scatter? | groups of detail need calm areas between them, otherwise nothing stands out (80.lv, gamedeveloper.com) | rule 3 |
 | Assets | Poly Haven (CC0): pots, jugs, brass, baskets, stool, axe, dagger, flowers, fabrics, leaf floors, old mosaic floor | props list |
+
+# 7.j: what the three new judges said (each saw the same eight pictures, before and after)
+| Judge | Verdict | Main faults |
+|---|---|---|
+| Colour and art direction | outside "the best gain"; star ceiling "the best idea here"; crypt cloth too red, goblin room one orange wash | cloth −35 % colour, fire −40 % and smaller, cold shaft and black corners back, less red paint |
+| Story and set dressing | better in every pair; corridor "a story without props" | fire = heap of pale blocks, wall banner is only decoration, ribbons on a line look like party bunting, crypt fire has no owner, beds not readable |
+| Demanding player | "clearly better overall … colour is sufficient; add no more" | fire, archer's pose, red grid lines, leaf heap, candle feet sunk in the cloth, right cliff too black |
+
+# 7.k: what was changed
+Cloth faded to wine red with dust · fire: charred ring, more embers, real small flames, light −30 %, reach −26 % · haze in the room halved, black corners back · red paint −20 % · red lines on plaster −60 % · string of ribbons removed, single old strips knotted to the window iron and the stone · banner taken off the wall · deer leg moved out of the door line, dried · bedroll and sack beside the crypt fire (its owner is the skeleton) · **a clean stack of bowls beside the goblins' fire: they carried out the bowls of their dead and nobody eats from them** · gilt stars and rope now shine when a flame passes · leaves flat on the steps, more under the trees · more sky light in the shadow of the cliff.

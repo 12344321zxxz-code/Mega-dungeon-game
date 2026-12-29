@@ -60,12 +60,21 @@ def main():
     warp=vnoise(sh,(5/R,9/R,9/R),7,3); fine=vnoise(sh,(1.6/R,3.2/R,3.2/R),8,2); bed=vnoise((sh[0],1,1),(2.2/R,1,1),9,2); print('noise',round(time.time()-t0))
     V=np.empty(sh,np.float32); cr=vnoise(sh[1:],(3.2/R,3.2/R),12,2); cr=np.clip(np.abs(cr)*-3.2+.75,-.35,1.)          # upright cracks and buttresses
     top=60+5*n3+2*n1
+    # large broken planes (look plan 2): every point belongs to the nearest seed; each cell stands forward or back and is tilted
+    from scipy.spatial import cKDTree
+    def seeds(size,stretch,seed,tl):
+        r=np.random.default_rng(seed); hi=np.array([(X1-X0)/size+4,(Y1-Y0+.35*(X1-X0)+.2*(Z1-Z0))/stretch/size+4,(Z1-Z0)/size+4]); lo=np.array([X0/size-2,(Y0-.35*-X0*0+.35*X0+.2*Z0)/stretch/size-2,Z0/size-2]); n=int(np.prod(hi)); p=lo+r.uniform(0,1,(n,3))*hi; return cKDTree(p),p,r.uniform(-1,1,n).astype(np.float32),r.normal(0,tl,(n,3)).astype(np.float32),size,stretch
+    big,small=seeds(5.8,1.9,5,.8),seeds(2.1,1.6,6,.5)
+    def cell(T,M,y):
+        t,p,h,tl,size,st=T; q=np.stack([X2[M]+n1[M]*1.2,(y+.35*X2[M]+.2*Z2[M]+n1[M]*.8)/st,Z2[M]+n3[M]*1.4],1)/size; d,i=t.query(q,k=2,workers=-1); return h[i[:,0]]+((q-p[i[:,0]])*tl[i[:,0]]).sum(1),d[:,1]-d[:,0]
     for i,y in enumerate(ys):
         # beds of limestone: hard bands stand forward, soft bands sit back
         per=8.3; q_=y+3.4*n3+1.3*n1; ph=(q_/per)%1.; amp=np.clip(.55+.55*n1+.3*n3,.12,1); band=np.where(ph<.72,ph/.72*.35,.35+(ph-.72)/.28*.65); hq=(np.floor(q_/per)+ph*(1-amp)+band*amp)*per-(q_-y)
         dy=d2-np.maximum(hq,0)/2.15 # >0 inside rock at this height, before noise
         rough=np.clip(y/6,0.15,1); low=np.clip(1-seg_field(TRAIL[:4],X2,Z2)[0]/3.2,0,1) if i==0 else low   # no buttress on the first steps of the trail
-        rock=low*(2.2 if y>-.5 else 0)-(dy*.9)+(warp[i]*1.5+fine[i]*.42+bed[i,0,0]*.55+cr*1.0)*rough      # negative = solid
+        rock=low*(2.2 if y>-.5 else 0)-(dy*.9)+(warp[i]*.9+fine[i]*.26+bed[i,0,0]*.45+cr*.45)*rough      # negative = solid
+        M=(np.abs(rock)<3.4)&(d2>-6)&(d2<40)
+        if M.any() and y>-1: a_,ea=cell(big,M,y); b_,eb=cell(small,M,y); rock[M]+=(-np.clip(a_,-1.6,1.6)*1.25-b_*.30+np.clip(1-ea/.10,0,1)**2*.9+np.clip(1-eb/.10,0,1)**2*.22)*rough[M]
         g=y-ground
         v=smin(rock,g,.5)
         v=smax(v,(y-top)*.7,3.)

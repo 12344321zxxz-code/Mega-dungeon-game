@@ -103,6 +103,69 @@ func kit_mat(m: String) -> Material:
 	s.set_shader_parameter("bump", 1.25); s.set_shader_parameter("gray", {"dress": .8, "shrine": .6}.get(m, 0.0)); s.set_shader_parameter("top_as_wall", 1.0 if m == "gate" else 0.0); s.set_shader_parameter("floor_dirt", 0.0 if m in ["boards", "beam", "black"] else .75); s.set_shader_parameter("gloss", .5 if m == "prison" else 0.0)
 	set_meta("k_" + m, s); return s
 
+## ---- the look of plan 2 and 3: single stones, old paint, limestone cliff, fires
+var SOOT := PackedVector4Array(); var leaf_box := Vector4(0, 8, 40, 32)
+const KITS := {
+	"gin": [["rock_08", "rock_boulder_dry"], {"damp": .7, "damp_h": 1.1, "dust": .6, "tone_a": Vector3(.285, .275, .25), "tone_b": Vector3(.315, .285, .235), "tone_c": Vector3(.20, .205, .20)}],
+	"hewn": [["rock_08", "rock_boulder_dry"], {"damp": .8, "damp_h": 1.2, "dust": .5, "bump_k": 1.25, "scale_m": 2.1, "tone_a": Vector3(.275, .262, .235), "tone_b": Vector3(.30, .262, .205), "tone_c": Vector3(.215, .212, .20)}],
+	"hewnf": [["rock_08", "dirt_floor"], {"damp": 1.0, "dust": .5, "feet": .8, "scale_m": 1.9, "tone_a": Vector3(.215, .20, .175), "tone_b": Vector3(.23, .20, .16), "tone_c": Vector3(.17, .165, .155)}],
+	"shrine": [["rock_boulder_dry", "rock_boulder_dry"], {"damp": .6, "damp_h": .8, "dust": .3, "moss": .8, "scale_m": 2.0, "bump_k": .7, "tone_a": Vector3(.40, .385, .345), "tone_b": Vector3(.43, .395, .33), "tone_c": Vector3(.30, .30, .285)}],
+	"core": [["dirt_floor", "worn_mossy_plasterwall"], {"tone_a": Vector3(.205, .198, .180), "tone_b": Vector3(.205, .198, .180), "tone_c": Vector3(.205, .198, .180), "damp": .7, "dust": 0.0, "moss": .5}],
+	"black": [["dark_rock", "dark_rock_02"], {"tone_a": Vector3(.085, .09, .10), "tone_b": Vector3(.085, .09, .10), "tone_c": Vector3(.07, .075, .085), "damp": .5, "dust": .2}],
+	"stone": [["rock_boulder_dry", "rock_08"], {"damp": .9, "damp_h": .9, "dust": .7}],
+	"stone_v": [["rock_boulder_dry", "rock_08"], {"damp": .7, "damp_h": .9, "dust": 0.0, "paint": 1, "paint_box": Vector4(-99, 99, 3.45, 7.55)}],
+	"stone_n": [["rock_boulder_dry", "rock_08"], {"damp": .3, "damp_h": .5, "dust": .3, "paint": 4}],
+	"hemp": [["dirt_floor", "dirt_floor"], {"tone_a": Vector3(.30, .245, .165), "tone_b": Vector3(.30, .245, .165), "tone_c": Vector3(.24, .20, .14), "scale_m": .3, "damp": 0.0, "dust": 0.0}],
+	"carved": [["rock_boulder_dry", "rock_boulder_dry"], {"damp": .7, "damp_h": .7, "dust": .5, "bump_k": .45, "scale_m": 1.9, "paint": 2}],
+	"carvedf": [["rock_boulder_dry", "rock_boulder_dry"], {"damp": .5, "dust": .2, "moss": .6, "bump_k": .5, "scale_m": 1.9, "tone_a": Vector3(.27, .285, .285)}],
+	"floor": [["rock_08", "rock_boulder_dry"], {"damp": 1.0, "dust": .35, "feet": 1.0, "tone_a": Vector3(.215, .225, .23), "tone_b": Vector3(.24, .23, .215), "tone_c": Vector3(.155, .17, .185)}],
+	"rubble": [["rock_08", "worn_rock_natural_01"], {"damp": .6, "damp_h": .8, "dust": .7, "moss": .45, "tone_a": Vector3(.29, .288, .275), "tone_b": Vector3(.32, .29, .245), "tone_c": Vector3(.205, .21, .21)}],
+	"front": [["rock_boulder_dry", "rock_08"], {"damp": .6, "damp_h": .9, "dust": .2, "moss": .95, "scale_m": 1.9, "tone_a": Vector3(.27, .285, .285), "tone_b": Vector3(.30, .29, .265), "tone_c": Vector3(.19, .205, .215)}],
+	"mortar": [["dirt_floor", "worn_mossy_plasterwall"], {"tone_a": Vector3(.205, .198, .180), "tone_b": Vector3(.205, .198, .180), "tone_c": Vector3(.205, .198, .180), "damp": .7, "dust": 0.0}],
+	"lime": [["worn_mossy_plasterwall", "worn_mossy_plasterwall"], {"tone_a": Vector3(.27, .26, .235), "tone_b": Vector3(.27, .26, .235), "tone_c": Vector3(.27, .26, .235), "damp": .7, "dust": .1, "scale_m": 2.2}],
+	"plaster": [["worn_mossy_plasterwall", "worn_mossy_plasterwall"], {"tone_a": Vector3(.43, .39, .315), "tone_b": Vector3(.43, .385, .30), "tone_c": Vector3(.40, .365, .30), "damp": .8, "damp_h": 1.4, "dust": .1, "scale_m": 2.6, "bump_k": .7, "paint": 3}],
+	"earth": [["dirt_floor", "rocky_trail"], {"tone_a": Vector3(.135, .125, .108), "tone_b": Vector3(.135, .125, .108), "tone_c": Vector3(.135, .125, .108), "damp": 1.0, "dust": .2}],
+	"wood": [["weathered_brown_planks", "weathered_brown_planks"], {"along": 1.0, "damp": .25, "damp_h": .3, "dust": .5, "scale_m": 1.5, "tone_a": Vector3(.40, .385, .37), "tone_b": Vector3(.38, .34, .30), "tone_c": Vector3(.27, .26, .255)}],
+	"timber": [["rough_wood", "rough_wood"], {"along": 1.0, "damp": .3, "damp_h": .4, "dust": .8, "scale_m": 1.2, "tone_a": Vector3(.36, .34, .32), "tone_b": Vector3(.34, .31, .28), "tone_c": Vector3(.28, .265, .25)}],
+	"char": [["dark_rock", "dark_rock"], {"tone_a": Vector3(.05, .045, .042), "tone_b": Vector3(.05, .045, .042), "tone_c": Vector3(.07, .065, .06), "scale_m": .3, "damp": 0.0, "dust": .3}],
+	"charstone": [["rock_08", "dark_rock"], {"tone_a": Vector3(.085, .075, .068), "tone_b": Vector3(.11, .095, .08), "tone_c": Vector3(.06, .055, .052), "damp": 0.0, "dust": .5}],
+	"ember": [["dark_rock", "dark_rock"], {"ember": 1.0, "damp": 0.0}],
+	"iron": [["rust_coarse_01", "rusty_metal_02"], {"metal": 1.0, "damp": .2, "dust": .1, "scale_m": .5}]}
+func mat_of(m: String) -> Material:
+	if has_meta("s_" + m): return get_meta("s_" + m)
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/stone.gdshader"); var P: Array = KITS[m][0]
+	for i in 2: var n: String = P[i] if P[i] != "rough_wood" else "weathered_brown_planks"; s.set_shader_parameter("ab"[i] + "_d", tex(n, "diff")); s.set_shader_parameter("ab"[i] + "_n", tex(n, "nor"))
+	s.set_shader_parameter("grime_d", tex("worn_mossy_plasterwall", "diff")); s.set_shader_parameter("noise_t", make_noise()); s.set_shader_parameter("soot", SOOT.slice(0, 12)); s.set_shader_parameter("soot_n", mini(12, SOOT.size()))
+	for k: String in KITS[m][1]: s.set_shader_parameter(k, KITS[m][1][k])
+	set_meta("s_" + m, s); return s
+func slate(_m := "") -> Material:
+	if has_meta("slate"): return get_meta("slate")
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/slate.gdshader")
+	for q: Array in [["a", "dark_rock_02"], ["b", "dark_rock"], ["g", "rocky_trail"], ["m", "forrest_ground_01"]]: s.set_shader_parameter(q[0] + "_d", tex(q[1], "diff")); s.set_shader_parameter(q[0] + "_n", tex(q[1], "nor"))
+	if FileAccess.file_exists(L + "leaf.bin"): var im := Image.new(); im.load_png_from_buffer(FileAccess.get_file_as_bytes(L + "leaf.bin")); s.set_shader_parameter("leaf_mask", ImageTexture.create_from_image(im)); s.set_shader_parameter("leaf_box", leaf_box)
+	s.set_shader_parameter("l_d", tex("forest_leaves_02", "diff")); s.set_shader_parameter("noise_t", make_noise()); set_meta("slate", s); return s
+func stones() -> void:
+	var n: Node3D = (load(L + "stones.scn") as PackedScene).instantiate(); add_child(n)
+	for mi: MeshInstance3D in n.get_children(): mi.material_override = mat_of(mi.get_meta("mat")); mi.layers = 1; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mi.get_meta("mat") in ["iron"] or (mi.get_meta("mat") in ["wood", "timber"] and L.contains("look")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func spot(p: Vector3, to: Vector3, col: Color, e: float, ang: float, reach: float, fog: float) -> SpotLight3D:
+	var l := SpotLight3D.new(); add_child(l); l.look_at_from_position(p, to, Vector3.UP if absf((to - p).normalized().y) < .95 else Vector3.RIGHT); l.light_color = col; l.light_energy = e; l.spot_angle = ang; l.spot_range = reach; l.spot_attenuation = .5; l.spot_angle_attenuation = .7; l.shadow_enabled = true; l.shadow_blur = 2.0; l.light_volumetric_fog_energy = fog; l.shadow_caster_mask = 1; l.light_projector = ragged_hole(); return l
+static var hole_: Texture2D
+## the light keeps the shape of the broken roof
+static func ragged_hole() -> Texture2D:
+	if hole_: return hole_
+	var f := FastNoiseLite.new(); f.seed = 4; f.frequency = .017; f.fractal_octaves = 4; var im := Image.create_empty(256, 256, false, Image.FORMAT_RGB8)
+	for i in 65536:
+		var x := i % 256; var y := i / 256; var u := (x - 128) / 128.0; var v := (y - 128) / 128.0; var r := sqrt(u * u * 1.5 + v * v * .85) + f.get_noise_2d(x, y) * .55; var k := 1.0 - smoothstep(.30, .80, r); if absf(u * .8 - v * .45 + .10) < .055: k *= .25
+		im.set_pixel(x, y, Color(k, k, k))
+	hole_ = ImageTexture.create_from_image(im); return hole_
+func omni(p: Vector3, col: Color, e: float, reach: float, att := 1.2, shadow := false, fog := .5, spec := .5) -> OmniLight3D:
+	var o := OmniLight3D.new(); o.position = p; o.light_color = col; o.light_energy = e; o.omni_range = reach; o.omni_attenuation = att; o.shadow_enabled = shadow; o.shadow_caster_mask = 1; o.shadow_blur = 1.6; o.light_volumetric_fog_energy = fog; o.light_specular = spec; add_child(o); return o
+func flame(p: Vector3, w: float, h: float, seed_: float, ragged: float, power: float) -> void:
+	var q := QuadMesh.new(); q.size = Vector2(1, 1); q.center_offset = Vector3(0, .5, 0); var mi := MeshInstance3D.new(); mi.mesh = q; mi.scale = Vector3(w, h, 1); mi.position = p; var m := ShaderMaterial.new(); m.shader = load("res://shaders/flame.gdshader"); m.set_shader_parameter("noise_t", make_noise()); m.set_shader_parameter("seed", seed_); m.set_shader_parameter("ragged", ragged); m.set_shader_parameter("power", power); m.set_shader_parameter("drop", 1.0 if ragged < .2 else 0.0); mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 2; add_child(mi)
+func candle(p: Vector3, h: float, seed_: float) -> void:
+	var c := CylinderMesh.new(); c.top_radius = .021; c.bottom_radius = .027; c.height = h; c.radial_segments = 12; var mi := MeshInstance3D.new(); mi.mesh = c; mi.position = p + Vector3(0, h / 2, 0); var m := StandardMaterial3D.new(); m.albedo_color = Color(.78, .70, .54); m.emission_enabled = true; m.emission = Color(1, .48, .16); m.emission_energy_multiplier = .22; m.roughness = .5; mi.material_override = m; add_child(mi)
+	var pool := SphereMesh.new(); pool.radius = .05; pool.height = .022; var p2 := MeshInstance3D.new(); p2.mesh = pool; p2.position = p + Vector3(.006, .004, 0); p2.material_override = m; add_child(p2); flame(p + Vector3(0, h - .006, 0), .046, .098, seed_, .10, 4.0)
+
 ## rooms with a roof: the sun's shadows need to reach only a few metres there
 const INSIDE := [AABB(Vector3(156.5, -1, 25.5), Vector3(13, 9, 16.4)), AABB(Vector3(156.5, -1, 51.1), Vector3(13, 9, 16.4)), AABB(Vector3(0, -9, 0), Vector3(25.5, 12, 60)), AABB(Vector3(122, -2, 0), Vector3(40, 8, 16.5)), AABB(Vector3(122, -2, 79.2), Vector3(40, 8, 14))]
 static func indoors(p: Vector3) -> bool:

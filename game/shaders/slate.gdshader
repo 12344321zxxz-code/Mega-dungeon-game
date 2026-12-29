@@ -4,7 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D a_d:source_color,filter_linear_mipmap_anisotropic,repeat_enable; uniform sampler2D a_n:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D b_d:source_color,filter_linear_mipmap_anisotropic,repeat_enable; uniform sampler2D b_n:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D g_d:source_color,filter_linear_mipmap_anisotropic,repeat_enable; uniform sampler2D g_n:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable; uniform sampler2D m_d:source_color,filter_linear_mipmap_anisotropic,repeat_enable; uniform sampler2D m_n:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable; uniform sampler2D noise_t:filter_linear_mipmap,repeat_enable;
-uniform vec3 rock_a=vec3(.200,.208,.205); uniform vec3 rock_b=vec3(.310,.302,.272); uniform vec3 rock_c=vec3(.300,.242,.165); uniform vec3 iron=vec3(.205,.100,.048); uniform sampler2D l_d:source_color,filter_linear_mipmap_anisotropic,repeat_enable; uniform sampler2D leaf_mask:filter_linear,hint_default_black; uniform vec4 leaf_box=vec4(0.,0.,1.,1.);
+uniform vec3 rock_a=vec3(.200,.208,.205); uniform vec3 rock_b=vec3(.310,.302,.272); uniform vec3 rock_c=vec3(.285,.245,.185); uniform vec3 iron=vec3(.185,.105,.062); uniform sampler2D l_d:source_color,filter_linear_mipmap_anisotropic,repeat_enable; uniform sampler2D leaf_mask:filter_linear,hint_default_black; uniform vec4 leaf_box=vec4(0.,0.,1.,1.);
 varying vec3 wp; varying vec3 wn;
 #include "gi.gdshaderinc"
 void vertex(){ wp=VERTEX; wn=NORMAL; }
