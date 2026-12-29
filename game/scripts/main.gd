@@ -11,19 +11,24 @@ static func keys() -> void:
 	for q: Array in [["attack", MOUSE_BUTTON_LEFT], ["block", MOUSE_BUTTON_RIGHT]]: if not InputMap.has_action(q[0]): InputMap.add_action(q[0]); var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
 
 func _ready() -> void:
-	keys(); Sfx.buses(); var a := OS.get_cmdline_user_args(); bot = "--bot" in a; hud = Hud.new(); add_child(hud); hud.black.modulate.a = 1; hud.tell("…", 60); TALK = World.jload("res://data/talk.json"); await get_tree().process_frame; await get_tree().process_frame
+	keys(); Sfx.buses(); var a := OS.get_cmdline_user_args(); bot = "--bot" in a; hud = Hud.new(); add_child(hud); hud.black.modulate.a = 1; hud.tell("Loading", 60); TALK = World.jload("res://data/talk.json"); await get_tree().process_frame; await get_tree().process_frame
 	world = World.new(); add_child(world); add_child(load("res://scripts/dressing.gd").new()); var nr := NavigationRegion3D.new(); nr.navigation_mesh = load("res://assets/level/nav.res"); add_child(nr)
 	player = Player.new(); player.position = spawn_at; player.rotation_degrees.y = spawn_yaw; add_child(player); hud.player = player; player.said.connect(func(q: String) -> void: if q == "dead": died())
-	Zone.bag = {}; Zone.taken = {}; load_game(); zones_in(self, world, player); place_saved(); people(); var ti := Timer.new(); ti.wait_time = 60; ti.autostart = true; ti.timeout.connect(save_game); add_child(ti); load_settings(); apply_quality()
+	Zone.bag = {}; Zone.taken = {}; load_game()
+	player.process_mode = Node.PROCESS_MODE_DISABLED   # one part after the other, with a picture between them: less memory at once, and he sees that it goes on
+	for z: String in ZONES: hud.tell("Loading  %d %%" % (20 + 20 * ZONES.find(z)), 60); await get_tree().process_frame; await get_tree().process_frame; zones_in(self, world, player, [z])
+	await get_tree().process_frame; player.process_mode = Node.PROCESS_MODE_INHERIT; place_saved(); people(); var ti := Timer.new(); ti.wait_time = 60; ti.autostart = true; ti.timeout.connect(save_game); add_child(ti); load_settings(); apply_quality()
 	amb = {"out": Sfx.loop(self, "amb_forest", -80), "wind": Sfx.loop(self, "wind_forest", -80), "in": Sfx.loop(self, "amb_crypt", -80), "deep": Sfx.loop(self, "wind_tunnel_far", -80)}
 	if DisplayServer.get_name() != "headless" and not "--bot" in a: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var tw := create_tween(); tw.tween_property(hud.black, "modulate:a", 0.0, 1.6); hud.tell("Move: W A S D    Look: mouse    Lantern: Q\nSword: left button (hold for a heavy blow)    Guard: right button    Kick: F    Use: E    Bag: Tab", 9)
 	if "--bench" in a: bench()
 
 ## the parts of the level that are dressed by hand
-static func zones_in(m: Node, w: World, p: Player) -> void:
-	Zone.spots.clear(); var only := OS.get_environment("ZONE")
-	for z: String in ["gate", "east", "west", "wild"]:
+const ZONES := ["gate", "east", "west", "wild"]
+static func zones_in(m: Node, w: World, p: Player, list: Array = ZONES) -> void:
+	if "gate" in list: Zone.spots.clear()
+	var only := OS.get_environment("ZONE")
+	for z: String in list:
 		var f := "res://scripts/zones/%s.gd" % z; if not ResourceLoader.exists(f) or (only != "" and not z in only.split(",")): continue
 		var n: Zone = load(f).new(); n.name = "Zone_" + z; m.add_child(n); n.player = p; n.start(m, w)
 func people() -> void:
