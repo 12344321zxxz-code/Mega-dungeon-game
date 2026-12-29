@@ -9,6 +9,10 @@ func _ready() -> void:
 	p("start"); var w := World.new(); add_child(w); await get_tree().process_frame; p("world")
 	for z: String in ["gate", "east", "west", "wild"]:
 		OS.set_environment("ZONE", z); var stub := ShotM.new(); add_child(stub); var t := Time.get_ticks_msec(); Main.zones_in(stub, w, null); await get_tree().process_frame; p("zone " + z); printerr("   ms ", Time.get_ticks_msec() - t)
+	if OS.has_environment("DRESS"): var ds: Node = load("res://scripts/dressing.gd").new(); add_child(ds); p("dressing"); await get_tree().process_frame; p("dressing drawn")
+	if OS.has_environment("SHOTS"):
+		var c := Camera3D.new(); add_child(c); c.far = 600; get_viewport().use_taa = true; if OS.has_environment("LODT"): get_viewport().mesh_lod_threshold = float(OS.get_environment("LODT"))
+		for s: Array in JSON.parse_string(FileAccess.get_file_as_string("res://../tests/tour.json")): c.position = Vector3(s[1], s[2], s[3]); w.adapt(c.position, 99); c.rotation_degrees = Vector3(s[5], s[4], 0); await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; p(s[0]); printerr("    tris %d k draws %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	var big: Array = []; var seen := {}
 	for n in find_children("*", "MeshInstance3D", true, false) + find_children("*", "Decal", true, false):
 		var l: Array = []

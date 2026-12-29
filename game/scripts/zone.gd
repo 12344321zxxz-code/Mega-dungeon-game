@@ -23,7 +23,9 @@ static func has(id: String) -> bool: return ResourceLoader.exists("res://assets/
 ## a model without weight. solid = the player bumps into it. far = metres until it is no longer drawn
 func put(id: String, x: float, y: float, z: float, yaw := 0.0, pitch := 0.0, roll := 0.0, sc := 1.0, solid := false, far := 30.0) -> MeshInstance3D:
 	if not has(id): push_warning("no model " + id); return MeshInstance3D.new()
-	var m := Lib.inst(id, Vector3(x, y, z), yaw, sc, pitch, roll); m.visibility_range_end = far; m.layers = 1; add_child(m)
+	var m := Lib.inst(id, Vector3(x, y, z), yaw, sc, pitch, roll); var big := (m.mesh.get_aabb().size * sc).length() if m.mesh else 1.0; m.visibility_range_end = minf(far, 9 + big * 22) if far > 0 else 60.0; m.layers = 1 # small things vanish earlier
+	if big < .42: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
 	if solid: var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = m.mesh.create_convex_shape(true, true); b.add_child(c); m.add_child(b)
 	return m
 func many(l: Array) -> void: for q: Array in l: callv("put", q)
@@ -38,10 +40,10 @@ func shade(m: MeshInstance3D, tint: Vector3, gray := 0.0, dust := -1.0) -> MeshI
 func loose(id: String, x: float, y: float, z: float, yaw := 0.0, kg := 5.0, mat := "wood", breaks := 7.0, sc := 1.0) -> Prop: return Prop.make(self, id, Vector3(x, y, z), yaw, kg, mat, breaks, sc)
 # ---- light
 func lamp(x: float, y: float, z: float, col: Color, e: float, reach: float, shadow := false, flick := 0.0, att := 1.3, fog := .5) -> OmniLight3D:
-	var o := world.omni(Vector3(x, y, z), col, e, reach, att, shadow, fog); o.reparent(self); o.distance_fade_enabled = true; o.distance_fade_begin = 26; o.distance_fade_length = 8; o.shadow_caster_mask = 1 | 4
+	var o := world.omni(Vector3(x, y, z), col, e, reach, att, shadow, fog); o.reparent(self); o.distance_fade_enabled = true; o.distance_fade_begin = 26; o.distance_fade_length = 8; o.distance_fade_shadow = 13; o.shadow_caster_mask = 1 | 4
 	if flick > 0: flicker.append([o, e, flick, x * 3.1 + z]); 
 	return o
-func beam(from: Vector3, to: Vector3, col: Color, e: float, angle: float, reach: float, fog := 1.5) -> SpotLight3D: var s := world.spot(from, to, col, e, angle, reach, fog); s.reparent(self); s.distance_fade_enabled = true; s.distance_fade_begin = 30; s.shadow_caster_mask = 1 | 4; return s
+func beam(from: Vector3, to: Vector3, col: Color, e: float, angle: float, reach: float, fog := 1.5) -> SpotLight3D: var s := world.spot(from, to, col, e, angle, reach, fog); s.reparent(self); s.distance_fade_enabled = true; s.distance_fade_begin = 30; s.distance_fade_shadow = 16; s.shadow_caster_mask = 1 | 4; return s
 func candle(x: float, y: float, z: float, h := .13, light := .0) -> void: world.candle(Vector3(x, y, z), h, x * 3.1 + z); if light > 0: lamp(x, y + h + .16, z, Color(1, .77, .52), light, 4.0, false, .25, 1.5)
 func flames(x: float, y: float, z: float, w := .3, h := .4, n := 3) -> void: for i in n: world.flame(Vector3(x + w * .35 * sin(i * 2.4), y, z + w * .35 * cos(i * 2.1)), w * (1 - .1 * i), h * (1 - .15 * (i % 3)), x + i * 1.7, .45, 2.4)
 func mist(x: float, y: float, z: float, sx: float, sy: float, sz: float, dens := .03, col := Color(.80, .87, .92)) -> FogVolume: var f := FogVolume.new(); f.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX; f.size = Vector3(sx, sy, sz); f.position = Vector3(x, y, z); var m := FogMaterial.new(); m.density = dens; m.edge_fade = .7; m.height_falloff = 1.0; m.albedo = col; f.material = m; add_child(f); return f

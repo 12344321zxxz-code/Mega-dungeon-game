@@ -21,3 +21,11 @@ HARD RULES
 FINAL REPORT (short): per place one line (idea, own detail, finished or weak), events/finds list with coordinates, what is missing in shared code, picture paths of your 6-10 best final views (save them to /home/claude/work/final/<zone>/).
 
 Pages in sh.txt (index after split by \f): 15 = 0A overview, shrine, 16 = 0A Coal, 18 = 0A ROOM KEY, 19 = 0B overview, hot spring, 20 = 0B pool, fetch-lights, 22 = 0B ROOM KEY, 23 = 0C overview, graffiti, 24 = 0C graffiti, phantasm, items, 26 = 0C ROOM KEY, 5 = history, 6 = history, 9 = factions
+
+# UPDATE 14:30 — go on from what is there
+- The token limit stopped everybody. Your files are committed. Go on from their state; do not start again.
+- MEMORY: the machine killed renders of the whole level (8 GB). Always use ZONE=<zone>; only your zone's stones are then loaded (ALLSTONES=1 loads all; avoid). Never more than 5 views per run. A view with more than 3.5 M triangles can kill the engine.
+- Zone.put(): small things now vanish earlier (9 m + 22 x size) and things under 0.42 m throw no shadow; lamps draw shadows only within 13 m. Use `far` bigger only for landmarks. No shadow lamp without need: max 3 per view.
+- tools/import.sh now really applies compression; wall pictures are cut to 512 px on the long side (names/verse/tally in the file name: 1024). Draw decals no larger than needed.
+- Owner's taste, again: cliffs cool grey; NO big coloured cloths, curtains, banners; "tasteful, don't force it".
+- Be economical: at most 10 more picture rounds, read each picture once, no long code dumps in your output. Order: (1) everything loads without script errors, (2) every place on your list exists and is walkable, (3) fix the three worst visible faults of each hero place, (4) final views + report. Finish within about 75 minutes.

@@ -52,7 +52,7 @@ func tidy() -> void:
 	if not d: return
 	for mi in d.get_children():
 		if mi is MultiMeshInstance3D and mi.position.x > 40 and mi.position.x < 100:
-			var id := str(mi.get_meta("id", "")); var oak := id.begins_with("oak") and mi.position.z > 30; if id == "grass" or (mi.position.z > 45 and not oak): continue
+			var id := str(mi.get_meta("id", "")); var oak: bool = id.begins_with("oak") and mi.position.z > 30; if id == "grass" or (mi.position.z > 45 and not oak): continue
 			var mm: MultiMesh = mi.multimesh
 			for i in mm.instance_count:
 				var t := mm.get_instance_transform(i); var p: Vector3 = t.origin + mi.position
