@@ -69,6 +69,9 @@ def main():
         t,p,h,tl,size,st=T; q=np.stack([X2[M]+n1[M]*1.2,(y+.35*X2[M]+.2*Z2[M]+n1[M]*.8)/st,Z2[M]+n3[M]*1.4],1)/size; d,i=t.query(q,k=2,workers=-1); return h[i[:,0]]+((q-p[i[:,0]])*tl[i[:,0]]).sum(1),d[:,1]-d[:,0]
     # the walls follow the height lines of the maps (contours.py); outside the gate, beyond the maps, an even slope
     import contours; ed=F&~ND.binary_erosion(F); ej,ei=np.where(ed); ek=(ei*G+X0<186); edge=np.stack([ei[ek]*G+X0,ej[ek]*G+Z0],1)[::3]; hc=contours.height(X2,Z2,edge); wb=np.clip((X2-168)/14,0,1); wb=wb*wb*(3-2*wb)
+    for q,kind,h,v,y in ROOMS.values():                              # rock must cover every room, also right behind the entrance
+        if y<3: g=(X2>q[0]-1.6)&(X2<q[2]+1.6)&(Z2>q[1]-1.6)&(Z2<q[3]+1.6)&(d2>.9); hc=np.where(g,np.maximum(hc,h+v+y+2.6),hc)
+    hc=ND.gaussian_filter(hc,.8)
     d3=np.where(d2<=0,d2,np.maximum(hc,.6*np.clip(d2,0,3))/2.15*(1-wb)+d2*wb); old=0.
     for i,y in enumerate(ys):
         # beds of limestone: hard bands stand forward, soft bands sit back
@@ -105,7 +108,8 @@ def main():
     for k,(q,kind,h,v,y) in ROOMS.items(): carve_box(q[0]-m,q[1]-m,q[2]+m,q[3]+m,y-m,y+h+v+m)
     a=np.pi/4; cx,cz=W10['c']; carve_box(cx-W10['hw']-m,cz-W10['hl']-m,cx+W10['hw']+m,cz+W10['hl']+m,-m,W10['h']+m,a,cx,cz)
     for p,q in (W10_IN,W10_OUT):
-        mx,mz=(p[0]+q[0])/2,(p[1]+q[1])/2; L=np.hypot(q[0]-p[0],q[1]-p[1])/2+(3.2 if p==W10_IN[0] else 1.2); an=np.arctan2(q[1]-p[1],q[0]-p[0]); carve_box(mx-L,mz-1.5-m,mx+L,mz+1.5+m,-m,2.7+m,an,mx,mz)
+        mx,mz=(p[0]+q[0])/2,(p[1]+q[1])/2; L=np.hypot(q[0]-p[0],q[1]-p[1])/2+1.2; an=np.arctan2(q[1]-p[1],q[0]-p[0]); carve_box(mx-L,mz-1.5-m,mx+L,mz+1.5+m,-m,2.7+m,an,mx,mz)
+        if p==W10_IN[0]: carve_box(mx-L-3,mz-1.5-m,mx+L+3,mz+1.5+m,0,2.7+m,an,mx,mz)   # the way in from the open: level with the ground, no ditch
     carve_box(5.4,19.9,9.6,24.1,-7.5,.5)   # the pit in W16
     carve_box(9.0,42.0,15.0,48.0,-8,1)   # the shaft of the spiral stair
     print('carved',round(time.time()-t0)); np.save('/tmp/V.npy',V.astype(np.float16)) if os.environ.get('SAVE') else None
