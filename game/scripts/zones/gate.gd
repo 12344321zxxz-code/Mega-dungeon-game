@@ -17,6 +17,7 @@ func stone_colours() -> void:
 	dup.call("door", "timber", {"moss": .5, "dust": .4, "damp": .7, "damp_h": .9, "tone_a": Vector3(.23, .205, .18), "tone_b": Vector3(.20, .175, .15), "tone_c": Vector3(.15, .14, .13)})
 	dup.call("ring", "shrine", {"moss": .35, "tone_a": Vector3(.42, .39, .33), "tone_b": Vector3(.44, .40, .32), "tone_c": Vector3(.33, .315, .28)})
 	dup.call("rope", "carvedf", {"moss": .35, "tone_a": Vector3(.36, .335, .28), "tone_b": Vector3(.36, .33, .27), "tone_c": Vector3(.30, .28, .24)})
+	own.gin = keep_light_in(world.mat_of("gin")); own.floor = keep_light_in(world.mat_of("floor"))
 	for n in world.get_children():
 		if not str(n.name).begins_with("Stones"): continue
 		for mi: MeshInstance3D in n.get_children():
@@ -25,7 +26,20 @@ func stone_colours() -> void:
 				"front": mi.material_override = own.front
 				"shrine": mi.material_override = own.ring
 				"carvedf": mi.material_override = own.rope
+				"gin": mi.material_override = own.gin
+				"floor": mi.material_override = own.floor
 				"timber": if x > 171.2: mi.material_override = own.door
+## the stored light has cells of one metre: beside the outer walls a cell reaches into the open, and floors get a bright edge. Read it a little further inside
+static var inner_shader: Shader
+func keep_light_in(m: ShaderMaterial) -> ShaderMaterial:
+	if not inner_shader:
+		var c := m.shader.code; inner_shader = Shader.new(); inner_shader.code = c.replace('"gi.gdshaderinc"', '"res://shaders/gi.gdshaderinc"').replace("EMISSION=ALBEDO*gi(wp,N,n)*ao+gi_spec(wp,", "vec3 gp=wp; if(wp.y<4.1&&wp.z>25.&&wp.z<68.){ if(wp.x>156.2&&wp.x<157.1&&abs(wp.z-34.4)>1.&&abs(wp.z-58.9)>1.&&abs(wp.z-46.5)>3.1) gp.x=157.1; if(wp.x>168.4&&wp.x<169.3) gp.x=168.4; if(wp.z<26.6) gp.z=26.6; if(wp.z>66.4) gp.z=66.4; } EMISSION=ALBEDO*gi(gp,N,n)*ao+gi_spec(gp,")
+	m = m.duplicate(); m.shader = inner_shader; return m
+## a flat mark on a floor: pictures as decals turn into grey squares when seen from the side
+func flat(tex: String, x: float, y: float, z: float, w: float, col: Color, yaw := 0.0, glow := 0.0) -> void:
+	var t: Texture2D = load("res://assets/decals/gate_%s.png" % tex); var q := PlaneMesh.new(); q.size = Vector2(w, w * t.get_height() / t.get_width()); var m := StandardMaterial3D.new(); m.albedo_texture = t; m.albedo_color = col; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 1.0; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if glow > 0: m.emission_enabled = true; m.emission = col * glow; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = t
+	q.material = m; var mi := MeshInstance3D.new(); mi.mesh = q; mi.position = Vector3(x, y, z); mi.rotation_degrees.y = yaw; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 26; add_child(mi)
 ## simple boxes from gate.py: collision, and shadow where the seen stones throw none
 func boxes() -> void:
 	var f := World.L + "gate_col.json"; if not FileAccess.file_exists(f): return
@@ -71,7 +85,7 @@ func face() -> void:
 	for q: Array in [[44.9, 7.0, 1.6], [48.3, 6.9, 1.7], [36.2, 7.3, 2.0], [56.2, 7.4, 2.2], [63.5, 7.2, 1.9], [30.0, 7.3, 1.8]]: wr("streak", q[0], q[1], q[2], Color(.70, .69, .63), .75, 0, 171.1 if absf(q[0] - 46.5) > 3.2 else 172.05)
 	for q: Array in [[41.75, 1.6], [51.25, 1.5]]: scrawl("gate_splat", 172.2, 3.75, q[0], Vector3(.75, .66, 0).normalized(), q[1], q[1], Color(.72, .71, .65), .8)
 	# strips of cloth and candle stubs at the names; one light is new
-	many([["rag_a", 171.36, 1.02, 53.02, 80], ["rag_d", 171.38, 1.0, 54.30, 95], ["rag_c", 171.37, 1.03, 55.60, 84, 0, 0, .8], ["rag_g", 171.40, 1.0, 55.63, 100, 0, 0, .8], ["rag_b", 171.40, 1.02, 54.33, 70, 0, 0, .8]])
+	for q: Array in [["rag_a", 171.36, 1.02, 53.02, 80], ["rag_d", 171.38, 1.0, 54.30, 95], ["rag_c", 171.37, 1.03, 55.60, 84, 0, 0, .8], ["rag_g", 171.40, 1.0, 55.63, 100, 0, 0, .8], ["rag_b", 171.40, 1.02, 54.33, 70, 0, 0, .8]]: shade(callv("put", q), Vector3(.75, .72, .70), .4)
 	many([["candle_w", 171.60, .56, 53.80, 0], ["candle_w", 171.72, .56, 53.94, 60, 0, 0, .7], ["candle_a", 171.55, .56, 55.1, 0, 0, 0, .55], ["candle_w", 171.66, .56, 55.22, 0, 0, 0, .8], ["fl_yellow", 171.62, .55, 54.85, 20, 0, 0, .8], ["bowl", 171.65, .565, 54.62, 0, 0, 0, .6]])
 	candle(171.62, .565, 54.25, .11, .7)
 	# ribbons at the bars: tied before going in, taken off after. These were not taken off
@@ -112,6 +126,7 @@ func goblins() -> void:
 	put("barrel", 161.4, .01, 41.15, 30, 0, 0, 1, true); put("lantern", 161.4, .88, 41.1, 20, 0, 0, .8); lamp(161.4, 1.22, 41.1, Color(1, .68, .36), 1.5, 5.2, true, .3); soft(162.75, 1.5, 42.2, .55, 4.5); soft(167.3, 1.5, 42.2, .35, 3.6); soft(158.2, 1.5, 42.2, .35, 3.6); ray(Vector3(159.7, F2 - .1, 38.6), Vector3(159.5, 0, 38.6), 5, 24, 5, 1.6)
 	# G3: five beds at the walls, one of them for the watch. Food, and the bowls of the others
 	many([["bed_a", 157.15, .02, 26.9, 8], ["bed_b", 158.95, .02, 26.5, 95], ["bed_c", 156.98, .02, 30.55, -4], ["bed_a", 160.7, .02, 26.75, 30, 0, 0, .95], ["bed_c", 160.75, .02, 32.3, 86, 0, 0, .95]])
+	for i in range(get_child_count() - 5, get_child_count()): shade(get_child(i), Vector3(2.3, 2.1, 1.9))
 	var h := put("haunch", 156.95, 2.63, 31.95, 30); shade(h, Vector3(.62, .55, .52), .25); var c := put("carcass", 157.25, .02, 32.55, 12, 0, 0, .9); shade(c, Vector3(.7, .62, .58), .2)
 	many([["brass_b", 159.32, .02, 28.45, 50], ["stew", 159.32, .10, 28.45, 0], ["bowl", 158.2, .02, 29.75, 0], ["bowl", 158.0, .02, 28.1, 70], ["bowl", 159.45, .02, 29.65, 20], ["bones_b", 158.3, .02, 30.45, 20], ["furniture_stack", 161.15, .02, 28.4, 90, 0, 0, .95], ["axe_b", 160.72, .06, 29.0, 30, 90], ["dagger", 160.15, .03, 32.05, 40, 90], ["sack_b", 159.3, .02, 32.6, 5], ["basket", 158.4, .02, 32.7, 30], ["bone_a", 157.6, .03, 32.2, 80], ["rushes", 158.9, .012, 31.2, 20], ["deer_skull", 156.6, 1.42, 29.3, 90, -8]])
 	for i in 7: put("bowl", 159.72 + .005 * sin(i * 3.0), .02 + .036 * i, 28.02 + .006 * cos(i * 5.0), i * 50)
@@ -129,7 +144,7 @@ func goblins() -> void:
 # ------------------------------------------------ G4: the sun points at the shelf
 func mage() -> void:
 	many([["vase_a", 168.75, .02, 31.6, 0, 0, 0, .8], ["jug_a", 168.3, .02, 31.1, 70, 88], ["skull", 168.75, .75, 32.5, 220], ["candle_b", 167.15, .74, 32.6, 20, 0, 0, .8], ["wreck_6", 166.9, .02, 31.6, 30], ["leaves_flat", 165.4, .02, 30.8, 0], ["drift_c", 169.0, .0, 26.0, 180, 0, 0, .9], ["sack_b", 165.6, .10, 27.3, 40, 0, 0, .8], ["net_web_a", 164.5, 3.8, 25.95, 0], ["net_web_b", 169.1, 3.8, 32.9, 180], ["stool", 167.8, .2, 31.55, 40, 80]])
-	soft(167.9, 2.2, 27.4, .55, 5.0, SUNC); lamp(166.4, 1.1, 26.5, SUNC, .75, 3.4, false, 0, 1.2, .5); read(167.9, .8, 32.5, "A desk with a broken back. Every drawer has been pulled, long ago. In the wood, under the ink stains, one word again and again: cold. Cold. Cold.", "Look: E")
+	soft(167.9, 2.2, 27.4, .55, 5.0, SUNC); ray(Vector3(169.35, 2.66, 27.62), Vector3(166.35, 1.0, 25.8), 30, 6.5, 8, 5.0, false, SUNC); soft(166.0, 2.0, 30.4, .35, 4.5); lamp(166.4, 1.1, 26.5, SUNC, .45, 3.4, false, 0, 1.2, .5); read(167.9, .8, 32.5, "A desk with a broken back. Every drawer has been pulled, long ago. In the wood, under the ink stains, one word again and again: cold. Cold. Cold.", "Look: E")
 	near(165.6, .1, 27.4, 1.3, func() -> void: Sfx.at(main, "crab_spider_sig_skitter", Vector3(165.5, .3, 27.2), -12, 1.6, 9))
 	door = pieces("gate_door"); door.position = Vector3(166.25, 0, 25.79); solid_box(Vector3(0, 1.0, -.10), Vector3(1.30, 2.0, .16), door); door_spot = use(166.45, 1.1, 25.8, "One stone is worn smooth: E", open_shelf, 1.9)
 	if main.flags.has("gate_shelf"): spots.erase(door_spot); door.position = Vector3(164.98, 0, 25.70); shelf.call_deferred()
@@ -181,11 +196,12 @@ func common_room() -> void:
 	var t := put("table", 163.4, F2 + .34, 62.6, 24, 0, 90, 1.0, true); shade(t, Vector3(.8, .78, .75), .2)
 	many([["bench", 161.9, F2 + .02, 61.9, 70], ["stool", 164.6, F2 + .2, 61.4, 0, 0, 90], ["bowl", 164.9, F2 + .02, 62.6, 0], ["goblet", 164.3, F2 + .05, 63.6, 0, 90], ["wreck_7", 165.2, F2 + .02, 63.2, 40], ["drift_a", 160.6, F2, 58.68, 0], ["drift_c", 156.5, F2, 58.8, 0], ["leaves_flat", 166.4, F2 + .01, 60.0, 0], ["leaves_flat", 161.6, F2 + .01, 66.0, 80], ["net_web_a", 156.4, RF - .4, 58.7, 0], ["net_web_a", 169.1, RF - .4, 67.1, 180], ["net_web_b", 167.6, F2 + 1.75, 67.1, 180]])
 	# what hangs there was left when nobody came to fetch it
-	for q: Array in [["robe", 162.68, 0.0, .95, Vector3(.8, .75, .7)], ["robe", 164.12, 0.0, .82, Vector3(.55, .62, .6)], ["rag_g", 165.56, 0.0, 1.2, Vector3(.7, .66, .58)], ["robe", 166.04, 0.0, .9, Vector3(.75, .55, .5)]]: shade(put(q[0], q[1], F2 + 1.80, 67.06, 180, 0, 0, q[3]), q[4], .35)
-	var body := put("clothes_a", 168.25, F2 + .015, 66.35, 200); body.name = "dead_woman"; many([["rag_f", 167.2, F2 + .04, 65.6, 40, 88]]); lamp(168.7, F2 + 1.5, 65.6, DAY, .5, 3.5, false, 0, 1.0, .3)
+	for q: Array in [["robe", 162.68, 0.0, .95, Vector3(1.7, 1.55, 1.4)], ["robe", 164.12, 0.0, .82, Vector3(1.3, 1.5, 1.4)], ["rag_g", 165.56, 0.0, 1.2, Vector3(.7, .66, .58)], ["robe", 166.04, 0.0, .9, Vector3(1.8, 1.25, 1.1)]]: shade(put(q[0], q[1], F2 + 1.80, 67.06, 180, 0, 0, q[3]), q[4], .35)
+	var body := put("clothes_a", 168.25, F2 + .015, 66.35, 200); body.name = "dead_woman"; shade(body, Vector3(1.5, 1.4, 1.5)); many([["rag_f", 167.2, F2 + .04, 65.6, 40, 88]]); lamp(168.3, F2 + 1.7, 65.3, Color(1, .95, .86), 1.5, 4.2, false, 0, 1.0, .3)
 	use(168.2, F2 + .2, 66.3, "Look closer: E", woman, 1.9)
 	if main.flags.has("gate_body"): pouch()
-	for q: Array in [[161.2, 63.4], [163.0, 65.1], [165.4, 63.9], [162.4, 60.4]]: scrawl("gate_splat", q[0], F2 + .02, q[1], Vector3.UP, 1.1, 1.1, Color(.62, .60, .54), .7)
+	for q: Array in [[161.9, 63.1], [163.2, 63.4]]: flat("splat", q[0], F2 + .025, q[1], 1.2, Color(.5, .49, .44), q[0] * 70, .02)
+	lamp(161.2, F2 + 2.6, 61.6, DAY, 1.0, 7.0, false, 0, .9, .3); soft(167.4, F2 + 1.9, 62.0, .45, 5.0, SUNC)
 	for i in 3: bird(Vector3(161.6 + i * .8, RF - .66, 63.14 + .02 * i), Color(.030, .024, .022), 1.25, [Vector3(159.5, 7.0, 61.6), Vector3(156.6, 5.8, 60.7), Vector3(153.2, 5.9, 60.7), Vector3(146, 10, 58)], true)
 	near(162.0, F2 + .1, 62.6, 3.2, func() -> void: scare(1, 3)); sound("bats_rustle_far", 162.4, RF - .6, 63.1, -16, 9)
 
@@ -255,7 +271,7 @@ func gallery() -> void:
 
 # ------------------------------------------------ G11
 func wasp_room() -> void:
-	put("barrel", 156.8, F2 + .01, 40.42, 20, 0, 0, 1, true); var bag_ := put("sack_b", 156.82, F2 + .88, 40.42, 80, 0, 0, .52); shade(bag_, Vector3(.55, .36, .24), .1); put("saw", 156.98, F2 + .92, 40.2, 70, 0, 80, .6); soft(156.4, F2 + 1.6, 40.4, .5, 3.2, Color(1, .93, .78))
+	put("barrel", 156.8, F2 + .01, 40.42, 20, 0, 0, 1, true); var bag_ := put("sack_b", 156.82, F2 + .88, 40.42, 80, 0, 0, .52); shade(bag_, Vector3(.55, .36, .24), .1); put("saw", 156.98, F2 + .92, 40.2, 70, 0, 80, .6); soft(156.9, F2 + 1.5, 40.0, .7, 3.6, Color(1, .93, .78))
 	many([["barrel", 168.4, F2 + .01, 38.9, 30], ["wreck_0", 167.6, F2 + .01, 41.1, 100], ["crate", 168.6, F2 + .02, 37.4, 80], ["crate", 167.7, F2 + .02, 38.2, 20], ["wreck_4", 166.9, F2 + .02, 39.6, 50], ["wreck_5", 166.3, F2 + .02, 40.4, 10], ["drift_a", 163.0, F2, 41.62, 180], ["leaves_flat", 158.6, F2 + .01, 37.0, 0], ["leaves_flat", 162.8, F2 + .01, 38.6, 60], ["net_web_a", 169.1, RF - .4, 41.6, 180], ["wreck_3", 159.4, F2 + .02, 41.2, 30], ["rushes", 160.3, F2 + .01, 39.4, 20]])
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(1, 1); mm.mesh = q; mm.instance_count = 46; var r := RandomNumberGenerator.new(); r.seed = 4
 	for i in 46: mm.set_instance_transform(i, Transform3D()); mm.set_instance_custom_data(i, Color(r.randf(), r.randf(), r.randf(), r.randf()))
@@ -269,13 +285,13 @@ func wasp_room() -> void:
 # ------------------------------------------------ G12
 func old_camp() -> void:
 	many([["furniture_stack", 157.3, F2 + .02, 33.2, 20], ["furniture_stack", 157.9, F2 + .02, 32.3, 100, 0, 0, .9], ["furniture_stack", 167.9, F2 + .02, 33.3, 200], ["wreck_1", 164.6, F2 + .02, 30.6, 30], ["axe_a", 160.9, F2 + .40, 32.6, 10, 145], ["stump", 160.95, F2 + .0, 32.7, 0, 0, 0, .55], ["wreck_7", 161.6, F2 + .02, 32.3, 60], ["wreck_5", 160.3, F2 + .02, 33.1, 130], ["bones_b", 160.9, F2 + .02, 29.6, 40], ["leaves_flat", 166.6, F2 + .01, 28.4, 0], ["drift_c", 169.0, F2, 26.0, 180], ["drift_a", 158.6, F2, 25.88, 0], ["net_web_a", 156.4, RF - .4, 25.9, 0], ["net_web_a", 169.1, RF - .4, 34.1, 180]])
-	for q: Array in [[161.4, 31.4, 20], [163.6, 32.4, -30], [162.6, 28.9, 80], [165.2, 33.3, -20]]: scrawl("gate_feet", q[0], F2 + .02, q[1], Vector3.UP, 1.5, .41, Color(.55, .52, .46), .55, 0, q[2])
+	for q: Array in [[161.4, 31.4, 20], [163.6, 32.4, -30], [162.6, 28.9, 80], [165.2, 33.3, -20]]: flat("feet", q[0], F2 + .025, q[1], 1.5, Color(.42, .40, .36, .8), q[2], .03)
 	soft(168.6, F2 + 1.5, 30.0, .4, 4.5, SUNC); soft(156.9, F2 + 1.5, 30.0, .4, 4.5); read(159.9, F2 + .1, 30.4, "Their first fire. Too near the roof, too easy to see from the road. They learned, and moved down.", "Look: E"); read(160.9, F2 + .4, 32.6, "Tables, chairs, a cradle. All cut to the same length.", "Look: E")
 
 # ------------------------------------------------ E1
 func roof() -> void:
-	for q: Array in [[157.6, 40.6, 2.0], [168.9, 45.0, 1.8], [160.4, 63.5, 2.2], [167.0, 55.3, 1.6], [165.6, 28.4, 2.0], [156.5, 31.6, 1.6], [161.8, 49.6, 1.7], [168.6, 61.6, 1.9]]: scrawl("gate_splat", q[0], RF + .02, q[1], Vector3.UP, q[2], q[2], Color(.74, .73, .67), .8, 0, q[1] * 40)
-	scrawl("gate_game", 169.7, RF + .43, 33.1, Vector3.UP, .42, .42, Color(.10, .09, .08), .9, 0, 12); read(169.7, RF + .5, 33.1, "A mill board, scratched into the slab by some guard on a long watch. The pebbles are still on it. White was losing.", "Look: E")
+	for q: Array in [[157.6, 40.6, 2.0], [168.9, 45.0, 1.8], [160.4, 63.5, 2.2], [167.0, 55.3, 1.6], [165.6, 28.4, 2.0], [156.5, 31.6, 1.6], [161.8, 49.6, 1.7], [168.6, 61.6, 1.9]]: flat("splat", q[0], RF + .035, q[1], q[2], Color(.62, .61, .56), q[1] * 40)
+	flat("game", 169.7, RF + .432, 33.1, .44, Color(.05, .045, .04), 12); read(169.7, RF + .5, 33.1, "A mill board, scratched into the slab by some guard on a long watch. The pebbles are still on it. White was losing.", "Look: E")
 	for q: Array in [[.18, .18, 0], [-.18, 0, 0], [0, -.12, 1], [.06, .18, 1], [-.12, .12, 0]]: put("stone_e", 169.7 + q[0], RF + .42, 33.1 + q[1], q[0] * 900, 0, 0, .035 if q[2] == 0 else .04)
 	many([["drift_a", 155.35, RF, 44.0, 90], ["drift_b", 155.35, RF, 52.4, 90], ["leaves_flat", 158.0, RF + .02, 47.0, 0], ["leaves_flat", 164.0, RF + .02, 40.0, 40], ["leaves_flat", 167.0, RF + .02, 58.0, 90], ["weed_0", 155.6, RF, 48.2, 0, 0, 0, .8], ["fern_a", 170.0, RF, 39.9, 0, 0, 0, .9], ["moss_a", 162.8, RF + .01, 47.4, 0, 0, 0, 2.0], ["rag_c", 170.24, RF + 2.35, 46.62, 60, 0, 0, 1.4], ["arrows", 168.8, RF + .02, 42.2, 80], ["bones_b", 166.0, RF + .02, 66.6, 0]])
 	for q: Array in [[154.75, 9.28, 41.6, 80], [154.8, 9.28, 42.0, 100], [154.75, 10.22, 45.0, 60], [170.75, 10.22, 53.0, -70], [154.8, 9.28, 49.0, 90], [170.7, 9.28, 60.4, -100]]:

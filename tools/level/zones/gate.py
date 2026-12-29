@@ -35,7 +35,7 @@ def solids(K):
     # hatch lids: the old openings lay beyond the top step, so the head hit the roof. Opening moved over the stair, rest closed with boards
     K.add('boards',box(159.9,RF-.07,34.6,161.33,RF-.0,36.3)); K.add('boards',box(163.88,RF-.07,56.5,165.3,RF-.0,58.2))
     # what the engine may skip must know the new holes too
-    c=holes(K); g['rotten'].append(box(WEAK[0]-.05,3.6,WEAK[1]-.05,WEAK[2]+.05,4.6,WEAK[3]+.05)); g['GH']=g['GH']-c-K.U(g['rotten'])-K.box(161.6+.3,F2-.5,26.0,163.9,F2+.1,27.2)
+    c=holes(K); g['rotten'].append(box(WEAK[0]-.05,3.6,WEAK[1]-.05,WEAK[2]+.05,4.6,WEAK[3]+.05)); g['GH']=battlements(K,g['GH'])-c-K.U(g['rotten'])-K.box(161.6+.3,F2-.5,26.0,163.9,F2+.1,27.2)
 def holes(K):
     a,b=np.array(SUNHOLE[0]),np.array(SUNHOLE[1]); d=(b-a)/np.linalg.norm(b-a); a=a-d*.35; b=b+d*.5
     sun=K.M.hull_points([(p[0],p[1]+y,p[2]+z) for p in(a,b) for y,z in((-.20,-.17),(-.22,.15),(.17,-.20),(.21,.13),(.03,.23))])
@@ -43,6 +43,17 @@ def holes(K):
     return K.U([sun]+r+[K.box(161.33,RF-1,34.72,164.15,RF+1,36.2),K.box(160.95,RF-1,56.6,163.88,RF+1,58.12),K.box(164.1,RF-.8,34.72,164.95,RF-.355,36.2),K.box(160.2,RF-.8,56.6,161.0,RF-.355,58.12)]
         # scars of two hundred winters
         +[K.rubble_cut(x,y,z,q,930+i) for i,(x,y,z,q) in enumerate(((171.25,6.35,57.3,1.0),(171.3,5.75,33.4,.95),(171.2,5.2,24.0,1.7),(171.3,2.6,69.0,1.5),(171.35,6.6,64.6,.8),(171.2,8.0,40.4,.75),(171.2,8.3,24.2,1.6)))])
+# whole stones are missing from the battlements, in steps. One wide gap in the west opens the view over the canyon
+GAPS=[('w',40.1,3.1,.40),('w',28.6,.9,.9),('w',52.4,.7,.7),('w',63.4,1.0,1.0),('e',25.6,1.0,.7),('e',36.6,.8,1.0),('e',51.6,.6,.8),('e',57.9,1.1,.55),('e',66.2,.8,.9),('s',164.6,1.0,.8),('n',160.2,.8,.9)]
+def battlements(K,m):
+    x0,x1,z0,z1=154.5,171.,24.,69.; b=K.box; q=np.random.default_rng(77)
+    par=b(x0-.3,RF+.02,z0-.3,x1+.3,RF+2.0,z1+.3)-b(x0+.55,RF-1,z0+.55,x1-.55,RF+3,z1-.55); cr=[b(x0-2,RF+1.05,z-.42,x1+2,RF+3,z+.42) for z in np.arange(z0+1.2,z1-.5,2.35)]+[b(x-.42,RF+1.05,z0-2,x+.42,RF+3,z1+2) for x in np.arange(x0+1.6,x1-1,2.35)]
+    G=[]
+    for side,c,h,low in GAPS:
+        y=low; k=0
+        while y<2.1:
+            a,e=c-h-k*q.uniform(.22,.46),c+h+k*q.uniform(.22,.46); t=RF+y; G.append({'w':b(x0-1,t,a,x0+.6,RF+3,e),'e':b(x1-.6,t,a,x1+1,RF+3,e),'s':b(a,t,z1-.6,e,RF+3,z1+1),'n':b(a,t,z0-1,e,RF+3,z0+.6)}[side]); y+=q.uniform(.30,.42); k+=1
+    return m+(par-K.U(cr)-K.U(G))
 _c={}
 def cut(mat,m,k=None):
     if mat not in('gate','beam','boards'): return m
@@ -53,6 +64,7 @@ def cut(mat,m,k=None):
         if b[1]>F2-.2 and b[4]>F2+.5 or b[1]>RF-.5: return m
         return m-K.box(WEAK[0],F2-.5,WEAK[1],WEAK[2],F2+.1,WEAK[3])-K.box(164.2,F2-.2,63.42,167.6,F2+.1,63.63)-K.box(158.3,F2-.2,38.52,161.2,F2+.1,38.70)-K.box(165.0,F2-.2,30.1,167.3,F2+.1,30.27)
     if 'h' not in _c: _c['h']=holes(K)
+    if mat=='gate' and b[4]>RF+1: m=battlements(K,m)
     m=m-_c['h']
     if mat=='gate': m=m-K.U([K.box(156.3,F2-.01,z0,169.2,F2+.0005,z1) for z0,z1 in((25.8,34.2),(34.5,41.7),(51.3,58.3),(58.6,67.2))])   # a film one millimetre thick lay over all boards: it carried stone slabs and closed the holes
     return m-K.box(WEAK[0],F2-.5,WEAK[1],WEAK[2],F2+.1,WEAK[3]) if mat=='beam' else m
@@ -241,6 +253,8 @@ def stones(H):
     col((171.35,.5,17.6),(.45,.45,5.2),math.degrees(math.atan2(4.9,-2.0)),2.4,0,'wood',1)
     for i in range(46): a=r.uniform(0,6.28); q=abs(r.normal(0,.36)); h=.05+.22*math.exp(-(q/.3)**2)*r.uniform(.6,1.1); T.link('iron',(170.3+q*math.cos(a),h,78.9+q*math.sin(a)),(math.cos(a*3),r.normal(0,.3),math.sin(a*3)),r.uniform(0,3),R=.075,r=.013)
     for i in range(6): a=i*1.05; T.chain('iron',(170.3+.15*math.cos(a),.22,78.9+.15*math.sin(a)),(170.3+.75*math.cos(a),.05,78.9+.7*math.sin(a)),-.03)
+    P=T.Pile(154,36,160,45,y=RF)
+    for _ in range(26): s=.08+.34*r.random()**1.6; P.drop('front',155.9+abs(r.normal(0,.55)),40.1+r.normal(0,1.7),(s*1.4,s*.75,s),n=3,rough=.03,chip=2)
     # roof: a mast stump, a loose slab as table for a game
     T.beam('timber',(170.2,RF,46.5),(170.28,RF+2.6,46.62),.16,.16,r=.03,rough=.012,n=5); T.block('front',(169.7,RF+.36,33.1),(.62,.12,.60),yaw=12,n=5,r=.02,chip=2); T.block('front',(169.7,RF+.15,33.1),(.42,.32,.40),yaw=30,n=4); T.block('front',(169.0,RF+.17,33.5),(.42,.34,.38),yaw=50,n=4,r=.03); T.block('front',(169.75,RF+.16,32.2),(.44,.32,.36),yaw=5,n=4,r=.03); col((169.7,RF+.2,33.1),(.6,.42,.6))
     for l in T.G.values():
