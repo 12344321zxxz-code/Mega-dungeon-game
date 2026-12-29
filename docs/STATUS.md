@@ -1,18 +1,25 @@
 # Status (update this at every milestone, so a new session can go on)
 
-## NOW (29 Dec 2026, 09:00): step 9, building the level
-- Steps 1–8 done. Ariel liked 7.g ("much much much better"), asked for more colour and a little more scatter (7.h–7.k), and said: "After that move on to stage 8 and then 9" = **permission to build the level without another stop**.
-- 7.h–7.k done (doc 08), pictures sent (`/home/claude/work/look_final2/`). Step 8 = `docs/09-plan-v3.md`.
-- The real level has the new look: automatic mason, limestone planes, autumn, new sky, picture curve.
-- **Four builders (agents) are dressing the zones** gate, east, west, wild. Their briefs: `/home/claude/work/brief/*.md` (copy in `docs/briefs/`). If a session was cut: look at `git log` and `game/scripts/zones/*.gd`, start a new builder for every zone that is not finished with the same brief + "go on from what is there".
-- After the builders: join, full bake, nav check, robot walk, speed per view, new judges on the real level, fixes, sounds, program for Linux and Mac, CREDITS.md, final docs, pictures to Ariel.
-- NOT pushed: the GitHub repo is public and he has not answered yet.
+## NOW (29 Dec 2026, 20:50): step 9, last round of the builders
+- Steps 1-8 done. Ariel gave permission to go on without another stop: "Continue until finished with ground level". Only the ground level for now.
+- **Public is fine** (his words, 29 Dec 19:53): pushing to branch `plan` is allowed. Never push to `main` without his word. No PDF, map pictures or copied book text in the repo.
+- **A demo is out**: branches `demo-linux`, `demo-mac` (one commit each, 95 MB parts, `start.sh` joins them, `update.sh` gets small fixes). Publish: export both programs, pack `builds/Stonehell-Linux.tar.xz`, `builds/Stonehell-Mac.zip`, then `tools/publish_demo.sh`. Small fix: `tools/publish_patch.sh` (not used yet, test it the first time). Releases are not allowed for this session type.
+- **Before any demo: `python3 tools/mouse_test.py out.png builds/linux/Stonehell.x86_64`.** The first demo had no camera and no sword because the dot in the middle of the screen caught the mouse. Robot tests do not see such faults.
+- Four builders (agents) finish the zones gate, east, west, wild. Briefs: `docs/briefs/` (common.md, "UPDATE 20:15"). Final pictures: `/home/claude/work/final/<zone>/`.
+- After them: join, terrain/mason/bake/scatter/pack if shared files changed, navbake, `walk_all`, cost per view, new judges against the step-7 pictures, sounds, mouse test, new demo, docs, pictures to Ariel.
+- He should send the numbers of the speed test (F9). Real speed, feel, sound and Mac are not tested here.
+- Growth plan: programs live only on the demo branches; each new dungeon level gets its own data pack so that players load only what is new.
+
+### This machine
+- No graphics card, 8 GB. The whole level needs swap: `fallocate -l 6G /home/claude/swap; chmod 600 /home/claude/swap; mkswap /home/claude/swap; swapon /home/claude/swap` (swapon again after a restart). The memory goes to about 1,200 shader programs that a real graphics card keeps for itself.
+- Cliffs: `tools/level/contours.py` holds the height lines of both maps, `check_terrain.py` compares (about +1 m off in the middle).
 
 ### Rebuild everything from scratch
 ```
 python3 tools/fetch.py; python3 tools/prep_models.py; tools/import.sh      # free assets (not in git)
 cd tools/level; SAVE=1 python3 terrain.py; cp /tmp/V.npy /home/claude/work/V.npy; python3 build.py; python3 mason.py; MAPS=/home/claude/work/maps python3 bake.py; python3 scatter.py; cd ../..
-for z in gate east west; do tools/pack.sh $z; done
+for z in gate east west wild; do tools/pack.sh $z; done
+python3 tools/props/wild_make.py; tools/import.sh   # water follows the rock
 tools/run.sh build_steps/navbake.tscn      # walkable map
 tools/tour.sh outdir                       # 20 pictures from tests/tour.json
 ```
@@ -23,7 +30,6 @@ Look test (approved rooms): `tools/look_all.sh outdir`.
 - Pipeline: `tools/fetch.py` (free scans) → `tools/level/terrain.py` (rock) → `tools/level/build.py` (buildings) → `tools/level/bake.py` (light) → Godot project in `game/`.
 - Pictures: `tools/shoot.sh shots.json outdir WxH` (`FAST=1` for quick ones).
 - Tools live outside the repo: Godot 4.8 in `/home/claude/tools/godot`, map images in `/home/claude/work/maps`, old repos in `/home/claude/12344321zxxz-code`.
-- Not pushed: the GitHub repo is public. Wait for Ariel's word.
 
 
 ## 28 Dec 2026, 23:50: order given by Ariel for the look
