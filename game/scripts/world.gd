@@ -57,7 +57,7 @@ func meshes(file: String, mats: Callable, near := 0.0, far_ := 0.0, solid := tru
 		if near > 0.0: mi.layers = 4 # shadows for lantern and fires only
 		if far_ > 0.0: # the coarse rock throws the sun's shadows for both versions
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := MeshInstance3D.new(); sm.mesh = mi.mesh; sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; sm.layers = 2; sm.name = "rockshadow" + str(get_child_count()); add_child(sm)
-		if not solid: continue
+		if not solid or OS.has_environment("NOCOL"): continue
 		var f := PackedVector3Array(); f.resize(ni)
 		for i in ni: f[i] = v[fl[i]]
 		var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = sh; sb.add_child(cs); sb.set_meta("mat", m.get("mat", "rock")); mi.add_child(sb)
@@ -147,6 +147,7 @@ func slate(_m := "") -> Material:
 func stones() -> void:
 	for fn: String in ["stones", "stones_gate", "stones_east", "stones_west", "stones_wild"]:
 		if not ResourceLoader.exists(L + fn + ".scn"): continue
+		if OS.has_environment("ZONE") and not OS.has_environment("ALLSTONES") and fn != "stones" and not OS.get_environment("ZONE").contains(fn.trim_prefix("stones_")): continue # quick test pictures of one zone
 		var n: Node3D = (load(L + fn + ".scn") as PackedScene).instantiate(); add_child(n)
 		for mi: MeshInstance3D in n.get_children(): mi.material_override = mat_of(mi.get_meta("mat")); mi.layers = 1; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mi.get_meta("mat") in ["iron"] or (mi.get_meta("mat") in ["wood", "timber"] and L.contains("look")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func spot(p: Vector3, to: Vector3, col: Color, e: float, ang: float, reach: float, fog: float) -> SpotLight3D:
