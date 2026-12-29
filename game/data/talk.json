@@ -17,5 +17,27 @@
  "trade":{"say":"Secret! Yes! But great one promises: takes the own rubbish home. Torches also. Promise?","opt":[["I promise.","hint"],["No.","no"]]},
  "no":{"say":"Honest! Most tall ones say yes and then drop an apple.","opt":[["Goodbye.","end"]]},
  "hint":{"say":"Behind the pines, the old robbers' house. In the room with the big chair one piece of wall is a door. A bad door! Not ours. And the big table has a hollow foot. We dust it. We never look. You did not hear it from Skrit.","opt":[["Thank you, Skrit.","end"]],"set":"west_hint"}
+},
+"gate_cook":{
+ "name":"Goblin at the pot",
+ "start":{"say":"Deer. Four days. Better on day five. You want?","opt":[["No. Thank you.","no"],["Whose bowls are those?","bowls"],["(Leave him to his pot.)","end"]]},
+ "no":{"say":"Good. It was not a real question.","opt":[["Whose bowls are those?","bowls"],["Goodbye.","end"]]},
+ "bowls":{"say":"I cook for twenty-three. Then I remember. So I wash them, and next day I bring them again.","opt":[["What happened to the others?","others"],["Goodbye.","end"]]},
+ "others":{"say":"Down. First stairs, then left. The ones with straight backs and good iron. We were loud and they were not.","opt":[["Will you go back?","back"],["Goodbye.","end"]],"set":"heard_hobgoblins"},
+ "back":{"say":"Two say yes. Two say no. I say: eat first.","opt":[["Goodbye.","end"]]}
+},
+"gate_young":{
+ "name":"Young goblin",
+ "start":{"say":"I am not afraid of you. I stand by the door because I like the door.","opt":[["Are you on watch?","watch"],["Is there anything of worth in this house?","worth"],["Goodbye.","end"]]},
+ "watch":{"say":"Always one of us sleeps here, with one foot out. That time nobody had the foot out.","opt":[["Is there anything of worth in this house?","worth"],["Goodbye.","end"]]},
+ "worth":{"say":"Upstairs, wine. With wasps. We counted: wine one, wasps many. And the floor on the other side is a liar.","opt":[["A liar?","floor"],["Goodbye.","end"]]},
+ "floor":{"say":"It says it is a floor.","opt":[["Goodbye.","end"]],"set":"heard_floor"}
+},
+"gate_old":{
+ "name":"Old goblin",
+ "start":{"say":"You came through the front. The ones who come through the front read the wall and laugh. The ones who come out do not read it.","opt":[["What is on the wall?","wall"],["Who lived here before you?","before"],["Goodbye.","end"]]},
+ "wall":{"say":"Names. We put hands, we have no names on walls. Forty hands. Then I washed mine and put five.","opt":[["I am sorry.","sorry"],["Goodbye.","end"]]},
+ "sorry":{"say":"Tall ones say that when they step on something.","opt":[["Who lived here before you?","before"],["Goodbye.","end"]]},
+ "before":{"say":"One who was always cold. He kept a small room and talked to the north wall. In the morning the sun shows you where. We did not look. We are goblins, not fools.","opt":[["Goodbye.","end"]],"set":"heard_shelf"}
 }
 }
