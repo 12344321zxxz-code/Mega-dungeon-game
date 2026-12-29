@@ -102,7 +102,8 @@ def main():
     for k,(q,kind,h,v,y) in ROOMS.items(): carve_box(q[0]-m,q[1]-m,q[2]+m,q[3]+m,y-m,y+h+v+m)
     a=np.pi/4; cx,cz=W10['c']; carve_box(cx-W10['hw']-m,cz-W10['hl']-m,cx+W10['hw']+m,cz+W10['hl']+m,-m,W10['h']+m,a,cx,cz)
     for p,q in (W10_IN,W10_OUT):
-        mx,mz=(p[0]+q[0])/2,(p[1]+q[1])/2; L=np.hypot(q[0]-p[0],q[1]-p[1])/2+1.2; an=np.arctan2(q[1]-p[1],q[0]-p[0]); carve_box(mx-L,mz-1.5-m,mx+L,mz+1.5+m,-m,2.7+m,an,mx,mz)
+        mx,mz=(p[0]+q[0])/2,(p[1]+q[1])/2; L=np.hypot(q[0]-p[0],q[1]-p[1])/2+(3.2 if p==W10_IN[0] else 1.2); an=np.arctan2(q[1]-p[1],q[0]-p[0]); carve_box(mx-L,mz-1.5-m,mx+L,mz+1.5+m,-m,2.7+m,an,mx,mz)
+    carve_box(5.4,19.9,9.6,24.1,-7.5,.5)   # the pit in W16
     carve_box(9.0,42.0,15.0,48.0,-8,1)   # the shaft of the spiral stair
     print('carved',round(time.time()-t0)); np.save('/tmp/V.npy',V.astype(np.float16)) if os.environ.get('SAVE') else None
     # ---------- mesh by chunks, near (0.4 m) and far (0.8 m); plus a blocker sunk 1 m into the rock, which tells the engine what is hidden

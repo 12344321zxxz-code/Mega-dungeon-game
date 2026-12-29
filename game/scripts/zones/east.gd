@@ -60,7 +60,7 @@ func rooms_north() -> void:
 	many([["drift_b", 137.6, .0, 14.5, -120], ["drift_a", 131.2, .0, 9.35, 0], ["drift_c", 129.4, .0, 14.6, 90], ["leaves_flat", 133.5, .015, 16.8, 20], ["leaves_flat", 134.7, .015, 13.9, 130], ["leaves_flat", 131.0, .015, 12.6, 240], ["branch_b", 137.1, .01, 12.9, 30], ["bark_a", 130.2, .02, 13.8, 70], ["torch_dead", 129.6, .03, 11.9, 80], ["dry_1", 137.5, 0, 9.6], ["dry_0", 137.2, 0, 9.9, 90]])
 	sc("east_nothing", 129.05, 1.62, 13.2, Vector3.RIGHT, 1.30, .56, Color(.05, .047, .042), .9)
 	beam(Vector3(133.7, 2.3, 18.3), Vector3(133.3, .0, 11.6), Color(.74, .84, 1), 2.0, 27, 11, 1.2)
-	flame_chalk.append(leaf_on_wall(sc("east_flame", 129.05, 1.58, 10.95, Vector3.RIGHT, 2.35, .81, Color(1, .42, .14), .0, .001), .7))
+	flame_chalk.append(leaf_on_wall(sc("east_verse_flame", 129.05, 1.58, 10.95, Vector3.RIGHT, 2.35, .81, Color(1, .42, .14), .0, .001), .7))
 	read(129.2, 1.6, 13.2, "Charcoal, block letters: \"Nothing here. We looked twice, with two lanterns.\"")
 	var fc := read(129.2, 1.6, 10.9, "", "Read: E", 3.2); fc.erase("text"); fc.hint = ""; fc.call = read_flame.bind(fc); set_meta("fc", fc)
 	sound("wind_tunnel_far", 133.5, 1.5, 17.0, -14, 12)
@@ -124,9 +124,9 @@ func ruins() -> void:
 func shrine() -> void:
 	var k := put("east_knight", 102.0, .43, 25.92, 0, 0, 0, 1.35, true, 0.0)
 	for i in k.mesh.get_surface_count(): var s: ShaderMaterial = k.mesh.surface_get_material(i); s.set_shader_parameter("tint", Vector3(.98, .97, .95)); s.set_shader_parameter("dust", .12); s.set_shader_parameter("moss", .0)
-	var mo := leaf_on_wall(sc("east_mosaic", 101.2, .06, 30.2, UP, 4.6, 4.6, Color(1.0, .98, .94), .96), .35); mo.normal_fade = .7
+	var mo := leaf_on_wall(sc("east_mosaic_tally", 101.2, .06, 30.2, UP, 4.6, 4.6, Color(1.0, .98, .94), .96), .35); mo.normal_fade = .7
 	mo.sorting_offset = 1
-	for i in 6: var fd := leaf_on_wall(sc("east_field", 96.75 + 5.5 * (i % 3), .06, 27.65 + 5.5 * (i / 3), UP, 5.5, 5.5, Color(.97, .96, .92), .92, 0.0, [0, 90, 180, 270, 180, 0][i]), .35); fd.normal_fade = .7
+	for i in 6: var fd := leaf_on_wall(sc("east_field_tally", 96.75 + 5.5 * (i % 3), .06, 27.65 + 5.5 * (i / 3), UP, 5.5, 5.5, Color(.97, .96, .92), .92, 0.0, [0, 90, 180, 270, 180, 0][i]), .35); fd.normal_fade = .7
 	# leaves and moss lie on it, in the corners and where the roof is open
 	many([["drift_a", 95.2, .04, 24.95, 10, 0, 0, 1.2], ["drift_c", 94.3, .04, 34.6, 90, 0, 0, 1.2], ["drift_b", 98.2, .04, 24.98, 0, 0, 0, 1.1], ["drift_b", 106.4, .04, 25.0, 0, 0, 0, 1.2], ["drift_c", 109.6, .04, 25.1, -90], ["leaves_flat", 104.6, .05, 28.4, 0], ["leaves_flat", 99.0, .05, 32.6, 70], ["leaves_flat", 96.6, .05, 29.0, 200], ["leaves_flat", 103.6, .05, 33.6, 130], ["leaves_flat", 100.4, .05, 36.6, 30], ["moss_a", 99.6, .05, 28.9, 0, 0, 0, 1.6], ["moss_a", 99.9, .05, 29.15, 70, 0, 0, 1.1], ["moss_a", 103.1, .05, 31.4, 20, 0, 0, 1.4], ["fern_a", 109.5, .04, 28.2, 0, 0, 0, 1.2], ["fern_b", 109.2, .04, 27.6, 80], ["fern_a", 105.7, .04, 34.6, 120], ["fl_blue", 104.6, .03, 27.1, 0, 0, 0, 1.15], ["fl_blue", 104.95, .03, 27.4, 100], ["fl_dande", 98.4, .04, 27.4, 40, 0, 0, 1.1], ["fl_yellow", 106.9, .03, 30.6, 0, 0, 0, 1.2], ["roots_a", 94.6, .03, 31.6, 80]])
 	for q: Array in [[97.4, 30.6], [98.6, 29.7], [103.9, 29.6], [101.6, 33.4], [96.0, 33.0], [105.4, 31.6]]: put("grass_%d" % (int(q[0] * 10) % 4), q[0], .04, q[1], q[0] * 77, 0, 0, 1.5)
@@ -168,8 +168,8 @@ func cold_rooms() -> void:
 	# E12: the stone
 	var y := 1.0
 	for i in 6: # writing on the dome, all the way round
-		var a := i * TAU / 6 + .2; var d := Vector3(cos(a), .55, sin(a)).normalized(); var s := sc("east_signs", 148.6 + cos(a) * 1.0, 1.05, 87.0 + sin(a) * 1.0, d, 1.30, .56, Color(.42, .60, 1), .35, .5); s.size.y = .9; s.normal_fade = .15; signs.append(s); signs_e.append(.5)
-	for i in 8: var a := deg_to_rad(22.5 + 45 * i); if absf(angle_difference(a, deg_to_rad(67.5))) > .3: var s := sc("east_signs", 148.6 + cos(a) * 1.21, .38, 87.0 + sin(a) * 1.21, Vector3(cos(a), 0, sin(a)), .92, .30, Color(.42, .60, 1), .30, .35); signs.append(s); signs_e.append(.35)
+		var a := i * TAU / 6 + .2; var d := Vector3(cos(a), .55, sin(a)).normalized(); var s := sc("east_verse_signs", 148.6 + cos(a) * 1.0, 1.05, 87.0 + sin(a) * 1.0, d, 1.30, .56, Color(.42, .60, 1), .35, .5); s.size.y = .9; s.normal_fade = .15; signs.append(s); signs_e.append(.5)
+	for i in 8: var a := deg_to_rad(22.5 + 45 * i); if absf(angle_difference(a, deg_to_rad(67.5))) > .3: var s := sc("east_verse_signs", 148.6 + cos(a) * 1.21, .38, 87.0 + sin(a) * 1.21, Vector3(cos(a), 0, sin(a)), .92, .30, Color(.42, .60, 1), .30, .35); signs.append(s); signs_e.append(.35)
 	ceno = lamp(148.6, 2.2, 87.0, Color(.30, .45, 1), .55, 5.5, false, .06); sound("heartbeat_loop", 148.6, 1.0, 87.0, -20, 9)
 	read(148.6 - 1.0, 1.25, 86.4, "The stone is colder than the room. The signs are not cut; the stone has grown around them. You cannot read them, but you keep starting to dream of a far coast, and of something on it that is asleep.", "Touch: E", 2.3)
 	use(148.6 + .383 * 1.5, .5, 87.0 + .924 * 1.5, "Reach inside: E", reach_in, 2.2); read(147.6, 1.5, 84.2, "People in hoods, all walking the same way. Someone has taken a hammer to every face.", "Look: E", 2.0); read(152.8, 1.5, 87.0, "Under the hills an eye, closed. The hammer has not touched this one.", "Look: E", 2.2)

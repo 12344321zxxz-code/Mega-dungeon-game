@@ -5,16 +5,50 @@ const DUST := Color(.60, .58, .52); const CHALK := Color(.66, .64, .58); const C
 var breath: Array = []; var bugs: MultiMeshInstance3D; var bug := []; var sack: Node3D; var sack_t := -1.0; var door: Node3D; var secret: Node3D; var strip: MeshInstance3D; var ring_: MeshInstance3D; var falls := 0; var passed := false; var eclipse: Array = []
 static func l10(a: float, b: float) -> Vector2: return Vector2(33.9183 + (a - b) * S2, 16.6266 + (a + b) * S2)
 func build() -> void:
-	own_looks(); clear_plants(); arch(); hall(); below(); w10(); w11(); quarters(); w14(); w15(); w16(); w17()
+	own_looks(); unrock(); hide_behind_walls(); clear_plants(); arch(); hall(); below(); w10(); w11(); quarters(); w14(); w15(); w16(); w17()
 
 # ------------------------------------------------------------------ tools of this zone
 func own_looks() -> void:
+	var own := {}; for q: Array in [["earth", Vector3(.225, .195, .155), Vector3(.235, .20, .155), Vector3(.17, .15, .125)], ["wood", Vector3(.30, .30, .295), Vector3(.28, .265, .245), Vector3(.20, .20, .20)], ["timber", Vector3(.27, .27, .27), Vector3(.26, .25, .235), Vector3(.21, .21, .21)]]:
+		var s := (world.mat_of(q[0]) as ShaderMaterial).duplicate() as ShaderMaterial; own[q[0]] = s
+		for i in 3: s.set_shader_parameter("tone_" + "abc"[i], q[i + 1])
+	(own.earth as ShaderMaterial).set_shader_parameter("damp", .55)
 	for n in world.get_children():
+		if n is MeshInstance3D and (str(n.name).begins_with("built_base") or str(n.name).begins_with("built_prison")) and n.get_aabb().position.x < 70: # calmer earth and mortar than elsewhere
+			var k := "base" if str(n.name).begins_with("built_base") else "prison"
+			if not own.has(k): var s2 := (world.kit_mat(k) as ShaderMaterial).duplicate() as ShaderMaterial; s2.set_shader_parameter("floor_tint", Vector3(.17, .155, .135)); s2.set_shader_parameter("wall_tint", Vector3(.30, .28, .245)); own[k] = s2
+			n.material_override = own[k]
 		if not str(n.scene_file_path).ends_with("stones_west.scn"): continue
 		for mi: MeshInstance3D in n.get_children():
 			match str(mi.get_meta("mat")):
 				"gin": mi.material_override = paint()
 				"shrine": mi.material_override = tiles()
+				"earth", "wood", "timber": mi.material_override = own[str(mi.get_meta("mat"))]
+## rock that was not carved away: the pit of W16 and the way into W10. Does nothing once terrain.py is right
+func unrock() -> void:
+	var bad := func(p: Vector3) -> bool: var a := (p.x - 33.9183 + p.z - 16.6266) * S2; var b := (p.z - 16.6266 - p.x + 33.9183) * S2; return (p.x > 5.5 and p.x < 9.5 and p.z > 20.0 and p.z < 24.0 and p.y > -7.6 and p.y < .1) or (a > 4.2 and a < 9.7 and b > -1.25 and b < 1.75 and p.y > .0 and p.y < 2.85)
+	for n in world.get_children():
+		if not n is MeshInstance3D or not (str(n.name).begins_with("terrain") or str(n.name).begins_with("rockshadow")): continue
+		var bb: AABB = n.mesh.get_aabb(); if not bb.intersects(AABB(Vector3(5.5, -7, 20), Vector3(4, 7, 4))) and not bb.intersects(AABB(Vector3(35, 0, 18), Vector3(9, 3, 9))): continue
+		var a: Array = n.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[0]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var out := PackedInt32Array(); var flag := PackedByteArray(); flag.resize(v.size()); var hit := 0
+		for i in v.size(): if bad.call(v[i]): flag[i] = 1; hit += 1
+		if hit == 0: continue
+		for i in range(0, ix.size(), 3): if flag[ix[i]] + flag[ix[i + 1]] + flag[ix[i + 2]] == 0: out.append_array([ix[i], ix[i + 1], ix[i + 2]])
+		a[Mesh.ARRAY_INDEX] = out; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); n.mesh = m
+		for c: CollisionShape3D in n.find_children("*", "CollisionShape3D", true, false):
+			var f := PackedVector3Array(); f.resize(out.size())
+			for i in out.size(): f[i] = v[out[i]]
+			var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); c.shape = sh
+## the walls of hall and base hide what lies behind them
+func hide_behind_walls() -> void:
+	var v := PackedVector3Array(); var ix := PackedInt32Array()
+	for n in world.get_children():
+		if not n is MeshInstance3D or not (str(n.name).begins_with("built_base") or str(n.name).begins_with("built_prison")) or n.get_aabb().position.x > 70: continue
+		var a: Array = n.mesh.surface_get_arrays(0); var k := v.size(); var p: PackedVector3Array = a[0]; v.append_array(p); var q: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in range(0, q.size(), 3):
+			var e := (p[q[i + 1]] - p[q[i]]).cross(p[q[i + 2]] - p[q[i]]).length(); if e > .5: ix.append_array([q[i] + k, q[i + 1] + k, q[i + 2] + k])
+	if ix.is_empty(): return
+	var oc := ArrayOccluder3D.new(); oc.set_arrays(v, ix); var o := OccluderInstance3D.new(); o.occluder = oc; add_child(o)
 func tex_into(s: ShaderMaterial, a: String, b: String) -> void:
 	for i in 2: s.set_shader_parameter("ab"[i] + "_d", world.tex([a, b][i], "diff")); s.set_shader_parameter("ab"[i] + "_n", world.tex([a, b][i], "nor"))
 	s.set_shader_parameter("grime_d", world.tex("worn_mossy_plasterwall", "diff")); s.set_shader_parameter("noise_t", World.make_noise())
@@ -50,7 +84,7 @@ func bright(x: float, y: float, z: float, sx: float, sz: float, col: Color, yaw 
 func rag(k: int, x: float, y: float, z: float, yaw: float, sc := .8, gray := .38) -> MeshInstance3D: var m := put("rag_" + "abcdefgh"[k], x, y, z, yaw, 0, 0, sc, false, 45); shade(m, Vector3(.82, .80, .76), gray, .3); return m
 ## the old plant list still has a few weeds under the floor of these rooms
 func clear_plants() -> void:
-	var R: Array[Rect2] = [Rect2(2.5, 2.5, 28, 25), Rect2(29, 2.5, 31.5, 7), Rect2(38.5, 5, 7, 7.5), Rect2(44.5, 8, 16, 13.5), Rect2(5.5, 38.5, 21, 13)]
+	var R: Array[Rect2] = [Rect2(2.5, 2.5, 28, 25), Rect2(29, 2.5, 31.5, 7), Rect2(38.5, 5, 7, 7.5), Rect2(44.5, 8, 16, 13.5), Rect2(5.5, 38.5, 21, 13), Rect2(27, 43, 4.6, 4.2), Rect2(31.2, 46.2, 2.2, 2.4)]
 	var inside := func(p: Vector3) -> bool:
 		if p.y > 3.2 or p.y < -9: return false
 		for r in R: if r.has_point(Vector2(p.x, p.z)): return true
@@ -95,7 +129,7 @@ static func arch_hole() -> Texture2D:
 		var x := (i % 256 - 128) / 128.0; var y := (128 - i / 256) / 128.0; var e := absf(x) - .46 if y < .15 else sqrt(x * x + (y - .15) * (y - .15) * 1.3) - .46; e = maxf(e, -.86 - y); var k := 1.0 - smoothstep(-.10, .13, e); im.set_pixel(i % 256, i / 256, Color(k, k, k))
 	arch_ = ImageTexture.create_from_image(im); return arch_
 func hall() -> void:
-	var s := beam(Vector3(27.3, 4.0, 45.3), Vector3(14.6, .0, 44.8), Color(.70, .84, 1.0), 9.5, 19, 24, 1.6); s.light_projector = arch_hole(); s.spot_attenuation = .35
+	var s := beam(Vector3(27.3, 4.0, 45.3), Vector3(14.6, .0, 44.8), Color(.86, .92, 1.0), 4.6, 19, 24, .9); s.light_projector = arch_hole(); s.spot_attenuation = .35
 	# the people who broke the prison open wrote it so large that nobody could miss it
 	mark("free", 6.05, 4.15, 45.0, Vector3.RIGHT, 6.0, WHITE, .72); mark("didnt", 6.05, 2.62, 47.3, Vector3.RIGHT, 1.05, COAL, .9)
 	read(6.3, 2.2, 45.0, "Whitewash, letters as high as a child: YOU ARE FREE. COME UP.\nUnder it in charcoal, by another hand: they did not.", "Read: E", 3.0)
@@ -112,7 +146,7 @@ func hall() -> void:
 # the stair, the grille, and what shines through it
 func below() -> void:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 1.6; cy.height = .10; c.shape = cy; b.add_child(c); b.position = Vector3(12, -6.04, 45); b.set_meta("mat", "iron"); add_child(b)
-	eclipse = [lamp(12.7, -12.6, 45.9, Color(1, .46, .17), 7.0, 11, true, .5, 1.1, 2.5)]; mist(12, -11.5, 45, 3.3, 8, 3.3, .16, Color(1, .82, .62)); mist(12, -3.5, 45, 3.3, 7, 3.3, .035, Color(.95, .85, .75))
+	eclipse = [lamp(12.7, -12.6, 45.9, Color(1, .58, .29), 5.0, 11, true, .5, 1.1, 2.0)]; mist(12, -11.5, 45, 3.3, 8, 3.3, .16, Color(1, .82, .62)); mist(12, -3.5, 45, 3.3, 7, 3.3, .035, Color(.95, .85, .75))
 	var bo := put("board_a", 13.28, -4.72, 44.12, -56, -6, 3, 1.0); shade(bo, Vector3(1.1, 1.0, .85)); mark("shut", 13.25, -4.72, 44.14, Vector3(-.829, .10, .559), .80, KOB, .95)
 	read(13.1, -4.7, 44.25, "A board, tied to the wall with very good knots:\nSTAIR SHUT FOR MENDING. COME BACK OTHER YEAR.", "Read: E", 2.4)
 	use(12.75, -5.95, 44.5, "Try the hatch: E", func() -> void: Sfx.at(self, "chain_rattle", Vector3(12.6, -5.9, 44.3), 0); say("Chain, new lock, and somebody oiled it. The way down is not open yet.\nWarm air comes up through the bars. It smells of bread and iron."), 2.3)
@@ -123,7 +157,7 @@ func pass_by() -> void:
 	passed = true; Sfx.at(self, "battle_far", Vector3(12, -14, 45), -2, .8, 40); var l: OmniLight3D = eclipse[0]; var e0: Array = []
 	for f: Array in flicker: if f[0] == l: e0 = f
 	var tw := create_tween(); tw.tween_interval(3.5); tw.tween_callback(func() -> void: Sfx.at(self, "ghoul_monk_sig_pray", Vector3(12, -15, 45), 0, .72, 40))
-	if e0.size() > 1: tw.tween_method(func(v: float) -> void: e0[1] = v, 7.0, .25, 1.1); tw.tween_interval(1.6); tw.tween_method(func(v: float) -> void: e0[1] = v, .25, 7.0, 1.6)
+	if e0.size() > 1: tw.tween_method(func(v: float) -> void: e0[1] = v, 5.0, .25, 1.1); tw.tween_interval(1.6); tw.tween_method(func(v: float) -> void: e0[1] = v, .25, 5.0, 1.6)
 	tw.tween_callback(func() -> void: say("Far down, something walked past the light. It took a long time."))
 
 # ------------------------------------------------------------------ the hidden base
@@ -144,13 +178,14 @@ func w11() -> void:
 	for q: Array in [["torch_dead", 40.3, .03, 7.0, 70], ["torch_dead", 40.7, .03, 7.3, 20], ["torch_dead", 40.1, .03, 7.5, 140], ["spikes", 39.7, .02, 9.1, 40], ["bone_b", 42.2, .02, 11.4, 10], ["bowl", 44.4, .02, 7.0], ["torch_dead", 36.0, .03, 3.7, 15], ["leaves_flat", 40.6, .02, 10.7, 30], ["sack_b", 44.4, .0, 11.4, 200], ["torch_dead", 49.6, .03, 8.6, 5], ["net_web_a", 39.06, 2.70, 6.08, 0, 0, 0, 1.2], ["net_web_a", 45.06, 2.62, 6.08, 0, 0, 0, 1.2]]: callv("put", q)
 	mark("arrow", 41.0, 1.45, 3.05, Vector3.BACK, .95, CHALK, .75); sound("rat_scratch_far", 43, .3, 10.3, -16, 7)
 ## daylight from a shaft in the ceiling
-func well(x: float, z: float, h: float, to: Vector3, e: float, ang: float, fog := 2.2) -> void: bright(x, h + .44, z, .68, .68, Color(1.5, 1.75, 2.0)); beam(Vector3(x, h - .05, z), to, Color(.74, .86, 1.0), e, ang, 9, fog)
+func well(x: float, z: float, h: float, to: Vector3, e: float, ang: float, fog := 2.2) -> void: bright(x, h + .44, z, .68, .68, Color(1.5, 1.75, 2.0)); beam(Vector3(x, h - .05, z), to, Color(.84, .92, 1.0), e, ang, 9, fog)
 func quarters() -> void:
 	# W12: six slept here. A place in the wall for each, with a name; four names are crossed out
 	for i in 6: mark(["n_marla", "n_oswin", "n_bigpell", "n_littlepell", "n_quill", "n_dunmore"][i], 59.92, [2.16, 2.16, 2.16, 2.16, 1.16, 1.16][i], [8.25, 6.7, 5.3, 3.75, 8.25, 6.7][i], Vector3.LEFT, .46, Color(.40, .34, .22) if i > 3 else Color(.46, .33, .12), .95)
 	for q: Array in [["bowl", 60.2, .46, 5.2], ["bedroll_a", 60.2, 1.46, 3.75, 90], ["skull", 60.2, 1.46, 6.7, -90], ["jug_b", 60.2, .46, 8.35, 10], ["trinkets", 59.90, 1.95, 5.62, -90, 0, 0, .6], ["dagger", 60.15, .47, 3.8, 90, 90], ["stool", 56.4, .20, 7.7, 30, 84], ["bowl", 55.5, .02, 7.15], ["jug_a", 56.8, .06, 6.2, 60, 88], ["apple", 60.2, 1.46, 8.2], ["net_web_a", 54.06, 2.74, 3.06, 0, 0, 0, 1.3], ["net_web_b", 60.2, 2.0, 5.3, 180], ["sack_b", 58.9, .0, 3.55, 170], ["rushes", 57.6, .01, 4.4, 20]]: callv("put", q)
 	put("table", 55.9, -.17, 6.75, 8, 0, 14, 1.0, true); hammock(Vector3(55.0, 1.53, 5.0), Vector3(57.3, .20, 6.7))
 	read(59.6, 1.5, 7.0, "Six places in the wall and a name over each. Oswin, Big Pell, Little Pell, Dunmore: crossed out, in the same green paint, with the same brush. Marla and Quill are not.", "Look: E", 2.4)
+	well(55.2, 3.8, 3.0, Vector3(56.0, 0, 5.4), 6.5, 15)
 	# W13: rushes, a fallen bed, and the ones who live here now
 	well(58.1, 13.4, 3.0, Vector3(57.3, 0, 14.2), 7.0, 17)
 	for q: Array in [["rushes", 56.4, .012, 14.6, 10, 0, 0, 1.1], ["rushes", 57.8, .016, 15.4, 130, 0, 0, 1.0], ["rushes", 55.6, .014, 13.4, 70, 0, 0, .9], ["pot_a", 60.2, 1.16, 14.4, 30], ["bone_b", 60.2, 1.17, 12.75, 90], ["sack_b", 56.9, .28, 16.9, 20, 8], ["jug_b", 60.2, 1.16, 17.3, 80], ["net_web_a", 54.06, 2.74, 12.06, 0, 0, 0, 1.3], ["bucket", 55.0, .16, 17.5, 40, 90], ["bowl", 58.6, .03, 14.2]]: callv("put", q)
@@ -212,8 +247,6 @@ func w14() -> void:
 	mark("face", 45.05, 1.45, 17.9, Vector3.RIGHT, 1.7, CHALK, .85); read(45.3, 1.5, 17.9, "A laughing face with ears. HA HA. ONLY SAND. BIG BABY.", "Read: E", 2.8)
 	for q: Array in [["mallet", 45.7, .02, 20.2, 30], ["saw", 46.0, .09, 20.5, 60, 0, 90], ["apple", 46.2, .02, 19.9]]: callv("put", q)
 	var u := {}; u = use(50.9, 1.2, 16.6, "Open: E", func() -> void: spots.erase(u); open_door(), 2.3)
-	well_less(47.0, 2.1, 19.6)
-func well_less(x: float, y: float, z: float) -> void: lamp(x, y, z, Color(.62, .72, .86), .10, 5.0)
 func open_door() -> void:
 	Sfx.at(self, "door_open_creak", Vector3(50.7, 1.2, 16.4), -6, 1.25); var tw := create_tween(); tw.tween_property(door, "rotation_degrees:y", -104.0, .55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); tw.parallel().tween_callback(func() -> void: sack_t = 0.0).set_delay(.28)
 	tw.tween_callback(func() -> void: Sfx.at(self, "impact_wood", Vector3(50, 1.2, 15.8), -4))
@@ -243,7 +276,7 @@ func fall() -> void:
 	if falls < 7: falls += 1; var s := loose("stone_" + ["b", "c", "e"][randi() % 3], p.x, p.y, p.z, randf() * 360, 3.0, "stone", 0.0, .16 + randf() * .10); s.sleeping = false
 # ------------------------------------------------------------------ W16: where the Third Share asked its questions
 func w16() -> void:
-	bright(7.25, 3.84, 22.05, .7, .7, Color(1.7, 1.95, 2.2)); beam(Vector3(7.2, 3.36, 22.1), Vector3(4.75, .5, 22.52), Color(.80, .89, 1.0), 17.0, 21, 8, 2.6); beam(Vector3(7.28, 3.36, 22.05), Vector3(8.6, .0, 22.6), Color(.74, .86, 1.0), 5.0, 22, 8, 1.2)
+	bright(7.25, 3.84, 22.05, .7, .7, Color(1.7, 1.95, 2.2)); beam(Vector3(7.2, 3.36, 22.1), Vector3(4.2, 1.25, 22.52), Color(.90, .95, 1.0), 8.5, 24, 8, 2.4); beam(Vector3(7.28, 3.36, 22.05), Vector3(8.6, .0, 22.6), Color(.74, .86, 1.0), 5.0, 22, 8, 1.2)
 	mist(6.4, 1.6, 22.3, 5, 3.4, 4, .045); mist(7.5, -3.6, 22, 2.8, 4, 2.8, .08, Color(.55, .62, .66))
 	mark("judge", 3.99, 1.52, 22.5, Vector3.RIGHT, 1.15, CHALK, .85); mark("turn", 4.98, .72, 22.62, Vector3.RIGHT, .55, CHALK, .8, -6); mark("bored", 4.3, .96, 22.45, Vector3.UP, .74, Color(.42, .40, .36), .8, 90); mark("button", 4.35, 1.03, 23.22, Vector3.BACK, .62, COAL, .9); mark("king", 4.35, .60, 23.20, Vector3.BACK, .62, CHALK, .8); mark("who", 3.98, 1.80, 22.45, Vector3.RIGHT, .95, Color(.10, .09, .08), .8); mark("corvin", 4.35, .60, 21.81, Vector3.FORWARD, .8, CHALK, .7)
 	read(5.0, 1.3, 22.5, "A chair of prison stone, dragged up here for a small king. Forty years of wits have written on it.\nThere is a button under the left hand. It does nothing now. The floor is already open.", "Look: E", 2.6)
@@ -266,7 +299,7 @@ func w16() -> void:
 func w17() -> void:
 	mark("plan", 7.6, 1.66, 6.14, Vector3.BACK, 1.62, COAL, .92); read(7.6, 1.6, 6.3, "Their plan of the whole place, five floors deep. OURS. OURS. Half ours. A question mark.\nThe last floor is crossed out so hard that the board has split.", "Look: E", 2.8)
 	for q: Array in [["fox", 11.60, .52, 7.3, Vector3.LEFT, .9, 0], ["fox", 11.62, 1.06, 7.2, Vector3.LEFT, .7, 8], ["fox", 11.1, .12, 9.6, Vector3.UP, .9, 30], ["fox", 11.6, .5, 8.8, Vector3.LEFT, .7, -8]]: mark(q[0], q[1], q[2], q[3], q[4], q[5], Color(.20, .85, .68), .25, q[6], .55)
-	lamp(11.2, .8, 8.0, Color(.25, .9, .72), .22, 3.6, false, .1); lamp(10.9, .3, 9.7, Color(.25, .9, .72), .10, 2.2); read(11.4, .8, 8.0, "Wet wood gone rotten. It shines by itself, a little. Best with the lantern off.", "Look: E", 2.2)
+	lamp(11.2, .8, 8.0, Color(.25, .9, .72), .22, 3.6, false, .1, 1.3, 0); lamp(10.9, .3, 9.7, Color(.25, .9, .72), .10, 2.2, false, 0, 1.3, 0); read(11.4, .8, 8.0, "Wet wood gone rotten. It shines by itself, a little. Best with the lantern off.", "Look: E", 2.2)
 	for q: Array in [["pot_a", 11.7, .47, 6.95, 30], ["vase_a", 11.0, .11, 10.6, 60, 88], ["jug_a", 10.6, .05, 8.6, 20, 90], ["bowl", 10.9, .03, 11.2], ["basket", 4.0, .01, 7.1, 40], ["chest", 3.75, .0, 9.0, 90], ["wreck_2", 4.1, .02, 10.7, 20], ["candle_w", 6.1, 1.005, 8.4, 0], ["bowl", 7.0, 1.005, 9.9], ["goblet", 7.35, 1.07, 9.7, 40, 84], ["net_web_a", 3.06, 2.72, 6.08, 0, 0, 0, 1.4], ["net_web_a", 11.94, 2.72, 6.08, -90, 0, 0, 1.3], ["stool", 5.2, .0, 11.2, 15]]: callv("put", q)
 	bump(11.75, 0, 8.6, .4, 1.8, 4.6); read(3.9, .5, 9.0, "The chest was opened with an axe, by somebody who had the key.", "Look: E", 2.0)
 	# the hollow foot of the table

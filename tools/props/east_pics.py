@@ -5,13 +5,13 @@ from PIL import Image,ImageDraw,ImageFilter
 F={os.path.basename(f).split('-')[0].split('.')[0]:i for i,f in enumerate(g.fonts())}
 S={}
 def T(n,*a,**k): S[n]=g.text(n,*a,**k)
-T('east_flame',['R. ','What I owe you sleeps two floors down,','past the cells where the novices pray.','The wasps in there are not in the price.','          M.'],style='chalk',font=F['NothingYouCouldDo'],size=92,k=.22,lean=2)
+T('east_verse_flame',['R. ','What I owe you sleeps two floors down,','past the cells where the novices pray.','The wasps in there are not in the price.','          M.'],style='chalk',font=F['NothingYouCouldDo'],size=92,k=.22,lean=2)
 T('east_nothing',['NOTHING HERE.','we looked twice','with two lanterns'],style='charcoal',font=F['PermanentMarker'],size=88,k=.45)
 T('east_camp',['day 3. rain.','day 4. rain. T. ate the good cheese.','day 5. red light in the next room','is only a beetle. it is NOT only a beetle'],style='charcoal',font=F['ReenieBeanie'],size=104,k=.35)
 T('east_hermit',['I came here for the quiet.','It is not quiet.','It hums. Under the stone it hums.'],style='scratch',font=F['OvertheRainbow'],size=84,k=.35)
 T('east_guest',['came back!  - Lotte','came back - the Miller boys','came back, thank you Coal','two of us came back'],style='chalk',font=F['SwankyandMooMoo'],size=84,k=.4)
 from PIL import Image as _I
-for n_,k_ in(('east_flame',5),('east_camp',3),('east_hermit',3),('east_guest',3)):                                # thicker strokes
+for n_,k_ in(('east_verse_flame',5),('east_camp',3),('east_hermit',3),('east_guest',3)):                                # thicker strokes
     im=_I.open(f'{g.OUT}/{n_}.png'); r_,g_,b_,a_=im.split(); _I.merge('RGBA',(r_,g_,b_,a_.filter(ImageFilter.MaxFilter(k_)).filter(ImageFilter.GaussianBlur(.8)))).save(f'{g.OUT}/{n_}.png')
 def paw(d,x,y,s,a,claw=1,fill=255):
     c,q=math.cos(a),math.sin(a); R=lambda u,v:(x+(u*c-v*q)*s,y+(u*q+v*c)*s)
@@ -51,7 +51,7 @@ def signs(d,r,W=2048,H=700,rows=5):
             elif k==5: d.arc([x,y+h*.1,x+w,y+h*.9],40,330,fill=255,width=8)
             else: d.line([(x+w*.5,y),(x+w*.5,y+h*.9)],fill=255,width=8); d.line([(x,y+h*.35),(x+w,y+h*.65)],fill=255,width=8); d.line([(x,y+h*.65),(x+w,y+h*.35)],fill=255,width=8)
             x+=w+r.uniform(14,30)
-g.draw('east_signs',signs,(2048,700),'scratch',.25,7)
+g.draw('east_verse_signs',signs,(2048,700),'scratch',.25,7)
 # ---- shadows of six people that nobody throws
 def shades(d,r):
     for i in range(6):
@@ -74,15 +74,15 @@ def mosaic(N=2048,R=2.1):
     X,Y=x,y; bl_=(np.abs(X)<.085*(1-np.clip((Y-.45)/.40,0,1)*.8))&(Y>-.38)&(Y<.86); put(bl_,bl*.75); put((np.abs(X)<.016)&(Y>-.30)&(Y<.62),cr); put((np.abs(Y+.40)<.055)&(np.abs(X)<.40),oc); put((np.abs(X)<.045)&(Y<-.42)&(Y>-.70),te); put(np.hypot(X,Y+.74)<.075,oc)
     c=c*(.72+.50*rn)[...,None]*(1+.06*(rm-.5))[...,None]; g_=np.clip((np.maximum(fr,fa)-.40)/.05,0,1); c=c*(1-g_[...,None])+np.array([.13,.12,.10])*g_[...,None]
     q=np.random.default_rng(6); nz=sum(np.asarray(Image.fromarray((q.random((N//d+2,N//d+2))*255).astype(np.uint8)).resize((N,N),Image.BICUBIC),float)/255*f for d,f in((420,.55),(150,.30),(50,.15))); lost=nz+.10*(rn-.5)>.545+.16*np.exp(-(rad/1.0)**2); al=np.where(lost,0,1.)*np.clip((R-.03-rad)/.02,0,1)*np.where(rm>.965,0,1)
-    from scipy.ndimage import gaussian_filter; al=gaussian_filter(al,1.0); c=c*(.86+.3*(nz-.5))[...,None]; im=np.dstack([np.clip(c,0,1)**1.05,al]); Image.fromarray((im*255).astype(np.uint8)).resize((1536,1536),Image.LANCZOS).save(f'{g.OUT}/east_mosaic.png'); print('east_mosaic')
+    from scipy.ndimage import gaussian_filter; al=gaussian_filter(al,1.0); c=c*(.86+.3*(nz-.5))[...,None]; im=np.dstack([np.clip(c,0,1)**1.05,al]); Image.fromarray((im*255).astype(np.uint8)).resize((1536,1536),Image.LANCZOS).save(f'{g.OUT}/east_mosaic_tally.png'); print('east_mosaic_tally')
 def field(N=1536,R=2.75):
     """plain floor of the shrine: cream with a net of terracotta, small blue flowers where the lines cross; much is lost"""
     r=np.random.default_rng(4); t=.032; v,u=np.meshgrid(np.linspace(0,2*R,N,endpoint=False),np.linspace(0,2*R,N,endpoint=False),indexing='ij'); j,i=np.floor(v/t).astype(int),np.floor(u/t+(np.floor(v/t).astype(int)%2)*.5).astype(int); m=int(2*R/t)+3; rn,rm=r.random((m,m)),r.random((m,m)); rn,rm=rn[j,i],rm[j,i]; x,y=(i+.5-(j%2)*.5)*t,(j+.5)*t; fr=np.abs((v/t)%1-.5); fa=np.abs((u/t+(j%2)*.5)%1-.5); L=1.375/2
     cr,te,bl,oc=[np.array(c,float)/255 for c in((190,176,144),(140,70,46),(66,100,100),(170,126,62))]; c=np.broadcast_to(cr,(N,N,3)).copy(); a=np.abs(((x+y)/L)%1-.5)*L; b=np.abs(((x-y)/L)%1-.5)*L; e=np.minimum(a,b); c[e<.034]=te; q=np.hypot(((x)/L+.5)%1-.5,((y)/L+.5)%1-.5)*L; c[(q<.075)]=bl; c[q<.03]=oc
     c=c*(.70+.5*rn)[...,None]; g_=np.clip((np.maximum(fr,fa)-.38)/.06,0,1); c=c*(1-g_[...,None])+np.array([.13,.12,.10])*g_[...,None]; q=np.random.default_rng(16); nz=sum(np.asarray(Image.fromarray((q.random((N//d+2,N//d+2))*255).astype(np.uint8)).resize((N,N),Image.BICUBIC),float)/255*f for d,f in((520,.62),(170,.26),(50,.12))); ed=np.minimum(np.minimum(u,2*R-u),np.minimum(v,2*R-v)); lost=nz+.10*(rn-.5)>.50-.12*np.clip(1-ed/.35,0,1)
-    from scipy.ndimage import gaussian_filter; al=gaussian_filter(np.where(lost|(rm>.955),0,1.),1.); im=np.dstack([np.clip(c*(.85+.4*(nz-.4))[...,None],0,1),al]); Image.fromarray((im*255).astype(np.uint8)).save(f'{g.OUT}/east_field.png'); print('east_field')
+    from scipy.ndimage import gaussian_filter; al=gaussian_filter(np.where(lost|(rm>.955),0,1.),1.); im=np.dstack([np.clip(c*(.85+.4*(nz-.4))[...,None],0,1),al]); Image.fromarray((im*255).astype(np.uint8)).save(f'{g.OUT}/east_field_tally.png'); print('east_field_tally')
 field()
 def glow(n,out,col,col2):
     a=np.asarray(Image.open(f'{g.OUT}/{n}.png').split()[3],np.float32)/255; h=np.asarray(Image.fromarray((a*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)),np.float32)/255; im=a[...,None]*np.array(col)+h[...,None]*np.array(col2); Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).save(f'{g.OUT}/{out}.png')
-glow('east_flame','east_flame_e',(1,.40,.10),(.30,.05,.0)); glow('east_signs','east_signs_e',(.34,.50,1.),(.03,.05,.20))
+glow('east_verse_flame','east_verse_flame_e',(1,.40,.10),(.30,.05,.0)); glow('east_verse_signs','east_verse_signs_e',(.34,.50,1.),(.03,.05,.20))
 mosaic(); print({k:v for k,v in S.items()})

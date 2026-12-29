@@ -91,14 +91,15 @@ def fall():
     out['fall']=m; np.save('/home/claude/work/wild/fall.npy',np.stack([ys,B[:,n//2],wid,cx],1))
 # ---------------------------------------------------------------- hot spring: basins of limestone that the water built itself
 TER=[(69.5,4.9,3.0,24.06),(67.65,9.05,1.10,23.88),(67.15,11.35,.85,23.68)]      # x z radius water height
-def ring_r(a,i): r=TER[i][2]; return r*(1+.055*np.sin(a*5+i*2)+.035*np.sin(a*9+1+i)+.018*np.sin(a*17+i*3))
+def ring_r(a,i): r=TER[i][2]; q=np.stack([np.cos(a)*r,0*a+i*3.1,np.sin(a)*r],-1); return r*(1+.09*noise(q,.75,i))+.07*noise(q,2.6,i+2)+.03*np.abs(np.sin(a*r*4.2+i))
 def ring_d(X,Z,i): x,z,r,_=TER[i]; return ring_r(np.arctan2(Z-z,X-x),i)-np.hypot(X-x,Z-z)
-PATH=np.array([(68.6,7.6),(67.65,9.0),(67.15,11.3),(67.2,13.0),(67.22,14.3)]); WIDE=(.55,.36,.34); LIPS=((68.35,7.78),(67.42,10.13),(67.13,12.2))
+PATH=np.array([(68.6,7.6),(67.65,9.0),(67.15,11.3),(67.2,13.0),(67.22,14.3)]); WIDE=(1.05,.62,.50); LIPS=((68.35,7.78),(67.42,10.13),(67.13,12.2))
 def basins():
     g=np.arange(64,75.1,.2),np.arange(0,15.1,.2); X,Z=np.meshgrid(*g); f=floor(X,Z,25.4,5.); bad=np.isnan(f)|(f>24.0); ix=ND.distance_transform_edt(bad,return_distances=False,return_indices=True); f=ND.gaussian_filter(np.where(bad,f[tuple(ix)],f),1.2)
     fs=lambda x,z:ND.map_coordinates(f,[(np.asarray(z,float)-0)/.2,(np.asarray(x,float)-64)/.2],order=1,mode='nearest')
     def rim(x,z,i): l=LIPS[i]; return TER[i][3]+.018+.020*noise(np.stack([x,0*x,z],-1),1.9,i+5)-.060*np.exp(-((x-l[0])**2+(z-l[1])**2)/(.36 if i==0 else .24)**2)
-    def outer(x,z,i,t): top=rim(x,z,i); return top*(1-t**.60)+(np.minimum(fs(x,z),top)-.09)*t**.60+.022*np.sin(t*17+noise(np.stack([x,0*x,z],-1),3.,i)*2)*np.sin(np.pi*t)
+    def outer(x,z,i,t):                                                  # comes down in three uneven steps, each with its own small lip
+        top=rim(x,z,i); p_=np.stack([x,0*x,z],-1); s_=np.clip((t-.10)/.90,0,1); w_=np.clip(s_+.10*noise(p_,1.7,i+1)*np.sin(np.pi*s_),0,1)*3; k_=np.floor(w_); f_=w_-k_; st=np.clip((k_+np.clip((f_-.42)/.58,0,1)**.7)/3,0,1); return top*(1-st)+(np.minimum(fs(x,z),top)-.09)*st+.020*np.exp(-((f_-.36)/.10)**2)*(w_<2.9)*(s_>0)-.012*noise(p_,5.,3)*np.sin(np.pi*t)**.5
     def bed(x,z):
         d=np.full(np.shape(x),9.)
         for a,b in zip(PATH[:-1],PATH[1:]): q=b-a; u=np.clip(((x-a[0])*q[0]+(z-a[1])*q[1])/(q@q),0,1); d=np.minimum(d,np.hypot(x-a[0]-u*q[0],z-a[1]-u*q[1]))
@@ -110,7 +111,7 @@ def basins():
     M=[];Hc=[]
     for i,(x,z,r,w) in enumerate(TER):
         for na,coarse in((220 if i==0 else 120,0),(44,1)):
-            a=np.arange(na)*2*np.pi/na; R_=ring_r(a,i); es=[('in',q) for q in((1.,.7,.45,.28,.18,.11,.06,.025) if not coarse else (1.,.3,.05))]+[('e',.02),('e',-.012)]+[('out',q) for q in(np.linspace(.03,1,16) if not coarse else (.3,1.))]; P=[];C=[]
+            a=np.arange(na)*2*np.pi/na; R_=ring_r(a,i); es=[('in',q) for q in((1.,.7,.45,.28,.18,.11,.06,.025) if not coarse else (1.,.3,.05))]+[('e',.02),('e',-.012)]+[('out',q) for q in(np.linspace(.02,1,30) if not coarse else (.12,.45,.75,1.))]; P=[];C=[]
             for k,q in es:
                 e=R_*q if k=='in' else np.full(na,q) if k=='e' else -q*WIDE[i]*np.ones(na); rho=R_-e; X,Z=x+rho*np.cos(a),z+rho*np.sin(a); L_=LIPS[i]; lip=np.exp(-((X-L_[0])**2+(Z-L_[1])**2)/.45**2)
                 if k=='in': d=np.clip((e-.02)/(.42 if i==0 else .22),0,1); Y=rim(X,Z,i)*(1-d**.5)+(fs(X,Z)+.045)*d**.5; al=.45*(1-d); we=np.ones(na); ao=.72+.28*(1-d)
@@ -276,9 +277,11 @@ if __name__=='__main__':
     glb(f'{G}/models/wild_water.glb',w('pool','fall','hot','stream','wet','wet_far')); glb(f'{G}/models/wild_rock.glb',w('basin','basin_hit','gypsum','crystal')); glb(f'{G}/models/wild_life.glb',w('reed_a','reed_b','lily_a','lily_b','lily_c','bird','fly','fish','leaf')); centipede()
     # places for reeds and lily pads: depth of the water decides
     pl=dict(reed=[],lily=[]); 
-    for i in range(9000):
-        x,z=rng.uniform(56,79.5),rng.uniform(21,33); d=depth(x,z); g=noise(np.array([x,0,z]),.42,11)
-        if len(pl['reed'])<150 and -.03<d<.75 and g>.12 and not(63.5<x<68.8 and z>27) and all(math.hypot(x-q[0],z-q[2])>.33 for q in pl['reed']): pl['reed'].append([round(x,2),round(WL-d-.03,2),round(z,2),round(rng.uniform(0,360)),round(rng.uniform(.7,1.15),2),int(rng.integers(2))])
-        elif len(pl['lily'])<44 and .5<d<2.6 and noise(np.array([x,0,z]),.5,4)>.10 and math.hypot(x-67.2,z-21.2)>4.6 and all(math.hypot(x-q[0],z-q[2])>.75 for q in pl['lily']): pl['lily'].append([round(x,2),WL+.004,round(z,2),round(rng.uniform(0,360)),round(rng.uniform(.8,1.5),2),int(rng.choice([0,1,2],p=[.42,.42,.16]))])
+    REED=((57.6,25.2,1.5),(59.6,29.0,1.3),(62.6,31.0,.9),(70.6,31.2,.8),(74.0,29.9,1.3),(77.3,26.4,1.3),(78.0,24.4,.9))
+    for i in range(20000):
+        c=REED[rng.integers(len(REED))]; x,z=c[0]+rng.normal(0,c[2]*.62),c[1]+rng.normal(0,c[2]*.55); d=depth(x,z)
+        if len(pl['reed'])<130 and -.06<d<.70 and all(math.hypot(x-q[0],z-q[2])>.27 for q in pl['reed']): pl['reed'].append([round(x,2),round(float(floor(x,z,1.5))-.03,2),round(z,2),round(rng.uniform(0,360)),round(rng.uniform(.65,1.15),2),int(rng.integers(2))])
+        x,z=rng.uniform(57,78.5),rng.uniform(22,31.5); d=depth(x,z)
+        if len(pl['lily'])<56 and .35<d<2.4 and noise(np.array([x,0,z]),.5,4)>-.02 and math.hypot(x-67.2,z-21.2)>4.6 and all(math.hypot(x-q[0],z-q[2])>.85 for q in pl['lily']): pl['lily'].append([round(x,2),WL+.006,round(z,2),round(rng.uniform(0,360)),round(rng.uniform(1.1,1.9),2),int(rng.choice([0,1,2],p=[.36,.36,.28]))])
     json.dump(pl,open(f'{G}/models/wild_plants.json','w'),separators=(',',':')); print('reeds',len(pl['reed']),'lilies',len(pl['lily']),pl['reed'][:2])
     places()

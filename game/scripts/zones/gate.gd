@@ -7,7 +7,7 @@ var floor_body: StaticBody3D; var floor_node: Node3D; var floor_t := 0.0; var fl
 var wasps: ShaderMaterial; var angry := 0.0; var sting := 0.0; var birds: Array[Dictionary] = []; var cranks := 0
 
 func build() -> void:
-	boxes(); stone_colours(); face(); passage(); goblins(); mage(); ghosts(); empty_rooms(); common_room(); barracks(); gallery(); wasp_room(); old_camp(); roof(); breaches()
+	boxes(); stone_colours(); face(); passage(); goblins(); mage(); ghosts(); empty_rooms(); common_room(); barracks(); gallery(); wasp_room(); old_camp(); roof(); breaches(); dull_ferns()
 
 # ------------------------------------------------ helpers
 ## the gatehouse has its own stone: darker, less moss, dark water streaks. The ring of the gate stays pale
@@ -59,7 +59,7 @@ func find_do(x: float, y: float, z: float, what: String, n: int, text: String, n
 # ------------------------------------------------ the face
 func face() -> void:
 	# many hands. Old under new
-	wr("giant", 36.6, 4.35, 4.4, CUT, .7)
+	wr("giant", 36.6, 4.35, 4.4, CUT, .42)
 	wr("hope", 38.35, 3.20, 3.6, BLUE, 1.0); wr("six", 34.95, 3.12, 2.9, RED, .97); wr("horse", 34.75, 2.60, 2.2, COAL, 1.0, -2)
 	wr("map", 39.75, 2.18, 1.35, WHITE, .95, 3); wr("small", 37.55, 2.52, 2.6, COAL, 1.0, 1); wr("wine", 37.95, 2.02, 1.7, WHITE, .95); wr("dice", 36.15, 2.10, 1.75, WHITE, .95, -3); wr("ruby", 34.2, 2.16, 1.6, WHITE, .9, 2)
 	wr("elf", 36.25, 1.58, 1.5, Color(.13, .33, .36), .97); wr("crew", 38.2, 1.55, 1.9, WHITE, 1.0); wr("not", 37.35, 1.42, .95, COAL, 1.0, 5); wr("apes", 34.3, 1.62, 1.9, RED, .97, -3); wr("ape", 32.9, 2.75, 1.15, RED, .95, 4)
@@ -98,7 +98,7 @@ func face() -> void:
 func passage() -> void:
 	for x: float in [158.2, 162.75, 167.3]:
 		for z: float in [45.4, 47.6]:
-			var k := 1.0 if x > 160 and x < 164 else .55; ray(Vector3(x, F2 + .3, z), Vector3(x - .15, 0, z), 26 * k, 9.5, 11, 5.0 * k)
+			var k := 1.0 if x > 160 and x < 164 else .55; ray(Vector3(x, F2 + .3, z), Vector3(x - .15, 0, z), 34 * k, 13, 12, 6.0 * k)
 	many([["leaves_flat", 168.3, .02, 45.0, 60], ["leaves_flat", 166.0, .02, 48.4, 10], ["drift_b", 163.2, .0, 43.62, 0, 0, 0, .9], ["drift_a", 156.9, .0, 49.38, 180, 0, 0, .8], ["bones_b", 166.6, .02, 43.95, 40], ["arrows", 160.6, .02, 47.9, 60], ["net_web_a", 156.1, 3.1, 43.6, 90]])
 	near(162.75, .1, 46.5, 1.5, func() -> void:
 		Sfx.at(main, "scrape_stone", Vector3(162.75, 5.0, 45.6), -9, 1.25, 20); await get_tree().create_timer(.55).timeout
@@ -162,7 +162,7 @@ func make_parasol() -> Node3D:
 func ghosts() -> void:
 	var h := Haunt.new(); if player: h.hud = main.hud
 	add_child(h)
-	ray(Vector3(158.9, RF - .4, 55.9), Vector3(160.4, 0, 54.2), 15, 13, 9.5, 2.2, true); soft(159.6, 2.6, 54.8, .55, 5.0); soft(162.9, 1.6, 57.2, .3, 4.0)
+	ray(Vector3(158.9, RF - .4, 55.9), Vector3(160.4, 0, 54.2), 15, 13, 9.5, 2.2, true); soft(159.6, 2.6, 54.8, .55, 5.0); soft(162.9, 1.6, 57.2, .35, 4.0); soft(166.8, 2.4, 53.6, .40, 5.0)
 	many([["fern_b", 159.3, .02, 55.4, 0, 0, 0, .9], ["fern_a", 160.0, .02, 53.9, 90], ["moss_a", 159.7, .02, 54.6, 0, 0, 0, 1.6], ["moss_a", 160.2, .02, 55.2, 70, 0, 0, 1.3], ["leaves_flat", 159.4, .02, 54.6, 40], ["wreck_5", 158.8, .02, 54.2, 50], ["wreck_7", 159.7, .02, 55.9, 110], ["bones_a", 168.2, .02, 57.0, 200], ["bones_b", 164.9, .02, 52.0, 70], ["skull", 166.6, .02, 53.2, 130], ["bone_b", 161.5, .02, 52.7, 20], ["ribs", 166.9, .02, 56.2, 60], ["spikes", 168.4, .02, 52.4, 30], ["pick", 168.9, .36, 53.6, 90, 0, 18], ["sack_b", 168.6, .02, 55.0, 160], ["net_web_a", 169.1, 3.8, 57.4, 180], ["net_web_a", 156.4, 3.8, 51.4, 0], ["drift_c", 156.5, .0, 57.4, 180]])
 	find(168.4, .1, 52.4, "spikes", 3, "Three iron spikes and a coil of rope. The rope breaks in your hands. The iron is good.", null); sound("drip_cave", 159.8, .3, 54.9, -10, 12)
 	read(166.6, .3, 53.2, "A human skull. The bite marks are not from an animal that hunts.", "Look: E")
@@ -232,7 +232,7 @@ func floor_tick(dt: float) -> void:
 	if on:
 		floor_t += dt; if creak < 0: creak = .5; Sfx.at(main, "root_creak", floor_node.global_position, 2, 1.5); player.shake += .12
 		floor_node.position.y = F2 - .05 * clampf(floor_t * 2.2, 0, 1); floor_node.rotation.x = randf_range(-.01, .01)
-		if floor_t > .45: floor_break()
+		if floor_t > .20: floor_break()
 	else:
 		if creak < 0 and Vector2(player.velocity.x, player.velocity.z).length() > .5: creak = randf_range(1.2, 2.6); Sfx.at(main, "root_creak", p, -9, randf_range(.9, 1.3), 14)
 		if not floor_said and Vector2(p.x - 161.05, p.z - 54.65).length() < 2.6: floor_said = true; say("The boards are black and soft here. They give a little before you step on them.")
@@ -286,6 +286,11 @@ func roof() -> void:
 func breaches() -> void:
 	many([["fern_b", 172.6, 0, 16.8, 0], ["moss_a", 171.0, .72, 17.75, 0, 0, 0, 1.6], ["fern_a", 169.8, .0, 19.2, 30], ["weed_1", 171.6, 0, 79.6, 0], ["fern_a", 169.3, 0, 79.3, 0]])
 	read(170.0, .8, 18.1, "A tree trunk with an iron cap, and grips cut into its sides for twenty hands. The people who opened the prison came through here. They came from outside.", "Look: E", 2.8); read(170.3, .3, 78.9, "Leg irons, struck off with a chisel. Nobody carried them further than this. You count eleven pairs.", "Look: E", 2.6)
+
+## ferns in the dark are not bright green
+func dull_ferns() -> void:
+	for c in get_children():
+		if c is MeshInstance3D and (str(c.name).contains("fern") or str(c.name).contains("weed") or str(c.name).contains("moss")) and World.indoors(c.position): shade(c, Vector3(.50, .55, .38) if not str(c.name).contains("moss") else Vector3(.7, .75, .6))
 
 # ------------------------------------------------ every frame
 func tick(dt: float) -> void:

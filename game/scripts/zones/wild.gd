@@ -81,10 +81,10 @@ func pool_side() -> void:
 	drift(1, 46, Vector3(61.5, .75, 27.5), Vector3(3.4, 1.0, 2.6), 26.0, .16); drift(1, 40, Vector3(71.6, .7, 28.3), Vector3(2.6, .9, 2.2), 26.0, .16)
 # ---- W5: the spring
 func spring() -> void:
-	piece("basin", mat("traver", {"rock_n": world.tex("rock_boulder_dry", "nor")}), Vector3.ZERO, 0.0, true); var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = (lib["basin_hit"] as Mesh).create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; b.add_child(c); b.set_meta("mat", "rock"); add_child(b)
-	piece("hot", mat("water", {"hot": 1.0, "mirror": .55, "thin": Color(.60, .72, .42), "deep": Color(.10, .33, .30)}), Vector3.ZERO, 60.0); piece("stream", mat("fall", {"clear_": 1.0, "speed": 1.3, "stretch": 5.0}), Vector3.ZERO, 40.0); piece("dome", mat("dome"), at("brass", .03), 40.0)
+	piece("basin", mat("traver", {"rock_n": world.tex("rock_boulder_dry", "nor"), "rock_d": world.tex("rock_boulder_dry", "diff")}), Vector3.ZERO, 0.0, true); var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = (lib["basin_hit"] as Mesh).create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; b.add_child(c); b.set_meta("mat", "rock"); add_child(b)
+	piece("hot", mat("water", {"hot": 1.0, "mirror": .55, "own": .34, "thin": Color(.55, .74, .52), "deep": Color(.10, .42, .38)}), Vector3.ZERO, 60.0); piece("stream", mat("fall", {"clear_": 1.0, "speed": 1.3, "stretch": 5.0}), Vector3.ZERO, 40.0); piece("dome", mat("dome"), at("brass", .03), 40.0)
 	# the light comes through the mouth, falls on the water and goes up to the roof in gold
-	lamp(69.4, 24.5, 5.2, Color(.92, .84, .42), .85, 6.0, false, .12, 1.0, .7); lamp(67.6, 25.6, 9.6, Color(.82, .92, .95), 1.0, 7.0, false, 0.0, 1.0, .8)
+	lamp(69.4, 24.6, 5.2, Color(.66, .90, .62), .9, 6.0, false, .12, 1.0, .7); lamp(67.6, 25.6, 9.6, Color(.86, .93, .92), 1.9, 8.0, false, 0.0, 1.0, .8)
 	mist(69.4, 25.2, 5.0, 7.6, 3.6, 7.0, .10, Color(.88, .93, .84)); mist(67.4, 26.2, 10.6, 5.5, 3.6, 5.5, .07, Color(.90, .93, .90))
 	own_loop("wild_spring", SPRING, 0.0, 22.0); sound("drip_cave", 71.5, 27, 3, -12, 14)
 	read(69.5, 24.2, 4.9, "A half ball of brass in the floor of the basin. No seam, no pipe, no hole, and hot water comes out of it all the same. Lines run over it like the lines in a hand.", "Look: E", 4.2)
