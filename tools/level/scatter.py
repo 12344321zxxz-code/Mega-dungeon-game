@@ -13,6 +13,10 @@ def free(x,z,pad=0.):
     x=np.asarray(x,float); z=np.asarray(z,float); ok=np.ones(x.shape,bool)
     for a,b,c,d in BL: ok&=~((x>a-pad)&(x<c+pad)&(z>b-pad)&(z<d+pad))
     e=np.sqrt(((x-POOL[0])/(POOL[2]*1.0))**2+((z-POOL[1])/np.where(z>POOL[1],POOL[3]*1.4,POOL[3]))**2); return ok&(e>1.08)
+def in_room(x,z):
+    o=np.zeros(np.shape(x),bool)
+    for (a,b,c,d),*_ in ROOMS.values(): o|=(x>a-1)&(x<c+1)&(z>b-1)&(z<d+1)
+    return o|(np.hypot(np.asarray(x)-W10['c'][0],np.asarray(z)-W10['c'][1])<6.5)
 def in_ruin(x,z): 
     o=np.zeros(np.shape(x),bool)
     for a,b,c,d in ((120.9,28,133.9,40.6),(121,58.3,134,70.9),(100,58.7,110,66.5),(48.5,48,55.7,55)): o|=(x>a)&(x<c)&(z>b)&(z<d)
@@ -55,7 +59,7 @@ put('stump',142.5,58.5,.62,yaw=20,sink=.04); put('stump',80,70,.8,sink=.06)
 R_=['rock_a','rock_b','rock_c','rock_d','rock_e','rock_f']; S_=['stone_a','stone_b','stone_c','stone_d','stone_e','stone_f']
 DOORS_=[(27,45,5),(133.5,18.6,3.4),(136.5,77.4,3.4),(41.4,24.8,3.4),(52,64,4)]
 def clear(x,z): 
-    o=np.ones(np.shape(x),bool)
+    o=~in_room(x,z)
     for a,b,r in DOORS_: o&=np.hypot(x-a,z-b)>r
     for P in RAMPS+[TRAIL]: 
         for q in P: o&=np.hypot(np.asarray(x)-q[0],np.asarray(z)-q[1])>2.4

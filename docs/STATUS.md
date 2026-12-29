@@ -1,5 +1,24 @@
 # Status (update this at every milestone, so a new session can go on)
 
+## NOW (29 Dec 2026, 09:00): step 9, building the level
+- Steps 1–8 done. Ariel liked 7.g ("much much much better"), asked for more colour and a little more scatter (7.h–7.k), and said: "After that move on to stage 8 and then 9" = **permission to build the level without another stop**.
+- 7.h–7.k done (doc 08), pictures sent (`/home/claude/work/look_final2/`). Step 8 = `docs/09-plan-v3.md`.
+- The real level has the new look: automatic mason, limestone planes, autumn, new sky, picture curve.
+- **Four builders (agents) are dressing the zones** gate, east, west, wild. Their briefs: `/home/claude/work/brief/*.md` (copy in `docs/briefs/`). If a session was cut: look at `git log` and `game/scripts/zones/*.gd`, start a new builder for every zone that is not finished with the same brief + "go on from what is there".
+- After the builders: join, full bake, nav check, robot walk, speed per view, new judges on the real level, fixes, sounds, program for Linux and Mac, CREDITS.md, final docs, pictures to Ariel.
+- NOT pushed: the GitHub repo is public and he has not answered yet.
+
+### Rebuild everything from scratch
+```
+python3 tools/fetch.py; python3 tools/prep_models.py; tools/import.sh      # free assets (not in git)
+cd tools/level; SAVE=1 python3 terrain.py; cp /tmp/V.npy /home/claude/work/V.npy; python3 build.py; python3 mason.py; MAPS=/home/claude/work/maps python3 bake.py; python3 scatter.py; cd ../..
+for z in gate east west; do tools/pack.sh $z; done
+tools/run.sh build_steps/navbake.tscn      # walkable map
+tools/tour.sh outdir                       # 20 pictures from tests/tour.json
+```
+Look test (approved rooms): `tools/look_all.sh outdir`.
+
+## Older notes
 - Steps 1–5 done (see 04 and 05). Now in step 6: round 2 tests A–F of `05-plan-v2.md`.
 - Pipeline: `tools/fetch.py` (free scans) → `tools/level/terrain.py` (rock) → `tools/level/build.py` (buildings) → `tools/level/bake.py` (light) → Godot project in `game/`.
 - Pictures: `tools/shoot.sh shots.json outdir WxH` (`FAST=1` for quick ones).

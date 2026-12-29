@@ -1,0 +1,23 @@
+# Brief for all zone builders
+
+You dress ONE zone of the surface level of a first-person 3D dungeon game (Godot 4.8). Repo /home/claude/mega-dungeon-game, branch plan. The shell (terrain, buildings, automatic masonry, stored light, creatures, combat, player) exists. You turn your zone into places people remember.
+
+READ FIRST, in this order: docs/01-source-notes.md (places, scale, coordinates), docs/08-look-plan-3.md (colour rules, story, what judges said), docs/09-plan-v3.md (when is a place finished), tools/level/zones/README.md (how to build), tools/level/layout.py (positions), the part of tools/level/build.py about your buildings, tools/look/rooms.py + game/look/after.gd (how the approved test rooms were made). The module's own text: /home/claude/work/sh.txt, pages split by \f (page index = printed list below). Look at the approved target quality: /home/claude/work/look_final2/*.jpg (lower half) and prop sheets /home/claude/work/props/*.jpg.
+
+TASTE (the owner's words: "a mix of epic exploration and the horror of dungeon crawling, not to overdo it in either side"; "tasteful"; "don't overdo it and don't force it"; "more colour, not too much grey and grim"): Skyrim x Amnesia. One main light and one colour idea per place, black somewhere, scatter in 2-3 groups with a reason, empty floor for fighting. Rooms the module calls bare stay bare, but the light and one detail make them worth the walk. No coloured light without a source. No party decoration. Old, worn, never new.
+
+HARD RULES
+- Work only in your two zone files, plus: new pictures game/assets/decals/<zone>_*.png, new lines in game/data/talk.json under your own keys, tests/<zone>.json (camera list), new shaders/scripts with your zone name in the file name. If something shared is broken or missing, do not change it: write it into your final report (or work around it in your files).
+- No text copied from the module: all in-game writing newly worded, same spirit. No names of real persons.
+- Machine: 2 cores, 8 GB, no GPU, other builders work at the same time. Every Godot start through the given scripts (they queue with flock) or `flock /tmp/godot.lock timeout N …`. Never start background engines. Use ZONE=<zone> for your pictures; 960x540, small lists (2-5 views) per run. Python builds: run one at a time.
+- build.py writes files that all share: run it only when your solids changed, never leave it broken (test `python3 build.py` runs; a zone file with an error breaks everybody).
+- Door openings, corridors and stairs must stay walkable: 0.9 m wide free path at least, no solid props in doorways. Nothing solid in the middle of rooms where fights happen, except what the module puts there.
+- Budget per view: < 2.6 M triangles, < 1,500 draws (printed by the picture script). At most 3-4 lights with shadow in one view.
+- Check your work with your own eyes: take pictures from eye height (1.65 m above the floor) at the entrance of each place, looking in, and one looking out; Read them; name the three weakest things; fix; repeat. Work until you would show it next to a Skyrim screenshot. Look for: floating or sunk things, black holes, z-fighting, stones sticking into doorways, too dark (nothing readable) or flat light, repeated props.
+- Commit your files often: `git add <your files>; git -c user.name=Claude -c user.email=noreply@anthropic.com commit -m "..." -- <your files>`. Never push, never rebase, never `git add -A`.
+- Limit: about 25 picture rounds. Finish everything roughly first (every place has light, dressing, one own detail), then polish the hero places.
+- You cannot ask the owner. Decide and note it.
+
+FINAL REPORT (short): per place one line (idea, own detail, finished or weak), events/finds list with coordinates, what is missing in shared code, picture paths of your 6-10 best final views (save them to /home/claude/work/final/<zone>/).
+
+Pages in sh.txt (index after split by \f): 15 = 0A overview, shrine, 16 = 0A Coal, 18 = 0A ROOM KEY, 19 = 0B overview, hot spring, 20 = 0B pool, fetch-lights, 22 = 0B ROOM KEY, 23 = 0C overview, graffiti, 24 = 0C graffiti, phantasm, items, 26 = 0C ROOM KEY, 5 = history, 6 = history, 9 = factions
